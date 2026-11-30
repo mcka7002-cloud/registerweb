@@ -165,3 +165,34 @@ export async function listUpcomingTrials(): Promise<TrialGroup[]> {
       a.session.class_date.localeCompare(b.session.class_date) || a.session.starts_at.localeCompare(b.session.starts_at),
   );
 }
+
+export interface SessionTrialRow {
+  id: string;
+  studentName: string;
+  nickname: string | null;
+  birthDate: string | null;
+  assessed: boolean;
+}
+
+/** Trial students (`trial_booked` registrations) booked into one class, for the teacher's roster (T1). */
+export async function listSessionTrials(sessionId: string): Promise<SessionTrialRow[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("registrations")
+    .select("id, payload, trial_notes")
+    .eq("status", "trial_booked")
+    .eq("trial_session_id", sessionId)
+    .order("created_at");
+  if (error) console.error("[listSessionTrials]", error);
+  return (data ?? []).map((r) => {
+    const p = (r.payload ?? {}) as Record<string, unknown>;
+    const str = (k: string) => (typeof p[k] === "string" && p[k] !== "" ? (p[k] as string) : null);
+    return {
+      id: r.id,
+      studentName: [str("first_name"), str("last_name")].filter(Boolean).join(" "),
+      nickname: str("nickname"),
+      birthDate: str("birth_date"),
+      assessed: r.trial_notes != null,
+    };
+  });
+}

@@ -1,175 +1,182 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { CheckCircle2, Wallet } from "lucide-react";
-import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { SegmentedLinks } from "@/components/ui/segmented";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ReviewActions } from "@/features/payments/components/review-actions";
-import { SlipImage } from "@/features/payments/components/slip-image";
-import { getTodayTakings, listPendingOrders, listRecentRejected } from "@/features/payments/queries";
+import { ReviewWorkspace, type QueueOrder } from "@/features/payments/components/review-workspace";
+import { getTodayTakings, listRecentRejected } from "@/features/payments/queries";
+import { getReviewedToday, listReviewQueue } from "@/features/payments/review-queries";
+import { formatThaiDateTime } from "@/features/students/format";
 import { requireRole, STAFF_ROLES } from "@/lib/auth";
-import { formatBaht } from "@/lib/utils";
+import { formatBaht, todayInBangkok } from "@/lib/utils";
 
-const dateTime = new Intl.DateTimeFormat("th-TH", {
-  day: "numeric",
-  month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "Asia/Bangkok",
-});
+const TABS = ["pending", "today", "rejected"] as const;
+type Tab = (typeof TABS)[number];
+
 const time = new Intl.DateTimeFormat("th-TH", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" });
+const shortDate = new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "short", timeZone: "Asia/Bangkok" });
 
-export default async function StaffPaymentsPage() {
+/** D1 · ตรวจการชำระเงิน (with D1b–D1e): today's takings in the header, tabs รอตรวจ / รับเงินวันนี้ / ปฏิเสธล่าสุด. */
+export default async function StaffPaymentsPage({ searchParams }: { searchParams: Promise<{ tab?: string; order?: string }> }) {
   const me = await requireRole(...STAFF_ROLES);
-  const [t, pending, takings, rejected] = await Promise.all([
+  const { tab: rawTab, order } = await searchParams;
+  const tab: Tab = (TABS as readonly string[]).includes(rawTab ?? "") ? (rawTab as Tab) : "pending";
+
+  const [t, tApp, queue, takings, reviewed, rejected] = await Promise.all([
     getTranslations("cashier"),
-    listPendingOrders(),
+    getTranslations("app"),
+    listReviewQueue(),
     getTodayTakings(),
-    listRecentRejected(),
+    tab === "pending" ? getReviewedToday() : Promise.resolve({ approved: 0, approvedTotal: 0, rejected: 0 }),
+    tab === "rejected" ? listRecentRejected() : Promise.resolve([]),
   ]);
   const seesBranch = me.role !== "teacher";
 
+  const today = todayInBangkok();
+  const yesterday = todayInBangkok(new Date(Date.now() - 86_400_000));
+  const orders: QueueOrder[] = queue.map((o) => {
+    const created = new Date(o.created_at);
+    const day = todayInBangkok(created);
+    return {
+      ...o,
+      when: day === today ? time.format(created) : day === yesterday ? t("queue.yesterday") : shortDate.format(created),
+      sentAt: formatThaiDateTime(o.created_at),
+    };
+  });
+
+  const summaryLine = [
+    ...takings.byMethod.filter((m) => m.total > 0).map((m) => `${t(`methods.${m.method}`)} ${formatBaht(m.total)}`),
+    t("summary.count", { count: takings.payments.length }),
+    seesBranch ? null : t("summary.mine"),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  const href = (k: Tab) => (k === "pending" ? "/staff/payments" : `/staff/payments?tab=${k}`);
+
   return (
     <>
-      <PageHeader title={t("title")} description={t("description")} />
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <section className="grid content-start gap-3" aria-labelledby="pending-title">
-          <h2 id="pending-title" className="flex items-center gap-2 text-lg font-semibold">
-            {t("pending")}
-            {pending.length > 0 ? <Badge>{t("pendingCount", { count: pending.length })}</Badge> : null}
-          </h2>
-          {pending.length === 0 ? (
-            <EmptyState icon={CheckCircle2} title={t("noPending")} />
+      <PageHeader
+        title={t("title")}
+        description={t("description")}
+        className="mb-6"
+        actions={
+          <div className="flex flex-col rounded-lg border bg-card px-4 py-2.5 whitespace-nowrap">
+            <p className="text-meta text-muted-foreground">{t("summary.title")}</p>
+            <p className="font-heading text-xl font-medium tabular-nums">{t("summary.amount", { amount: formatBaht(takings.grandTotal) })}</p>
+            <p className="text-meta text-muted-foreground">{summaryLine}</p>
+          </div>
+        }
+      />
+
+      <SegmentedLinks
+        aria-label={t("tabs.label")}
+        className="mb-6"
+        items={TABS.map((k) => ({
+          href: href(k),
+          active: k === tab,
+          label: k === "pending" ? t("tabs.pending", { count: queue.length }) : t(`tabs.${k}`),
+        }))}
+      />
+
+      {tab === "pending" ? (
+        <ReviewWorkspace orders={orders} selectedId={order ?? null} reviewed={reviewed} schoolName={tApp("logoAlt")} />
+      ) : null}
+
+      {tab === "today" ? (
+        <section aria-labelledby="today-title" className="grid gap-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="today-title" className="text-card font-semibold">
+              {t("today.title")}
+            </h2>
+            <p className="text-meta text-muted-foreground">{seesBranch ? t("today.branch") : t("today.mine")}</p>
+          </div>
+          {takings.payments.length === 0 ? (
+            <p className="rounded-2xl border bg-card p-6 text-center text-label text-muted-foreground">{t("today.empty")}</p>
           ) : (
-            pending.map((o) => (
-              <Card key={o.id}>
-                <CardContent className="flex flex-col gap-4 sm:flex-row">
-                  <SlipImage url={o.slipUrl} />
-                  <div className="grid min-w-0 flex-1 content-start gap-2">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <p className="text-xl font-semibold tabular-nums">
-                        {formatBaht(o.total)} <span className="text-sm font-normal">฿</span>
-                      </p>
-                      {o.method ? <Badge variant="secondary">{t(`methods.${o.method}`)}</Badge> : null}
-                    </div>
-                    <ul className="grid gap-1 text-sm">
-                      {o.items.map((i, idx) => (
-                        <li key={idx} className="flex justify-between gap-2">
-                          <span className="min-w-0">
-                            {i.description}
-                            {i.student ? (
-                              <span className="block text-xs text-muted-foreground">
-                                {i.student.code} {i.student.name}
-                                {i.student.nickname ? ` (${i.student.nickname})` : ""}
-                              </span>
-                            ) : null}
-                          </span>
-                          <span className="tabular-nums">{formatBaht(i.amount)}</span>
-                        </li>
-                      ))}
-                    </ul>
-                    <p className="text-xs text-muted-foreground">
-                      {o.parent ? `${t("parent")}: ${o.parent} · ` : ""}
-                      {o.branch ? `${o.branch} · ` : ""}
-                      {t("submittedAt", { date: dateTime.format(new Date(o.created_at)) })}
-                    </p>
-                    <ReviewActions orderId={o.id} />
-                  </div>
-                </CardContent>
-              </Card>
-            ))
+            <div className="overflow-hidden rounded-2xl border bg-card">
+              <Table className="text-label">
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className="h-auto px-5 py-2.5 text-meta font-semibold text-muted-foreground">{t("today.time")}</TableHead>
+                    <TableHead className="h-auto px-5 py-2.5 text-meta font-semibold text-muted-foreground">{t("today.docNo")}</TableHead>
+                    <TableHead className="h-auto px-5 py-2.5 text-meta font-semibold text-muted-foreground">{t("today.student")}</TableHead>
+                    <TableHead className="h-auto px-5 py-2.5 text-meta font-semibold text-muted-foreground">{t("today.method")}</TableHead>
+                    <TableHead className="h-auto px-5 py-2.5 text-right text-meta font-semibold text-muted-foreground">{t("today.amount")}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {takings.payments.map((p) => (
+                    <TableRow key={p.id}>
+                      <TableCell className="px-5 py-3.5 text-muted-foreground tabular-nums">{time.format(new Date(p.paid_at))}</TableCell>
+                      <TableCell className="px-5 py-3.5">
+                        {p.documentId ? (
+                          <Link href={`/receipts/${p.documentId}`} className="font-semibold text-primary underline-offset-4 hover:underline">
+                            {p.docNo}
+                          </Link>
+                        ) : (
+                          "—"
+                        )}
+                      </TableCell>
+                      <TableCell className="px-5 py-3.5 whitespace-normal">{p.students.join(", ") || "—"}</TableCell>
+                      <TableCell className="px-5 py-3.5 text-muted-foreground">{t(`methods.${p.method}`)}</TableCell>
+                      <TableCell className="px-5 py-3.5 text-right font-medium tabular-nums">{formatBaht(p.amount)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+                <TableFooter className="bg-muted">
+                  <TableRow className="hover:bg-transparent">
+                    <TableCell colSpan={4} className="px-5 py-3 font-semibold">
+                      {t("today.grandTotal")}
+                      <span className="ml-3 font-normal text-muted-foreground">
+                        {takings.byMethod
+                          .filter((m) => m.total > 0)
+                          .map((m) => `${t(`methods.${m.method}`)} ${formatBaht(m.total)}`)
+                          .join(" · ")}
+                      </span>
+                    </TableCell>
+                    <TableCell className="px-5 py-3 text-right font-heading text-xl font-medium tabular-nums">{formatBaht(takings.grandTotal)}</TableCell>
+                  </TableRow>
+                </TableFooter>
+              </Table>
+            </div>
           )}
         </section>
+      ) : null}
 
-        <div className="grid content-start gap-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>{t("today")}</CardTitle>
-              <CardDescription>{seesBranch ? t("todayBranch") : t("todayMine")}</CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-4">
-              <dl className="grid grid-cols-[1fr_auto] gap-y-1 text-sm tabular-nums">
-                {takings.byMethod.map((m) => (
-                  <div key={m.method} className="contents">
-                    <dt>{t(`methods.${m.method}`)}</dt>
-                    <dd className="text-right">{formatBaht(m.total)}</dd>
-                  </div>
-                ))}
-                <dt className="border-t pt-1 font-semibold">{t("grandTotal")}</dt>
-                <dd className="border-t pt-1 text-right text-lg font-semibold">{formatBaht(takings.grandTotal)}</dd>
-              </dl>
-              {takings.payments.length === 0 ? (
-                <EmptyState icon={Wallet} title={t("noToday")} className="py-6" />
-              ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t("time")}</TableHead>
-                      <TableHead>{t("docNo")}</TableHead>
-                      <TableHead className="text-right">{t("amount")}</TableHead>
+      {tab === "rejected" ? (
+        <section aria-labelledby="rejected-title" className="grid gap-3">
+          <h2 id="rejected-title" className="text-card font-semibold">
+            {t("rejectedList.title")}
+          </h2>
+          {rejected.length === 0 ? (
+            <p className="rounded-2xl border bg-card p-6 text-center text-label text-muted-foreground">{t("rejectedList.empty")}</p>
+          ) : (
+            <div className="overflow-hidden rounded-2xl border bg-card">
+              <Table className="text-label">
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className="h-auto px-5 py-2.5 text-meta font-semibold text-muted-foreground">{t("rejectedList.when")}</TableHead>
+                    <TableHead className="h-auto px-5 py-2.5 text-meta font-semibold text-muted-foreground">{t("rejectedList.student")}</TableHead>
+                    <TableHead className="h-auto px-5 py-2.5 text-meta font-semibold text-muted-foreground">{t("rejectedList.reason")}</TableHead>
+                    <TableHead className="h-auto px-5 py-2.5 text-right text-meta font-semibold text-muted-foreground">{t("rejectedList.amount")}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {rejected.map((r) => (
+                    <TableRow key={r.id}>
+                      <TableCell className="px-5 py-3.5 text-muted-foreground">{r.reviewed_at ? formatThaiDateTime(r.reviewed_at) : "—"}</TableCell>
+                      <TableCell className="px-5 py-3.5 whitespace-normal">{r.students.join(", ") || "—"}</TableCell>
+                      <TableCell className="px-5 py-3.5 whitespace-normal">{r.reason ?? "—"}</TableCell>
+                      <TableCell className="px-5 py-3.5 text-right font-medium tabular-nums">{formatBaht(r.total)}</TableCell>
                     </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {takings.payments.map((p) => (
-                      <TableRow key={p.id}>
-                        <TableCell className="tabular-nums">{time.format(new Date(p.paid_at))}</TableCell>
-                        <TableCell>
-                          {p.documentId ? (
-                            <Link href={`/receipts/${p.documentId}`} className="font-medium underline-offset-4 hover:underline">
-                              {p.docNo}
-                            </Link>
-                          ) : (
-                            "—"
-                          )}
-                          {p.students.length > 0 ? (
-                            <span className="block text-xs text-muted-foreground">{p.students.join(", ")}</span>
-                          ) : null}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {formatBaht(p.amount)}
-                          <span className="block text-xs text-muted-foreground">{t(`methods.${p.method}`)}</span>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                  <TableFooter>
-                    <TableRow>
-                      <TableCell colSpan={2}>{t("grandTotal")}</TableCell>
-                      <TableCell className="text-right tabular-nums">{formatBaht(takings.grandTotal)}</TableCell>
-                    </TableRow>
-                  </TableFooter>
-                </Table>
-              )}
-            </CardContent>
-          </Card>
-
-          <section className="grid gap-2" aria-labelledby="rejected-title">
-            <h2 id="rejected-title" className="text-sm font-semibold text-muted-foreground">
-              {t("recentRejected")}
-            </h2>
-            {rejected.length === 0 ? (
-              <p className="text-xs text-muted-foreground">{t("noRejected")}</p>
-            ) : (
-              <ul className="grid gap-2 text-xs">
-                {rejected.map((r) => (
-                  <li key={r.id} className="rounded-md border p-2">
-                    <div className="flex justify-between gap-2">
-                      <span className="min-w-0 truncate">{r.students.join(", ") || "—"}</span>
-                      <span className="tabular-nums">{formatBaht(r.total)}</span>
-                    </div>
-                    <p className="text-muted-foreground">
-                      {r.reviewed_at ? `${dateTime.format(new Date(r.reviewed_at))} · ` : ""}
-                      {r.reason}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        </div>
-      </div>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </section>
+      ) : null}
     </>
   );
 }
