@@ -3,32 +3,36 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 import { Slot } from "radix-ui"
 
+/**
+ * RW Button (Figma page 09, node 184:44).
+ * - default = Primary: one per page, the main action.
+ * - outline = Secondary, secondary = Quiet: other choices.
+ * - danger = Danger: reject / cancel (red outline). `destructive` is the filled red for a confirm step inside a dialog.
+ * Sizes: lg = L (52 px, 16 px text, radius 14), default = M (40 px, 14 px text, radius 10).
+ */
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-full text-sm font-medium whitespace-nowrap transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 font-semibold whitespace-nowrap transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40 disabled:pointer-events-none disabled:opacity-40 aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90",
-        destructive:
-          "bg-destructive text-white hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:bg-destructive/60 dark:focus-visible:ring-destructive/40",
-        outline:
-          "border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
-        secondary:
-          "bg-secondary text-secondary-foreground hover:bg-secondary/80",
-        ghost:
-          "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
+        default: "bg-primary text-primary-foreground hover:bg-primary-press",
+        destructive: "bg-primary text-primary-foreground hover:bg-primary-press",
+        danger: "border border-primary bg-card text-primary hover:bg-primary-soft",
+        outline: "border border-border bg-card text-foreground hover:bg-muted",
+        secondary: "bg-secondary text-secondary-foreground hover:bg-[#ebe2de]",
+        ghost: "text-foreground hover:bg-muted",
         link: "text-primary underline-offset-4 hover:underline",
-        "destructive-soft": "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:ring-destructive/20",
+        "destructive-soft": "bg-primary-soft text-primary-press hover:bg-[#f6d9d5]",
       },
       size: {
-        default: "h-9 px-4 py-2 has-[>svg]:px-3",
-        xs: "h-6 gap-1 rounded-full px-2 text-xs has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3",
-        sm: "h-8 gap-1.5 rounded-full px-3 has-[>svg]:px-2.5",
-        lg: "h-10 rounded-full px-6 has-[>svg]:px-4",
-        icon: "size-9",
-        "icon-xs": "size-6 rounded-full [&_svg:not([class*='size-'])]:size-3",
-        "icon-sm": "size-8",
-        "icon-lg": "size-10",
+        default: "min-h-10 rounded-sm px-4 py-2 text-meta has-[>svg]:px-3.5",
+        xs: "min-h-7 gap-1 rounded-[8px] px-2.5 text-help has-[>svg]:px-2 [&_svg:not([class*='size-'])]:size-3.5",
+        sm: "min-h-9 gap-1.5 rounded-sm px-3 text-meta has-[>svg]:px-2.5",
+        lg: "min-h-13 rounded-lg px-6 py-3 text-body has-[>svg]:px-5 [&_svg:not([class*='size-'])]:size-5",
+        icon: "size-10 rounded-sm",
+        "icon-xs": "size-7 rounded-[8px] [&_svg:not([class*='size-'])]:size-3.5",
+        "icon-sm": "size-9 rounded-sm",
+        "icon-lg": "size-11 rounded-md [&_svg:not([class*='size-'])]:size-[22px]",
       },
     },
     defaultVariants: {

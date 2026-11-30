@@ -37,7 +37,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
   const me = await requireRole();
   const isStaff = STAFF_ROLES.includes(me.role);
   const { id } = await params;
-  const [t, ts, tApp] = await Promise.all([getTranslations("sales.receipt"), getTranslations("sales"), getTranslations("app")]);
+  const [t, ts, tApp] = await Promise.all([getTranslations("receipt"), getTranslations("sales"), getTranslations("app")]);
   const [doc, voidInfo] = UUID.test(id) ? await Promise.all([getReceipt(id), getVoidInfo(id)]) : [null, null];
 
   if (!doc) return <EmptyState title={t("notFound")} description={t("notFoundHint")} />;

@@ -24,7 +24,7 @@ const time = new Intl.DateTimeFormat("th-TH", { hour: "2-digit", minute: "2-digi
 export default async function StaffPaymentsPage() {
   const me = await requireRole(...STAFF_ROLES);
   const [t, pending, takings, rejected] = await Promise.all([
-    getTranslations("payments.staff"),
+    getTranslations("cashier"),
     listPendingOrders(),
     getTodayTakings(),
     listRecentRejected(),

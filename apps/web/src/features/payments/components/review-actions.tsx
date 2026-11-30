@@ -21,7 +21,7 @@ import { useErrorText } from "./use-error-text";
 
 /** "ยืนยันรับเงิน" and "ปฏิเสธ" (with a required reason) for one pending slip order. */
 export function ReviewActions({ orderId }: { orderId: string }) {
-  const t = useTranslations("payments.staff");
+  const t = useTranslations("cashier");
   const tc = useTranslations("actions");
   const errorText = useErrorText();
   const router = useRouter();

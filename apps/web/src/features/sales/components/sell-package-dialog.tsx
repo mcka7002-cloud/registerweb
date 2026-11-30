@@ -103,7 +103,7 @@ export function SellPackageDialog({
           <div className="grid gap-4">
             <p className="text-sm">{t("sold", { docNo: result.doc_no })}</p>
             <p className="text-2xl font-semibold tabular-nums">
-              {formatBaht(Number(result.total))} {t("receipt.baht")}
+              {formatBaht(Number(result.total))} {t("baht")}
             </p>
             <DialogFooter>
               <Button variant="outline" onClick={() => setOpen(false)}>

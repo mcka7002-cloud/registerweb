@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/
 
 /** Slip thumbnail (signed URL); click to see it large in a dialog. */
 export function SlipImage({ url }: { url: string | null }) {
-  const t = useTranslations("payments.staff");
+  const t = useTranslations("cashier");
   if (!url) {
     return (
       <div className="flex h-40 w-32 flex-col items-center justify-center gap-1 rounded-xl bg-muted text-xs text-muted-foreground">
