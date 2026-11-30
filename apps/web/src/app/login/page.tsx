@@ -4,14 +4,15 @@ import { getTranslations } from "next-intl/server";
 import { BrandLogo } from "@/components/brand";
 import { SignOutButton } from "@/components/sign-out-button";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { ErrorBox, MascotNote } from "@/features/portal/components/screen-parts";
 import { getMe, homePathFor } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { devSignIn } from "./actions";
 import { GoogleSignInButton } from "./google-button";
 
+/** M1 · เข้าสู่ระบบ (Figma 186:146): logo, headline, mascot note, and the Google button pinned to the bottom. */
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const me = await getMe();
   if (me) redirect(homePathFor(me.role));
@@ -23,60 +24,61 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   } = await supabase.auth.getUser();
 
   const { error } = await searchParams;
-  const t = await getTranslations("auth");
-  const tApp = await getTranslations("app");
-  const tPrivacy = await getTranslations("privacy");
+  const [t, tp, tApp] = await Promise.all([getTranslations("auth"), getTranslations("portal.signIn"), getTranslations("app")]);
   const devLogin = process.env.NEXT_PUBLIC_DEV_LOGIN === "1";
   const errorText =
     error === "credentials" ? t("invalidCredentials") : error === "oauth" ? t("oauthFailed") : null;
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-muted px-4 py-10">
-      <BrandLogo alt={tApp("logoAlt")} priority className="h-16 sm:h-20" />
-      <Card className="w-full max-w-sm">
-        <CardHeader>
-          <CardTitle className="text-xl">{t("title")}</CardTitle>
-          <CardDescription>{t("subtitle")}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          {errorText ? (
-            <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
-              {errorText}
-            </p>
-          ) : null}
+    <main className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col bg-background">
+      <div className="min-h-10 flex-1" />
+      <div className="flex w-full flex-col items-start gap-7 px-7">
+        <BrandLogo alt={tApp("logoAlt")} priority className="h-[79px]" />
+        <div className="grid w-full gap-2.5">
+          <h1 className="text-[1.875rem] leading-[1.35] text-foreground">{tp("headline")}</h1>
+          <p className="text-body text-muted-foreground">{tp("lead")}</p>
+        </div>
+        <MascotNote title={tp("newTitle")} body={tp("newBody")} />
+      </div>
+      <div className="min-h-10 flex-1" />
+      <div className="flex w-full flex-col gap-3 px-7 pb-10">
+        {errorText ? <ErrorBox title={tp("errorTitle")} body={errorText} /> : null}
 
-          {user ? (
-            <div className="flex flex-col gap-3">
-              <p className="text-sm">{t("noProfile")}</p>
-              <SignOutButton />
-            </div>
-          ) : (
-            <GoogleSignInButton />
-          )}
+        {user ? (
+          <>
+            <p className="text-body">{t("noProfile")}</p>
+            <SignOutButton className="[&_button]:min-h-13 [&_button]:w-full [&_button]:rounded-lg [&_button]:text-body" />
+          </>
+        ) : (
+          <GoogleSignInButton />
+        )}
+        <p className="text-center text-meta text-muted-foreground">{tp("googleHint")}</p>
+        <Link
+          href="/privacy"
+          className="mx-auto inline-flex min-h-11 items-center px-2 text-meta text-muted-foreground underline underline-offset-4 hover:text-foreground"
+        >
+          {tp("privacy")}
+        </Link>
 
-          {devLogin && !user ? (
-            <form action={devSignIn} className="flex flex-col gap-3 border-t pt-4">
-              <p className="text-sm font-semibold text-muted-foreground">{t("devTitle")}</p>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="email">{t("email")}</Label>
+        {devLogin && !user ? (
+          <details className="group rounded-xl border bg-card">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center px-4 text-meta font-medium text-muted-foreground [&::-webkit-details-marker]:hidden">
+              {tp("devTitle")}
+            </summary>
+            <form action={devSignIn} className="grid gap-4 border-t p-4">
+              <Field label={t("email")} htmlFor="email">
                 <Input id="email" name="email" type="email" autoComplete="username" required />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="password">{t("password")}</Label>
+              </Field>
+              <Field label={t("password")} htmlFor="password">
                 <Input id="password" name="password" type="password" autoComplete="current-password" required />
-              </div>
-              <Button type="submit" variant="secondary">
+              </Field>
+              <Button type="submit" variant="outline" size="lg">
                 {t("submit")}
               </Button>
             </form>
-          ) : null}
-        </CardContent>
-      </Card>
-      <footer className="text-sm text-muted-foreground">
-        <Link href="/privacy" className="underline underline-offset-4">
-          {tPrivacy("footerLink")}
-        </Link>
-      </footer>
+          </details>
+        ) : null}
+      </div>
     </main>
   );
 }
