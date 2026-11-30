@@ -1,29 +1,55 @@
 import Link from "next/link";
-import { IdCard } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { Check, ChevronLeft, ImageOff, Phone, User } from "lucide-react";
+import { classesToExam, daysBetween } from "@registerweb/domain";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { classesToExam } from "@registerweb/domain";
-import { BeltBadge, BeltChip } from "@/features/belts/belt";
+import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
+import { CheckinSheet } from "@/features/attendance/components/checkin-sheet";
+import { listSessions } from "@/features/attendance/queries";
+import { hhmm, showStaffCheckin } from "@/features/attendance/shared";
+import { BeltBadge } from "@/features/belts/belt";
 import { beltTag } from "@/features/belts/labels";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { BookSessionsDialog } from "@/features/booking/components/book-sessions-dialog";
 import { CancelBookingButton } from "@/features/booking/components/cancel-booking-button";
 import { listUpcomingBookings, listUpcomingSessions, type SessionOption } from "@/features/booking/queries";
-import { SellPackageDialog } from "@/features/sales/components/sell-package-dialog";
-import { getSaleContext } from "@/features/sales/queries";
 import { LinkParentDialog } from "@/features/import/components/link-parent-dialog";
+import { getStudentExtras } from "@/features/students/detail-queries";
 import { EditStudentDialog } from "@/features/students/components/edit-student-dialog";
 import { getStudentPhotoPath, StudentPhoto } from "@/features/students/components/student-photo";
+import { ageInYears } from "@/features/students/format";
 import { getStudent, listStudentPackages } from "@/features/students/queries";
 import { requireRole, STAFF_ROLES } from "@/lib/auth";
-import { formatThaiDate, todayInBangkok } from "@/lib/utils";
+import { cn, formatThaiDate, todayInBangkok } from "@/lib/utils";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const PKG_TONE: Record<string, StatusTone> = { active: "ok", expired: "danger", void: "neutral" };
+const timeBkk = (iso: string) =>
+  new Intl.DateTimeFormat("th-TH", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Bangkok" }).format(new Date(iso));
+const dayBkk = (iso: string) =>
+  new Intl.DateTimeFormat("th-TH", { weekday: "long", day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Bangkok" }).format(new Date(iso));
 
+function Stat({ label, value, sub, subTone }: { label: string; value: string; sub: string; subTone?: "danger" }) {
+  return (
+    <div className="grid min-w-0 content-start gap-0.5 px-6 py-1">
+      <p className="text-meta text-muted-foreground">{label}</p>
+      <p className="font-heading text-[26px] leading-[1.35] font-medium tabular-nums">{value}</p>
+      <p className={cn("text-meta", subTone === "danger" ? "font-semibold text-primary" : "text-muted-foreground")}>{sub}</p>
+    </div>
+  );
+}
+
+function InfoRow({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex items-start gap-3 py-[7px] text-label">
+      <span className="min-w-0 flex-1 text-muted-foreground">{label}</span>
+      <span className="max-w-[60%] text-right font-medium break-words">{children}</span>
+    </div>
+  );
+}
+
+/** D3 · ข้อมูลนักเรียน: profile header with the four actions, key numbers, packages, bookings, check-ins, parents, info. */
 export default async function StudentPage({
   params,
   searchParams,
@@ -31,14 +57,15 @@ export default async function StudentPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ template?: string }>;
 }) {
-  await requireRole(...STAFF_ROLES);
+  const me = await requireRole(...STAFF_ROLES);
   const { id } = await params;
   const { template: recommendedTemplateId } = await searchParams;
-  const [t, tb, tc, tcard] = await Promise.all([
+  const [t, tb, tc, tp, ta] = await Promise.all([
     getTranslations("students"),
     getTranslations("booking"),
     getTranslations(),
-    getTranslations("card"),
+    getTranslations("package"),
+    getTranslations("attendance.today"),
   ]);
   const student = UUID.test(id) ? await getStudent(id) : null;
 
@@ -59,240 +86,331 @@ export default async function StudentPage({
   }
 
   const today = todayInBangkok();
-  const [packages, bookings, saleContext, photoPath] = await Promise.all([
+  const [packages, bookings, photoPath, todaySessions] = await Promise.all([
     listStudentPackages(student.id),
     listUpcomingBookings(student.id, today),
-    getSaleContext(student.branch_id),
     getStudentPhotoPath(student.id),
+    listSessions(me, today, 0),
   ]);
+  const extras = await getStudentExtras(
+    student.id,
+    packages.map((p) => p.order_item_id).filter((x): x is string => x != null),
+  );
 
   const activePackages = packages.filter((p) => p.status === "active");
+  const current = activePackages[0] ?? null;
   const branchIds = [...new Set(activePackages.map((p) => p.branch_id))];
   const sessionsByBranch: Record<string, SessionOption[]> = Object.fromEntries(
     await Promise.all(branchIds.map(async (b) => [b, await listUpcomingSessions(b, today)] as const)),
   );
-  const packageName = (pid: string) => packages.find((p) => p.id === pid)?.name ?? "";
+  const packageName = (pid: string) => {
+    const p = packages.find((x) => x.id === pid);
+    if (!p) return "";
+    return p.sessions_total == null ? tp("labelUnlimited", { days: p.duration_days }) : tp("label", { sessions: p.sessions_total, days: p.duration_days });
+  };
+  const pkgLabel = (p: (typeof packages)[number]) =>
+    p.sessions_total == null ? tp("labelUnlimited", { days: p.duration_days }) : tp("label", { sessions: p.sessions_total, days: p.duration_days });
+
+  // "เช็คชื่อแทน" for today's booked class, when the caller may check in for that class.
+  const todayBooking = bookings.find((b) => b.class_date === today && b.status === "booked");
+  const todaySession = todayBooking ? todaySessions.find((s) => s.id === todayBooking.class_session_id) : undefined;
+  const canCheckinToday = todaySession ? showStaffCheckin(me, todaySession) : false;
 
   const expiry = student.membership_expires_on;
   const membershipDue = !expiry || expiry < today;
-  const membershipText = !expiry
-    ? t("detail.membershipNone")
-    : expiry < today
-      ? t("detail.membershipExpired", { date: formatThaiDate(expiry) })
-      : t("detail.membershipUntil", { date: formatThaiDate(expiry) });
+  const fullName = `${student.first_name} ${student.last_name}`;
+  const display = student.nickname ? `${fullName} (${student.nickname})` : fullName;
+  const sellHref = `/staff/students/${student.id}/sell${recommendedTemplateId ? `?template=${recommendedTemplateId}` : ""}`;
+  const examLeft = student.classesRequired ? classesToExam(student.exam_counter, student.classesRequired) : null;
+  const genderText = student.gender && t.has(`genders.${student.gender}`) ? t(`genders.${student.gender}`) : (student.gender ?? "–");
 
   return (
     <>
-      <PageHeader
-        title={
-          <>
-            {student.first_name} {student.last_name}
-            {student.nickname ? <span className="font-normal text-muted-foreground"> ({student.nickname})</span> : null}
-          </>
-        }
-        description={
-          <>
-            <span className="font-mono">{student.code}</span> · {student.first_name_en} {student.last_name_en}
-          </>
-        }
-        actions={
-          <>
-            <EditStudentDialog studentId={student.id} student={student} />
-            <SellPackageDialog
-              studentId={student.id}
-              context={saleContext}
-              hasMembership={expiry != null}
-              membershipDue={membershipDue}
-              defaultTemplateId={recommendedTemplateId}
-              studentLabel={
-                <>
-                  <span className="font-medium">
-                    {student.first_name} {student.last_name}
-                    {student.nickname ? ` (${student.nickname})` : ""}
-                  </span>
-                  {student.belt ? <BeltChip rankId={student.beltRankId} name={student.belt} /> : null}
-                </>
-              }
-            />
-            <BookSessionsDialog
-              studentId={student.id}
-              packages={activePackages.map((p) => ({ id: p.id, branch_id: p.branch_id, name: p.name, remaining: p.remaining }))}
-              sessionsByBranch={sessionsByBranch}
-              bookedSessionIds={bookings.map((b) => b.class_session_id)}
-            />
-            <LinkParentDialog studentId={student.id} />
-            <Button asChild variant="outline">
-              <Link href={`/staff/students/${student.id}/card`}>
-                <IdCard /> {tcard("title")}
-              </Link>
-            </Button>
-          </>
-        }
-      />
+      <Link
+        href="/staff/students"
+        className="mb-6 flex w-fit items-center gap-1 rounded-sm text-meta text-muted-foreground hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
+      >
+        <ChevronLeft className="size-[18px]" aria-hidden /> {t("detail.back")}
+      </Link>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
-        <Card className="content-start">
-          <CardHeader>
-            <CardTitle>{t("detail.profile")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <StudentPhoto path={photoPath} alt={`${student.first_name} ${student.last_name}`} className="mb-4 rounded-2xl border-0" />
-            {student.belt ? (
-              <div className="mb-4 flex items-center gap-4 rounded-2xl bg-muted p-4">
-                <BeltBadge
-                  rankId={student.beltRankId}
-                  name={student.belt}
-                  tag={beltTag(student.beltRankId, {
-                    start: t("beltTag.start"),
-                    gup: (n) => t("beltTag.gup", { n }),
-                    dan: (n) => t("beltTag.dan", { n }),
-                  })}
-                />
-                {student.classesRequired ? (
-                  <div className="flex flex-col gap-1">
-                    <p className="font-heading text-base">
-                      {classesToExam(student.exam_counter, student.classesRequired) > 0
-                        ? t("journey.left", { count: classesToExam(student.exam_counter, student.classesRequired) })
-                        : t("journey.ready")}
-                    </p>
-                    <p className="text-sm text-muted-foreground">
-                      {t("journey.attended", {
-                        done: Math.min(student.exam_counter, student.classesRequired),
-                        required: student.classesRequired,
-                      })}
-                    </p>
-                  </div>
-                ) : null}
-              </div>
-            ) : null}
-            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-              <dt className="text-muted-foreground">{t("detail.branch")}</dt>
-              <dd>{student.branch?.name}</dd>
-              <dt className="text-muted-foreground">{t("detail.belt")}</dt>
-              <dd>{student.belt ? <BeltChip rankId={student.beltRankId} name={student.belt} /> : "–"}</dd>
-              <dt className="text-muted-foreground">{t("detail.membership")}</dt>
-              <dd className={membershipDue ? "text-destructive" : undefined}>{membershipText}</dd>
-              <dt className="text-muted-foreground">{t("fields.birth_date")}</dt>
-              <dd>{formatThaiDate(student.birth_date)}</dd>
-              <dt className="text-muted-foreground">{t("fields.height_cm")}</dt>
-              <dd>{student.height_cm ?? "–"}</dd>
-              <dt className="text-muted-foreground">{t("fields.weight_kg")}</dt>
-              <dd>{student.weight_kg ?? "–"}</dd>
-              <dt className="text-muted-foreground">{t("fields.uniform_size")}</dt>
-              <dd>{student.uniform_size ?? "–"}</dd>
-              <dt className="text-muted-foreground">{t("fields.medical_notes")}</dt>
-              <dd>{student.medical_notes ?? "–"}</dd>
-              <dt className="text-muted-foreground">{t("fields.emergency_name")}</dt>
-              <dd>
-                {student.emergency_name ?? "–"}
-                {student.emergency_phone ? ` · ${student.emergency_phone}` : ""}
-              </dd>
-              <dt className="text-muted-foreground">{t("detail.examCounter")}</dt>
-              <dd>{t("detail.times", { count: student.exam_counter })}</dd>
-            </dl>
-            <div className="mt-6 grid gap-2 text-sm">
-              <p className="font-medium">{t("detail.guardians")}</p>
-              {student.guardians.length === 0 ? (
-                <p className="text-muted-foreground">{t("detail.noGuardians")}</p>
-              ) : (
-                student.guardians.map((g) => (
-                  <p key={g.id}>
-                    {g.full_name}
-                    {g.nickname ? ` (${g.nickname})` : ""} · {g.relation} · {g.phones.join(", ")}
-                  </p>
-                ))
-              )}
+      <section className="mb-6 flex flex-col gap-5 xl:flex-row xl:items-center">
+        <div className="flex min-w-0 flex-1 flex-col gap-5 sm:flex-row sm:items-center">
+          {student.belt ? (
+            <BeltBadge
+              rankId={student.beltRankId}
+              name={student.belt}
+              className="w-[120px] shrink-0"
+              tag={beltTag(student.beltRankId, {
+                start: t("beltTag.start"),
+                gup: (n) => t("beltTag.gup", { n }),
+                dan: (n) => t("beltTag.dan", { n }),
+              })}
+            />
+          ) : null}
+          <div className="grid min-w-0 gap-0.5">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="text-title-sm lg:text-title">{display}</h1>
+              {!extras.publishConsent ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-warning-foreground bg-warning px-2.5 py-1 text-meta font-semibold text-warning-foreground">
+                  <ImageOff className="size-4" aria-hidden />
+                  {t("detail.noPhotoPublish")}
+                </span>
+              ) : null}
             </div>
-          </CardContent>
-        </Card>
+            <p className="text-label text-muted-foreground">
+              {[
+                t("detail.meta", { code: student.code, branch: student.branch?.name ?? "" }),
+                extras.createdAt ? t("detail.started", { date: formatThaiDate(todayInBangkok(new Date(extras.createdAt))) }) : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3 xl:justify-end">
+          <Button asChild variant="outline" size="lg">
+            <Link href={`/staff/students/${student.id}/card`}>{t("detail.card")}</Link>
+          </Button>
+          <BookSessionsDialog
+            studentId={student.id}
+            packages={activePackages.map((p) => ({ id: p.id, branch_id: p.branch_id, name: pkgLabel(p), remaining: p.remaining }))}
+            sessionsByBranch={sessionsByBranch}
+            bookedSessionIds={bookings.map((b) => b.class_session_id)}
+          />
+          {todaySession && canCheckinToday ? (
+            <CheckinSheet
+              size="lg"
+              sessionId={todaySession.id}
+              studentId={student.id}
+              studentLabel={student.nickname ?? fullName}
+              classTime={ta("classTime", { time: `${hhmm(todaySession.starts_at)}–${hhmm(todaySession.ends_at)}` })}
+            />
+          ) : null}
+          <Button asChild size="lg">
+            <Link href={sellHref}>{tc("sales.sell")}</Link>
+          </Button>
+        </div>
+      </section>
 
-        <div className="grid content-start gap-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>{t("detail.packages")}</CardTitle>
-            </CardHeader>
-            <CardContent className="grid gap-3">
-              {packages.length === 0 ? (
-                <p className="text-sm text-muted-foreground">{t("detail.noPackages")}</p>
-              ) : (
-                packages.map((p) => (
-                  <div key={p.id} className="flex flex-col gap-2 rounded-md border p-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="min-w-0">
-                      <p className="font-medium">
-                        {p.name}{" "}
-                        <Badge variant={p.status === "active" ? "secondary" : "outline"}>{t(`detail.packageStatus.${p.status}`)}</Badge>
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {t("detail.paidOn", { date: formatThaiDate(p.paid_on) })} ·{" "}
-                        {p.expires_on
-                          ? t("detail.validUntil", { date: formatThaiDate(p.expires_on) })
-                          : t("detail.notStarted", { date: formatThaiDate(p.must_start_by) })}
-                      </p>
-                      {p.sessions_total != null ? (
-                        <p className="text-xs text-muted-foreground">
-                          {t("detail.used", { used: p.sessions_used, total: p.sessions_total + p.bonus_sessions })}
-                        </p>
-                      ) : null}
-                    </div>
-                    <div className="text-left sm:text-right">
-                      <p className="text-xs text-muted-foreground">{t("detail.sessionsLeft")}</p>
-                      <p className="text-2xl font-semibold tabular-nums">
-                        {p.remaining == null ? t("detail.unlimited") : p.remaining}
-                      </p>
-                    </div>
-                  </div>
-                ))
-              )}
-            </CardContent>
-          </Card>
+      <section aria-label={t("detail.stats")} className="mb-6 grid gap-y-4 rounded-xl border bg-card py-5 sm:grid-cols-2 lg:grid-cols-4 lg:divide-x">
+        <Stat
+          label={t("detail.statLeft")}
+          value={
+            current
+              ? current.remaining == null
+                ? t("detail.unlimited")
+                : t("detail.statLeftOf", { left: current.remaining, total: (current.sessions_total ?? 0) + current.bonus_sessions })
+              : "–"
+          }
+          sub={current ? pkgLabel(current) : t("detail.statNoPackage")}
+        />
+        <Stat
+          label={t("detail.statExpiry")}
+          value={current?.expires_on ? formatThaiDate(current.expires_on) : "–"}
+          sub={
+            !current
+              ? "–"
+              : current.expires_on
+                ? daysBetween(today, current.expires_on) > 0
+                  ? t("detail.statDaysLeft", { count: daysBetween(today, current.expires_on) })
+                  : t("detail.statToday")
+                : t("detail.statNotStarted", { date: formatThaiDate(current.must_start_by) })
+          }
+        />
+        <Stat
+          label={t("detail.statMembership")}
+          value={expiry ? formatThaiDate(expiry) : "–"}
+          sub={!expiry ? t("detail.membershipNone") : membershipDue ? t("detail.statMemberExpired") : t("detail.statMemberActive")}
+          subTone={membershipDue ? "danger" : undefined}
+        />
+        <Stat
+          label={t("detail.statExam")}
+          value={examLeft == null ? "–" : examLeft > 0 ? t("detail.statExamLeft", { count: examLeft }) : t("detail.statExamReady")}
+          sub={
+            student.classesRequired
+              ? t("detail.statExamDone", { done: Math.min(student.exam_counter, student.classesRequired), required: student.classesRequired })
+              : t("detail.times", { count: student.exam_counter })
+          }
+        />
+      </section>
 
-          <Card className="pb-2">
-            <CardHeader>
-              <CardTitle>{tb("upcoming")}</CardTitle>
-            </CardHeader>
-            <CardContent className="px-2">
-              {bookings.length === 0 ? (
-                <p className="px-4 pb-4 text-sm text-muted-foreground">{tb("noBookings")}</p>
-              ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{tb("date")}</TableHead>
-                      <TableHead>{tb("time")}</TableHead>
-                      <TableHead>{tb("package")}</TableHead>
-                      <TableHead>{tb("status")}</TableHead>
-                      <TableHead />
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {bookings.map((b) => {
-                      const date = formatThaiDate(b.class_date, { weekday: "short", day: "numeric", month: "short" });
-                      const time = `${b.starts_at.slice(0, 5)}–${b.ends_at.slice(0, 5)}`;
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="grid min-w-0 gap-6">
+          <section className="grid gap-3 rounded-xl border bg-card p-6" aria-labelledby="pkg-title">
+            <h2 id="pkg-title" className="text-card font-semibold">
+              {t("detail.packages")}
+            </h2>
+            {packages.length === 0 ? (
+              <p className="text-label text-muted-foreground">{t("detail.noPackages")}</p>
+            ) : (
+              <div className="overflow-x-auto rounded-2xl border">
+                <table className="w-full min-w-[620px] text-label">
+                  <thead className="bg-muted text-left text-meta font-semibold text-muted-foreground">
+                    <tr>
+                      <th className="px-5 py-2.5 font-semibold">{t("detail.pkgCol")}</th>
+                      <th className="px-2.5 py-2.5 text-right font-semibold">{t("detail.usedCol")}</th>
+                      <th className="px-2.5 py-2.5 font-semibold">{t("detail.startCol")}</th>
+                      <th className="px-2.5 py-2.5 font-semibold">{t("detail.expiryCol")}</th>
+                      <th className="px-2.5 py-2.5 font-semibold">{t("detail.statusCol")}</th>
+                      <th className="px-5 py-2.5">
+                        <span className="sr-only">{t("detail.receipt")}</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {packages.map((p) => {
+                      const doc = p.order_item_id ? extras.receipts[p.order_item_id] : undefined;
                       return (
-                        <TableRow key={b.id}>
-                          <TableCell>{date}</TableCell>
-                          <TableCell className="tabular-nums">{time}</TableCell>
-                          <TableCell>{packageName(b.student_package_id)}</TableCell>
-                          <TableCell>
-                            <Badge variant={b.status === "booked" ? "secondary" : "outline"}>{tb(`statuses.${b.status}`)}</Badge>
-                          </TableCell>
-                          <TableCell className="text-right">
-                            {b.status === "booked" ? (
-                              <CancelBookingButton
-                                studentId={student.id}
-                                bookingId={b.id}
-                                label={tb("cancelConfirm", { date, time })}
-                              />
+                        <tr key={p.id} className="border-t">
+                          <td className="px-5 py-3.5 font-medium">{pkgLabel(p)}</td>
+                          <td className="px-2.5 py-3.5 text-right tabular-nums">
+                            {p.sessions_total == null ? p.sessions_used : `${p.sessions_used} / ${p.sessions_total + p.bonus_sessions}`}
+                          </td>
+                          <td className="px-2.5 py-3.5 text-muted-foreground">{p.starts_on ? formatThaiDate(p.starts_on) : t("detail.notStartedShort")}</td>
+                          <td className="px-2.5 py-3.5 text-muted-foreground">{p.expires_on ? formatThaiDate(p.expires_on) : "–"}</td>
+                          <td className="px-2.5 py-3.5">
+                            <StatusPill tone={PKG_TONE[p.status] ?? "neutral"}>{t(`detail.packageStatus.${p.status}`)}</StatusPill>
+                          </td>
+                          <td className="px-5 py-3.5 text-right">
+                            {doc ? (
+                              <Link href={`/receipts/${doc}`} className="font-semibold text-primary underline-offset-4 hover:underline">
+                                {t("detail.receipt")}
+                              </Link>
                             ) : null}
-                          </TableCell>
-                        </TableRow>
+                          </td>
+                        </tr>
                       );
                     })}
-                  </TableBody>
-                </Table>
-              )}
-            </CardContent>
-          </Card>
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+
+          <section className="grid gap-1 rounded-xl border bg-card p-6" aria-labelledby="booking-title">
+            <h2 id="booking-title" className="text-card font-semibold">
+              {tb("upcoming")}
+            </h2>
+            {bookings.length === 0 ? (
+              <p className="py-2 text-label text-muted-foreground">{tb("noBookings")}</p>
+            ) : (
+              <ul className="divide-y">
+                {bookings.map((b) => {
+                  const date = formatThaiDate(b.class_date, { weekday: "short", day: "numeric", month: "short" });
+                  const time = `${hhmm(b.starts_at)}–${hhmm(b.ends_at)}`;
+                  return (
+                    <li key={b.id} className="flex flex-wrap items-center gap-3 py-2.5 text-label">
+                      <span className="min-w-0 flex-1">
+                        <span className="font-medium">{date}</span> <span className="tabular-nums">{time}</span>
+                        <span className="block text-meta text-muted-foreground">{packageName(b.student_package_id)}</span>
+                      </span>
+                      <StatusPill tone={b.status === "booked" ? "warn" : b.status === "attended" ? "ok" : "neutral"}>
+                        {tb(`statuses.${b.status}`)}
+                      </StatusPill>
+                      {b.status === "booked" ? (
+                        <CancelBookingButton studentId={student.id} bookingId={b.id} label={tb("cancelConfirm", { date, time })} />
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+
+          <section className="grid gap-1 rounded-xl border bg-card p-6" aria-labelledby="checkin-title">
+            <h2 id="checkin-title" className="text-card font-semibold">
+              {t("detail.checkins")}
+            </h2>
+            {extras.checkins.length === 0 ? (
+              <p className="py-2 text-label text-muted-foreground">{t("detail.noCheckins")}</p>
+            ) : (
+              <ul>
+                {extras.checkins.map((c) => (
+                  <li key={c.id} className="flex items-center gap-3 border-b py-2.5">
+                    <Check className="size-[18px] shrink-0 text-success-foreground" aria-hidden />
+                    <span className="min-w-0 flex-1 text-label font-medium">{dayBkk(c.recordedAt)}</span>
+                    <span className="text-meta text-muted-foreground tabular-nums">{t("detail.timeAt", { time: timeBkk(c.recordedAt) })}</span>
+                    <span className="text-meta text-muted-foreground">{c.method === "scan" ? t("detail.kiosk") : (c.recordedBy ?? "–")}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+
+        <div className="grid gap-6">
+          <section className="grid gap-3 rounded-xl border bg-card p-6" aria-labelledby="guardian-title">
+            <h2 id="guardian-title" className="text-card font-semibold">
+              {t("detail.guardians")}
+            </h2>
+            {student.guardians.length === 0 ? (
+              <p className="text-label text-muted-foreground">{t("detail.noGuardians")}</p>
+            ) : (
+              student.guardians.map((g) => (
+                <div key={g.id} className="grid gap-2">
+                  <div className="flex items-center gap-3">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted" aria-hidden>
+                      <User className="size-5" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-label font-semibold">
+                        {g.full_name}
+                        {g.nickname ? ` (${g.nickname})` : ""}
+                      </p>
+                      <p className="text-meta text-muted-foreground">{g.relation}</p>
+                    </div>
+                  </div>
+                  {g.phones.map((ph) => (
+                    <a key={ph} href={`tel:${ph}`} className="flex w-fit items-center gap-2.5 text-label hover:underline">
+                      <Phone className="size-[18px] text-muted-foreground" aria-hidden /> {ph}
+                    </a>
+                  ))}
+                </div>
+              ))
+            )}
+            <div className="grid gap-2 border-t pt-3">
+              <div className="flex items-center gap-2">
+                <p className="min-w-0 flex-1 text-meta font-semibold text-muted-foreground">{t("detail.accounts")}</p>
+                {extras.accounts.length === 0 ? <StatusPill tone="warn">{t("detail.accountNone")}</StatusPill> : null}
+              </div>
+              {extras.accounts.map((a) => (
+                <div key={a.id}>
+                  <p className="text-label font-medium">{a.name || a.email}</p>
+                  <p className="text-meta text-success-foreground">{t("detail.accountLinked")}</p>
+                </div>
+              ))}
+              <div>
+                <LinkParentDialog studentId={student.id} />
+              </div>
+            </div>
+          </section>
+
+          <section className="grid gap-1 rounded-xl border bg-card p-6" aria-labelledby="personal-title">
+            <div className="flex items-center gap-2">
+              <h2 id="personal-title" className="min-w-0 flex-1 text-card font-semibold">
+                {t("detail.personal")}
+              </h2>
+              <EditStudentDialog studentId={student.id} student={student} />
+            </div>
+            <StudentPhoto path={photoPath} alt={fullName} className="my-2 size-24 rounded-2xl" />
+            <InfoRow label={t("fields.birth_date")}>
+              {t("detail.birthAge", { date: formatThaiDate(student.birth_date), years: ageInYears(student.birth_date, today) })}
+            </InfoRow>
+            <InfoRow label={t("fields.gender")}>{genderText}</InfoRow>
+            <InfoRow label={t("fields.nickname")}>{student.nickname ?? "–"}</InfoRow>
+            <InfoRow label={t("detail.nameEn")}>
+              {student.first_name_en} {student.last_name_en}
+            </InfoRow>
+            <InfoRow label={t("detail.publish")}>{extras.publishConsent ? t("detail.publishYes") : t("detail.publishNo")}</InfoRow>
+            <InfoRow label={t("fields.height_cm")}>{student.height_cm ?? "–"}</InfoRow>
+            <InfoRow label={t("fields.weight_kg")}>{student.weight_kg ?? "–"}</InfoRow>
+            <InfoRow label={t("fields.uniform_size")}>{student.uniform_size ?? "–"}</InfoRow>
+            <InfoRow label={t("fields.medical_notes")}>{student.medical_notes ?? "–"}</InfoRow>
+            <InfoRow label={t("fields.emergency_name")}>
+              {student.emergency_name ?? "–"}
+              {student.emergency_phone ? ` · ${student.emergency_phone}` : ""}
+            </InfoRow>
+          </section>
         </div>
       </div>
     </>

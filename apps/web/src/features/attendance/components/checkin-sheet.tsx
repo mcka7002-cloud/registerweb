@@ -25,6 +25,7 @@ export function CheckinSheet({
   studentId,
   studentLabel,
   classTime,
+  size = "default",
   className,
 }: {
   sessionId: string;
@@ -33,6 +34,8 @@ export function CheckinSheet({
   studentLabel: string;
   /** "17:00–18:00 น." under the title */
   classTime: string;
+  /** "lg" = L button (D3 header); default M, 44 px tall on phones */
+  size?: "default" | "lg";
   className?: string;
 }) {
   const t = useTranslations("attendance.checkin");
@@ -82,7 +85,7 @@ export function CheckinSheet({
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Trigger asChild>
-        <Button variant="outline" className={cn("min-h-11 sm:min-h-10", className)}>
+        <Button variant="outline" size={size} className={cn(size === "default" && "min-h-11 sm:min-h-10", className)}>
           {t("button")}
         </Button>
       </DialogPrimitive.Trigger>

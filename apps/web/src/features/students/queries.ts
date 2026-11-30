@@ -188,13 +188,16 @@ export interface StudentPackageRow {
   expires_on: string | null;
   must_start_by: string;
   status: string;
+  template_id: string | null;
+  duration_days: number;
+  order_item_id: string | null;
 }
 
 export async function listStudentPackages(studentId: string): Promise<StudentPackageRow[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("student_packages")
-    .select("id, branch_id, name, sessions_total, sessions_used, bonus_sessions, paid_on, starts_on, expires_on, must_start_by, status")
+    .select("id, branch_id, name, sessions_total, sessions_used, bonus_sessions, paid_on, starts_on, expires_on, must_start_by, status, template_id, duration_days, order_item_id")
     .eq("student_id", studentId)
     .order("paid_on", { ascending: false })
     .order("created_at", { ascending: false });
