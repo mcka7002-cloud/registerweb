@@ -1,19 +1,24 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Send, Upload } from "lucide-react";
-import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { cn, formatBaht } from "@/lib/utils";
+import { Check, ImageIcon, Upload } from "lucide-react";
+import { StickyActionBar } from "@/components/focus-header";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Segmented } from "@/components/ui/segmented";
+import { StatusPill } from "@/components/ui/status-pill";
+import { ErrorBox, InlineNote } from "@/features/portal/components/screen-parts";
+import { cn, formatBaht, formatThaiDate } from "@/lib/utils";
 import { submitPurchase } from "../actions";
-import type { PurchaseOptions } from "../queries";
+import { formatPrice, megabytes, purchaseQuery, summaryLines, type PurchaseMethod, type PurchaseState } from "../purchase-helpers";
+import { PromptPayPanel, TransferPanel } from "../purchase-pay";
+import { ChildRow, PurchaseStepper, PurchaseSummary, StepTitle } from "../purchase-ui";
+import type { PurchaseOptions, PurchaseTemplate } from "../queries";
 import { amountKey, previewTotal, SLIP_MAX_BYTES, SLIP_TYPES } from "../shared";
 import { useErrorText } from "./use-error-text";
-
-type Method = "promptpay" | "transfer";
 
 /**
  * Every slip is re-encoded as JPEG in the browser (≈150 KB): keeps uploads fast and R2 storage small (ADR 0002).
@@ -40,25 +45,83 @@ async function shrinkImage(file: File): Promise<File> {
   }
 }
 
-export function PurchaseForm({ options, qrByAmount }: { options: PurchaseOptions; qrByAmount: Record<string, string | null> }) {
+/** Radio glyph from Figma M3: 22 px ring (ink-3 when off), ink ring with an ink dot when on. */
+function RadioMark({ on }: { on: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "flex size-[22px] shrink-0 items-center justify-center rounded-full border-2",
+        on ? "border-foreground" : "border-subtle-foreground",
+      )}
+    >
+      {on ? <span className="size-2.5 rounded-full bg-foreground" /> : null}
+    </span>
+  );
+}
+
+/** Checkbox glyph from Figma M3/M3b: 22 px, radius 6; ticked = red fill with a white check. */
+function CheckMark({ on }: { on: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "flex size-[22px] shrink-0 items-center justify-center rounded-[6px]",
+        on ? "bg-primary text-primary-foreground" : "border-2 border-subtle-foreground",
+      )}
+    >
+      {on ? <Check className="size-4" strokeWidth={3} /> : null}
+    </span>
+  );
+}
+
+type Failure = { code: string } | null;
+
+/**
+ * Parent purchase in three steps (Figma M3 186:388, M3b 219:747, M4 187:199, M4b 219:828, M5 187:262, M5c 213:689).
+ * The step, package, membership and method live in the URL (`purchaseQuery`), so the back header and the browser
+ * back button go to the previous step; the picked slip stays in memory. What is submitted is unchanged:
+ * `submitPurchase` with student_id, template_id, with_membership, method and the slip.
+ */
+export function PurchaseForm({
+  options,
+  qrByAmount,
+  state,
+  lastTemplateId,
+  canChangeStudent,
+}: {
+  options: PurchaseOptions;
+  qrByAmount: Record<string, string | null>;
+  state: PurchaseState;
+  lastTemplateId: string | null;
+  canChangeStudent: boolean;
+}) {
   const t = useTranslations("payments.buy");
+  const tp = useTranslations("package");
   const errorText = useErrorText();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
-  const { payment, vat, templates } = options;
-  const methods: Method[] = [
+  const { payment, vat, templates, student } = options;
+  const methods: PurchaseMethod[] = [
     ...(payment.promptpay_id ? (["promptpay"] as const) : []),
     ...(payment.bank_account ? (["transfer"] as const) : []),
   ];
 
-  const [templateId, setTemplateId] = useState(templates[0]?.id ?? "");
-  const [optionalMembership, setOptionalMembership] = useState(false);
-  const [method, setMethod] = useState<Method>(methods[0] ?? "transfer");
+  // Step 1 choices are edited here and written to the URL on "ถัดไป"; steps 2 and 3 read the URL.
+  const [templateId, setTemplateId] = useState(state.templateId);
+  const [optionalMembership, setOptionalMembership] = useState(state.renew);
+  const [method, setMethod] = useState<PurchaseMethod>(state.method);
   const [slip, setSlip] = useState<File | null>(null);
   const [slipError, setSlipError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<Failure>(null);
   const previewRef = useRef<HTMLCanvasElement>(null);
   const [previewReady, setPreviewReady] = useState(false);
+
+  const step = state.step;
+  const chosenId = step === 1 ? templateId : state.templateId;
+  const renew = step === 1 ? optionalMembership : state.renew;
+  const payMethod = step === 3 ? state.method : method;
 
   // Decode the picked slip and draw it on a canvas: no URL from the file reaches the DOM
   // (CodeQL js/xss-through-dom). A file the browser cannot decode (e.g. HEIC on Chrome) shows no preview.
@@ -70,7 +133,7 @@ export function PurchaseForm({ options, qrByAmount }: { options: PurchaseOptions
       .then((bitmap) => {
         const canvas = previewRef.current;
         if (!cancelled && canvas) {
-          const scale = Math.min(1, SHRINK_MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+          const scale = Math.min(1, 400 / Math.max(bitmap.width, bitmap.height));
           canvas.width = Math.round(bitmap.width * scale);
           canvas.height = Math.round(bitmap.height * scale);
           canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
@@ -82,224 +145,288 @@ export function PurchaseForm({ options, qrByAmount }: { options: PurchaseOptions
     return () => {
       cancelled = true;
     };
-  }, [slip]);
+  }, [slip, step]);
 
-  const template = templates.find((x) => x.id === templateId);
-  const withMembership = options.membership_required || optionalMembership;
+  const template = templates.find((x) => x.id === chosenId);
+  const withMembership = options.membership_required || renew;
   const preview = previewTotal(template?.price ?? 0, options.membership_price, withMembership, vat);
   const qr = qrByAmount[amountKey(preview.total)] ?? null;
+  const label = (x: PurchaseTemplate) =>
+    x.sessions == null ? tp("labelUnlimited", { days: x.duration_days }) : tp("label", { sessions: x.sessions, days: x.duration_days });
   const membershipLabel = options.membership_kind === "new" ? t("membershipNew") : t("membershipRenewal");
+  const vatNote = vat.enabled ? t("vatIncluded", { rate: vat.rate }) : null;
+
+  function go(next: Partial<PurchaseState>) {
+    const s: PurchaseState = { step, templateId: chosenId, renew, method: payMethod, ...next };
+    router.push(`/portal/buy/${student.id}${purchaseQuery(s)}`);
+  }
 
   function onPick(file: File | undefined) {
     setSlipError(null);
-    if (!file) return setSlip(null);
-    if (!(file.type in SLIP_TYPES)) {
-      setSlip(null);
-      return setSlipError(t("slipNotImage"));
-    }
-    if (file.size > SLIP_MAX_BYTES) {
-      setSlip(null);
-      return setSlipError(t("slipTooBig"));
-    }
+    setFailure(null);
+    if (!file) return;
+    if (!(file.type in SLIP_TYPES)) return setSlipError(t("slipNotImage"));
+    if (file.size > SLIP_MAX_BYTES) return setSlipError(t("slipTooBig"));
     setSlip(file);
   }
 
   function submit() {
     if (!template || !slip) return;
+    setFailure(null);
     startTransition(async () => {
-      const form = new FormData();
-      form.set("student_id", options.student.id);
-      form.set("template_id", template.id);
-      form.set("with_membership", withMembership ? "1" : "0");
-      form.set("method", method);
-      form.set("slip", await shrinkImage(slip));
-      const res = await submitPurchase(form);
-      if (!res.ok) {
-        toast.error(errorText(res.code));
-        return;
+      try {
+        const form = new FormData();
+        form.set("student_id", student.id);
+        form.set("template_id", template.id);
+        form.set("with_membership", withMembership ? "1" : "0");
+        form.set("method", payMethod);
+        form.set("slip", await shrinkImage(slip));
+        const res = await submitPurchase(form);
+        if (!res.ok) {
+          setFailure({ code: res.code });
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          return;
+        }
+        router.replace(`/portal/buy/${student.id}?sent=1`);
+      } catch (err) {
+        console.error("[submitPurchase]", err);
+        setFailure({ code: "NETWORK" });
+        window.scrollTo({ top: 0, behavior: "smooth" });
       }
-      toast.success(t("sent"));
-      router.push("/portal");
     });
   }
 
-  const tile = (selected: boolean) =>
-    cn(
-      "relative flex cursor-pointer flex-col gap-1 rounded-2xl border p-3 transition-colors has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50",
-      selected ? "border-2 border-primary bg-accent" : "hover:bg-muted",
-    );
+  const total = (
+    <span className="grid">
+      <span className="text-meta text-muted-foreground">{vat.enabled ? t("totalLabelVat") : t("totalLabel")}</span>
+      <span className="font-heading text-[1.375rem] leading-[1.35] font-medium whitespace-nowrap tabular-nums">
+        {t("amount", { amount: formatBaht(preview.total) })}
+      </span>
+    </span>
+  );
+  const bar = "-mb-4";
 
-  return (
-    <div className="grid gap-4">
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("step1")}</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-4">
-          <fieldset className="grid grid-cols-2 gap-2">
-            <legend className="sr-only">{t("package")}</legend>
-            {templates.map((x) => (
-              <label key={x.id} className={tile(x.id === templateId)}>
+  if (step === 1) {
+    const membershipLine = student.membership_expires_on
+      ? t(options.membership_required ? "membershipExpired" : "membershipUntil", { date: formatThaiDate(student.membership_expires_on) })
+      : t("noMembership");
+    return (
+      <div className="flex flex-1 flex-col gap-5">
+        <PurchaseStepper step={1} />
+        <ChildRow
+          name={student.name}
+          line={membershipLine}
+          action={
+            canChangeStudent ? (
+              <Button asChild variant="secondary" className="min-h-11">
+                <Link href="/portal/buy">{t("changeStudent")}</Link>
+              </Button>
+            ) : null
+          }
+        />
+        <div role="radiogroup" aria-labelledby="buy-package-title" className="grid gap-2.5">
+          <StepTitle id="buy-package-title" title={t("package")} />
+          {templates.map((x) => {
+            const on = x.id === templateId;
+            return (
+              <label
+                key={x.id}
+                className={cn(
+                  "flex cursor-pointer items-center gap-3.5 rounded-2xl bg-card transition-colors has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/40",
+                  on ? "border-2 border-foreground p-[15px]" : "border p-4 hover:bg-muted/50",
+                )}
+              >
                 <input
                   type="radio"
                   name="template"
                   value={x.id}
-                  checked={x.id === templateId}
+                  checked={on}
                   onChange={() => setTemplateId(x.id)}
                   className="sr-only"
                 />
-                <span className="font-medium">{x.name}</span>
-                <span className="text-lg font-semibold tabular-nums">{formatBaht(x.price)}</span>
-                <span className="text-xs text-muted-foreground">
-                  {x.sessions == null ? t("unlimited") : t("sessions", { count: x.sessions })} ·{" "}
-                  {t("days", { count: x.duration_days })}
+                <RadioMark on={on} />
+                <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="text-body font-semibold">{label(x)}</span>
+                  {x.id === lastTemplateId ? <StatusPill tone="gold">{t("regular")}</StatusPill> : null}
+                </span>
+                <span className="flex shrink-0 items-baseline gap-1 whitespace-nowrap">
+                  <span className="font-heading text-[1.375rem] leading-[1.35] font-medium tabular-nums">{formatPrice(x.price)}</span>
+                  <span className="text-meta text-muted-foreground">{t("baht")}</span>
                 </span>
               </label>
-            ))}
-          </fieldset>
+            );
+          })}
+        </div>
 
-          {options.membership_required ? (
-            <div className="flex items-start justify-between gap-3 rounded-lg border p-3 text-sm">
-              <span>
-                <span className="block font-medium">{membershipLabel}</span>
-                <span className="block text-xs text-muted-foreground">{t("membershipRequired")}</span>
-              </span>
-              <span className="font-semibold tabular-nums">{formatBaht(options.membership_price)}</span>
-            </div>
-          ) : (
-            <label
-              htmlFor="buy-membership"
-              className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm hover:bg-muted/50"
-            >
-              <input
-                id="buy-membership"
-                type="checkbox"
-                className="mt-0.5 size-4 accent-primary"
-                checked={optionalMembership}
-                onChange={(e) => setOptionalMembership(e.target.checked)}
-              />
-              <span className="flex-1">
-                <span className="block font-medium">{t("membershipRenewal")}</span>
-                <span className="block text-xs text-muted-foreground">{t("membershipOptional")}</span>
-              </span>
-              <span className="font-semibold tabular-nums">{formatBaht(options.membership_price)}</span>
-            </label>
-          )}
-
-          <div className="rounded-2xl bg-muted p-4">
-            <dl className="grid grid-cols-[1fr_auto] gap-y-1 text-sm tabular-nums">
-              <dt className="text-muted-foreground">{t("net")}</dt>
-              <dd className="text-right">{formatBaht(preview.net)}</dd>
-              <dt className="text-muted-foreground">{vat.enabled ? t("vat", { rate: vat.rate }) : t("noVat")}</dt>
-              <dd className="text-right">{formatBaht(preview.vat)}</dd>
-              <dt className="font-semibold">{t("total")}</dt>
-              <dd className="text-right text-lg font-semibold">
-                {formatBaht(preview.total)} {t("baht")}
-              </dd>
-            </dl>
-            <p className="mt-2 text-xs text-muted-foreground">{t("previewNote")}</p>
+        {options.membership_required ? (
+          <div className="flex items-start gap-3.5 rounded-2xl border-2 border-primary bg-primary-soft p-[15px]">
+            <CheckMark on />
+            <span className="grid min-w-0 flex-1 gap-0.5">
+              <span className="text-label font-semibold">{membershipLabel}</span>
+              <span className="text-meta text-muted-foreground">{t("membershipRequired")}</span>
+            </span>
+            <span className="shrink-0 text-label font-medium whitespace-nowrap">
+              {t("amount", { amount: formatPrice(options.membership_price) })}
+            </span>
           </div>
-        </CardContent>
-      </Card>
+        ) : (
+          <label
+            className={cn(
+              "flex cursor-pointer items-start gap-3.5 rounded-2xl transition-colors has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/40",
+              optionalMembership ? "border-2 border-primary bg-primary-soft p-[15px]" : "bg-muted p-4",
+            )}
+          >
+            <input
+              type="checkbox"
+              checked={optionalMembership}
+              onChange={(e) => setOptionalMembership(e.target.checked)}
+              className="sr-only"
+            />
+            <CheckMark on={optionalMembership} />
+            <span className="grid min-w-0 flex-1 gap-0.5">
+              <span className="text-label font-semibold">{t("membershipAhead")}</span>
+              <span className="text-meta text-muted-foreground">
+                {optionalMembership && student.membership_expires_on
+                  ? t("membershipAheadOn", { date: formatThaiDate(student.membership_expires_on) })
+                  : t("membershipOptional")}
+              </span>
+            </span>
+            <span className="shrink-0 text-label font-medium whitespace-nowrap">
+              {t("amount", { amount: formatPrice(options.membership_price) })}
+            </span>
+          </label>
+        )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("step2")}</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-4">
+        <StickyActionBar summary={total} className={bar}>
+          <Button size="lg" disabled={!template} onClick={() => go({ step: 2, templateId, renew: optionalMembership })}>
+            {t("next")}
+          </Button>
+        </StickyActionBar>
+      </div>
+    );
+  }
+
+  const child = <ChildRow name={student.name} line={t("buyingFor")} />;
+  const packageLine = [template ? label(template) : null, withMembership ? membershipLabel : null, vatNote].filter(Boolean).join(" · ");
+
+  if (step === 2) {
+    return (
+      <div className="flex flex-1 flex-col gap-5">
+        <PurchaseStepper step={2} />
+        {child}
+        <Card className="gap-5 p-5">
+          <div className="grid justify-items-center gap-0.5 text-center">
+            <p className="text-meta text-muted-foreground">{t("toPay")}</p>
+            <p className="font-heading text-[2.25rem] leading-[1.35] font-medium tabular-nums">
+              {t("amount", { amount: formatBaht(preview.total) })}
+            </p>
+            <p className="text-meta text-muted-foreground">{packageLine}</p>
+          </div>
           {methods.length > 1 ? (
-            <fieldset className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
-              <legend className="sr-only">{t("method")}</legend>
-              {methods.map((m) => (
-                <label
-                  key={m}
-                  className={cn(
-                    "relative flex h-11 cursor-pointer items-center justify-center rounded-md text-sm font-medium transition-colors has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50",
-                    m === method ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  <input
-                    type="radio"
-                    name="method"
-                    value={m}
-                    checked={m === method}
-                    onChange={() => setMethod(m)}
-                    className="sr-only"
-                  />
-                  {t(`methods.${m}`)}
-                </label>
-              ))}
-            </fieldset>
+            <Segmented
+              fill
+              aria-label={t("method")}
+              value={method}
+              onValueChange={setMethod}
+              options={methods.map((m) => ({ value: m, label: t(`methods.${m}`) }))}
+            />
           ) : null}
-
           {method === "promptpay" && payment.promptpay_id ? (
-            <div className="grid justify-items-center gap-2 rounded-2xl border p-4 text-center">
-              {qr ? (
-                // eslint-disable-next-line @next/next/no-img-element -- server-rendered SVG data URL
-                <img
-                  src={qr}
-                  alt={t("qrAlt", { amount: formatBaht(preview.total) })}
-                  className="size-56 bg-white p-2"
-                />
-              ) : null}
-              <p className="text-xl font-semibold tabular-nums">
-                {formatBaht(preview.total)} {t("baht")}
-              </p>
-              <p className="text-sm text-muted-foreground">
-                {t("promptpayId")}: <span className="tabular-nums">{payment.promptpay_id}</span>
-              </p>
-              {qr ? <p className="text-xs text-muted-foreground">{t("qrHint")}</p> : null}
-            </div>
+            <PromptPayPanel qr={qr} promptpayId={payment.promptpay_id} total={preview.total} />
+          ) : payment.bank_account ? (
+            <TransferPanel bankAccount={payment.bank_account} total={preview.total} />
           ) : null}
+        </Card>
+        <InlineNote>{t("payNote")}</InlineNote>
+        <StickyActionBar className={bar}>
+          <Button size="lg" onClick={() => go({ step: 3, method })}>
+            {t("paid")}
+          </Button>
+        </StickyActionBar>
+      </div>
+    );
+  }
 
-          {method === "transfer" && payment.bank_account ? (
-            <div className="rounded-2xl border p-4 text-sm">
-              <p className="font-medium">{t("bankAccount")}</p>
-              <p className="whitespace-pre-line">{payment.bank_account}</p>
-              <p className="mt-2 font-semibold tabular-nums">
-                {t("total")} {formatBaht(preview.total)} {t("baht")}
-              </p>
+  const items = [
+    ...(template ? [{ label: label(template), amount: template.price }] : []),
+    ...(withMembership ? [{ label: membershipLabel, amount: options.membership_price }] : []),
+  ];
+  return (
+    <div className="flex flex-1 flex-col gap-5">
+      <PurchaseStepper step={3} />
+      {failure ? (
+        <ErrorBox title={t("failedTitle")} body={failure.code === "NETWORK" ? t("failedNetwork") : errorText(failure.code)} />
+      ) : null}
+      {child}
+      <StepTitle title={t("slipTitle")} hint={t("slipHint")} />
+      <div className="grid gap-1.5">
+        <input
+          id="buy-slip"
+          type="file"
+          accept={Object.keys(SLIP_TYPES).join(",")}
+          className="peer sr-only"
+          aria-invalid={slipError ? true : undefined}
+          aria-describedby={slipError ? "buy-slip-error" : undefined}
+          onChange={(e) => {
+            onPick(e.target.files?.[0]);
+            e.target.value = "";
+          }}
+        />
+        {slip ? (
+          <div className="flex items-center gap-4 rounded-xl border-[1.5px] border-foreground bg-card p-4 peer-focus-visible:ring-[3px] peer-focus-visible:ring-ring/40">
+            <div className="flex h-32 w-22 shrink-0 items-center justify-center overflow-hidden rounded-sm border bg-muted text-subtle-foreground">
+              <canvas
+                ref={previewRef}
+                role="img"
+                aria-label={t("slipPreview")}
+                hidden={!previewReady}
+                className="h-auto max-h-full w-auto max-w-full"
+              />
+              {previewReady ? null : <ImageIcon className="size-6" aria-hidden />}
             </div>
-          ) : null}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("step3")}</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-3">
+            <div className="grid min-w-0 flex-1 justify-items-start gap-1.5">
+              <p className="flex items-center gap-1.5 text-meta font-semibold text-success-foreground">
+                <Check className="size-[18px]" strokeWidth={2.5} aria-hidden /> {t("slipPicked")}
+              </p>
+              <p className="w-full truncate text-label font-medium">{slip.name}</p>
+              <p className="text-meta text-muted-foreground">{t("slipSize", { size: megabytes(slip.size) })}</p>
+              <label htmlFor="buy-slip" className={cn(buttonVariants({ variant: "outline" }), "min-h-11 cursor-pointer")}>
+                {t("slipChange")}
+              </label>
+            </div>
+          </div>
+        ) : (
           <label
             htmlFor="buy-slip"
-            className="relative flex cursor-pointer flex-col items-center gap-2 rounded-lg border border-dashed px-4 py-6 text-center text-sm hover:bg-muted/50 has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50"
+            className={cn(
+              "flex cursor-pointer flex-col items-center gap-2 rounded-xl border-[1.5px] border-dashed bg-card px-4 py-8 text-center hover:bg-muted/50 peer-focus-visible:ring-[3px] peer-focus-visible:ring-ring/40",
+              slipError ? "border-primary" : "border-subtle-foreground",
+            )}
           >
-            <Upload className="size-6 text-muted-foreground" aria-hidden />
-            <span className="font-medium">{slip ? t("slipChange") : t("slipPick")}</span>
-            <span className="text-xs text-muted-foreground">{t("slipHint")}</span>
-            <input
-              id="buy-slip"
-              type="file"
-              accept={Object.keys(SLIP_TYPES).join(",")}
-              className="sr-only"
-              onChange={(e) => onPick(e.target.files?.[0])}
-            />
+            <Upload className="size-7 text-muted-foreground" aria-hidden />
+            <span className="text-body font-semibold">{t("slipPick")}</span>
+            <span className="text-meta text-muted-foreground">{t("slipPickHint")}</span>
           </label>
-          {slipError ? <p className="text-sm text-destructive">{slipError}</p> : null}
-          {slip ? (
-            <canvas
-              ref={previewRef}
-              role="img"
-              aria-label={t("slipPreview")}
-              hidden={!previewReady}
-              className="max-h-80 w-auto max-w-full justify-self-center rounded-md border"
-            />
-          ) : null}
-        </CardContent>
-      </Card>
-
-      <Button size="lg" className="h-11" disabled={pending || !template || !slip} onClick={submit}>
-        <Send /> {pending ? t("submitting") : t("submit")}
-      </Button>
+        )}
+        {slipError ? (
+          <p id="buy-slip-error" role="alert" className="text-label font-semibold text-primary">
+            {slipError}
+          </p>
+        ) : null}
+      </div>
+      <PurchaseSummary
+        lines={summaryLines(items, vat, preview)}
+        vatRate={vat.enabled ? vat.rate : null}
+        vatAmount={preview.vat}
+        total={preview.total}
+        method={t(`methods.${payMethod}`)}
+      />
+      <InlineNote>{t("reviewNote")}</InlineNote>
+      <StickyActionBar className={bar}>
+        <Button size="lg" disabled={pending || !template || !slip} onClick={submit}>
+          {pending ? t("submitting") : failure ? t("retry") : t("submit")}
+        </Button>
+      </StickyActionBar>
     </div>
   );
 }
