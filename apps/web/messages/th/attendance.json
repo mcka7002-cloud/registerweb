@@ -14,7 +14,29 @@
     "noTeachers": "ยังไม่ได้กำหนดครู",
     "booked": "จอง",
     "checkedIn": "มาเรียน",
-    "openRoster": "เปิดรายชื่อ"
+    "openRoster": "เปิดรายชื่อ",
+    "todayView": "คลาสวันนี้"
+  },
+  "today": {
+    "title": "คลาสวันนี้",
+    "subtitle": "{date} · {branch}",
+    "classes": "เลือกคลาส",
+    "classTime": "{time} น.",
+    "summary": "ครูประจำคลาส {teachers} · จองไว้ {booked} คน · มาแล้ว {checkedIn}",
+    "summaryTrials": "ทดลองเรียน {count}",
+    "noTeachers": "ยังไม่ได้กำหนดครู",
+    "empty": "วันนี้ไม่มีคลาส",
+    "emptyHint": "ดูคลาสวันอื่นได้จากปุ่มด้านล่าง",
+    "rosterEmpty": "ยังไม่มีนักเรียนจองคลาสนี้",
+    "note": "เช็คชื่อแทนต้องเลือกเหตุผลทุกครั้ง ระบบบันทึกชื่อครูไว้",
+    "otherDays": "ดูคลาสวันอื่น",
+    "openRoster": "รายละเอียดคลาส",
+    "arrived": "มาแล้ว {time}",
+    "notArrived": "ยังไม่มา",
+    "trial": "ทดลองเรียน",
+    "age": "อายุ {years} ปี",
+    "assess": "ประเมิน",
+    "assessed": "ประเมินแล้ว"
   },
   "roster": {
     "back": "กลับไปหน้าคลาสเรียน",
@@ -22,6 +44,7 @@
     "cancelled": "คลาสนี้ถูกยกเลิก",
     "title": "รายชื่อนักเรียน",
     "summary": "จอง {booked} คน · มาเรียน {checkedIn} คน",
+    "capacity": "ที่นั่ง {booked}/{capacity}",
     "teachers": "ครูประจำคลาส: {names}",
     "noTeachers": "ยังไม่ได้กำหนดครูประจำคลาส",
     "empty": "ยังไม่มีนักเรียนจองคลาสนี้",
@@ -49,15 +72,18 @@
   "checkin": {
     "button": "เช็คชื่อแทน",
     "title": "เช็คชื่อแทน",
+    "sheetTitle": "เช็คชื่อแทน {name}",
+    "sheetHint": "คลาส {time} · เลือกเหตุผล",
     "hint": "เช็คชื่อให้ {name} โดยไม่ต้องสแกนบัตร ระบบจะหักครั้งจากแพ็กเกจเหมือนการสแกน",
     "reason": "เหตุผล",
-    "reasonPlaceholder": "เช่น ลืมบัตร",
+    "reasonPlaceholder": "เช่น บัตรอยู่กับผู้ปกครอง",
     "quick": {
       "forgot": "ลืมบัตร",
       "broken": "บัตรชำรุด",
-      "scanFailed": "สแกนไม่ติด"
+      "scanFailed": "สแกนไม่ติด",
+      "other": "อื่น ๆ"
     },
-    "submit": "เช็คชื่อ",
+    "submit": "เช็คชื่อแทน",
     "ok": "เช็คชื่อ {name} แล้ว",
     "okRemaining": "เช็คชื่อ {name} แล้ว · เหลือ {count} ครั้ง",
     "okUnlimited": "เช็คชื่อ {name} แล้ว · แพ็กเกจไม่จำกัดครั้ง",
@@ -83,7 +109,7 @@
     "save": "บันทึก",
     "saved": "บันทึกครูประจำคลาสแล้ว ({count} คลาส)",
     "roles": {
-      "admin": "แอดมิน",
+      "admin": "ผู้ดูแลระบบ",
       "branch_manager": "ผู้จัดการสาขา",
       "teacher": "ครู"
     }
