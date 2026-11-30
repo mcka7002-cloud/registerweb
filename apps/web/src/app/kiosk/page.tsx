@@ -1,15 +1,17 @@
 import Link from "next/link";
+import { ArrowLeftRight, CalendarClock } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { BrandLogo, Mascot } from "@/components/brand";
 import { SignOutButton } from "@/components/sign-out-button";
 import { Button } from "@/components/ui/button";
+import { StatusPill } from "@/components/ui/status-pill";
 import { Scanner } from "@/features/checkin/components/scanner";
-import { listKioskBranches, listSessions } from "@/features/checkin/queries";
+import { bangkokTimeOfDay, hhmm, pickCurrentSession } from "@/features/checkin/kiosk";
+import { getSessionBoard, listKioskBranches, listSessions } from "@/features/checkin/queries";
 import { requireRole } from "@/lib/auth";
 import { formatThaiDate, todayInBangkok } from "@/lib/utils";
 
-const hhmm = (time: string) => time.slice(0, 5);
-
+/** Branch and class pickers: reached from the quiet "เปลี่ยนคลาส / เปลี่ยนสาขา" links on the scan screen. */
 function KioskFrame({
   title,
   subtitle,
@@ -22,16 +24,16 @@ function KioskFrame({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-dvh flex-col bg-muted">
-      <header className="flex items-center justify-between gap-4 bg-background px-8 py-4">
+    <div className="flex min-h-dvh flex-col bg-background">
+      <header className="flex items-center justify-between gap-4 border-b border-border bg-card px-8 py-4">
         <BrandLogo alt={logoAlt} priority className="h-12" />
-        {subtitle ? <p className="text-lg text-muted-foreground">{subtitle}</p> : null}
+        {subtitle ? <p className="text-label text-muted-foreground">{subtitle}</p> : null}
         <SignOutButton />
       </header>
-      <main className="flex flex-1 flex-col gap-8 px-12 py-10">
+      <main className="flex flex-1 flex-col gap-8 px-8 py-10 md:px-14">
         <div className="flex items-center gap-5">
-          <Mascot className="h-28" />
-          <h1 className="font-heading text-4xl">{title}</h1>
+          <Mascot className="h-24" />
+          <h1 className="text-4xl leading-[1.35]">{title}</h1>
         </div>
         {children}
       </main>
@@ -39,15 +41,18 @@ function KioskFrame({
   );
 }
 
+const QUIET_LINK =
+  "inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-label font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none [&_svg]:size-[18px]";
+
 export default async function KioskPage({
   searchParams,
 }: {
-  searchParams: Promise<{ branch?: string; session?: string }>;
+  searchParams: Promise<{ branch?: string; session?: string; pick?: string }>;
 }) {
   const me = await requireRole("kiosk", "admin", "branch_manager", "teacher");
   const t = await getTranslations("checkin");
   const logoAlt = (await getTranslations("app"))("logoAlt");
-  const { branch: branchParam, session: sessionParam } = await searchParams;
+  const { branch: branchParam, session: sessionParam, pick } = await searchParams;
 
   const branches = await listKioskBranches(me);
   const today = todayInBangkok();
@@ -70,7 +75,7 @@ export default async function KioskPage({
       <KioskFrame title={t("chooseBranch")} subtitle={todayLabel} logoAlt={logoAlt}>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {branches.map((b) => (
-            <Button key={b.id} asChild variant="outline" className="h-28 rounded-[2rem] font-heading text-3xl">
+            <Button key={b.id} asChild variant="outline" className="h-28 rounded-xl font-heading text-3xl font-medium">
               <Link href={`/kiosk?branch=${b.id}`}>{b.name}</Link>
             </Button>
           ))}
@@ -79,43 +84,86 @@ export default async function KioskPage({
     );
   }
 
+  const branchHref = `/kiosk?branch=${branch.id}`;
   const sessions = await listSessions(branch.id, today);
-  const session = sessions.find((s) => s.id === sessionParam);
+  const current = pickCurrentSession(sessions, bangkokTimeOfDay());
+  const session = pick ? null : (sessions.find((s) => s.id === sessionParam) ?? current);
+  const timeOf = (s: { startsAt: string; endsAt: string }) => t("time", { start: hhmm(s.startsAt), end: hhmm(s.endsAt) });
 
-  if (session) {
+  if (!session) {
     return (
-      <Scanner
-        key={session.id}
-        branchId={branch.id}
-        sessionId={session.id}
-        heading={`${branch.name} · ${t("time", { start: hhmm(session.startsAt), end: hhmm(session.endsAt) })}`}
-        changeSessionHref={`/kiosk?branch=${branch.id}`}
-      />
+      <KioskFrame title={`${t("chooseSession")} · ${branch.name}`} subtitle={todayLabel} logoAlt={logoAlt}>
+        {sessions.length === 0 ? (
+          <p className="text-2xl text-muted-foreground">{t("noSessions")}</p>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {sessions.map((s) => (
+              <Button
+                key={s.id}
+                asChild
+                variant="outline"
+                className="h-28 flex-col gap-1 rounded-xl font-heading text-4xl font-medium"
+              >
+                {/* The current class goes back to the automatic choice, so the kiosk keeps following the day. */}
+                <Link href={s.id === current?.id ? branchHref : `${branchHref}&session=${s.id}`}>
+                  {timeOf(s)}
+                  {s.id === current?.id ? (
+                    <StatusPill tone="gold" className="font-sans">
+                      {t("panel.currentClass")}
+                    </StatusPill>
+                  ) : null}
+                </Link>
+              </Button>
+            ))}
+          </div>
+        )}
+        <div className="flex flex-wrap gap-3">
+          {sessions.length > 0 ? (
+            <Button asChild variant="outline" size="lg">
+              <Link href={branchHref}>{t("backToScan")}</Link>
+            </Button>
+          ) : null}
+          {branches.length > 1 ? (
+            <Button asChild variant="outline" size="lg">
+              <Link href="/kiosk">{t("changeBranch")}</Link>
+            </Button>
+          ) : null}
+        </div>
+      </KioskFrame>
     );
   }
 
+  // bookings, attendances, students and class_session_teachers are staff-only under RLS: the kiosk role reads none.
+  const board = me.role === "kiosk" ? null : await getSessionBoard(session.id);
+  const isOtherClass = current !== null && session.id !== current.id;
+
   return (
-    <KioskFrame title={`${t("chooseSession")} · ${branch.name}`} subtitle={todayLabel} logoAlt={logoAlt}>
-      {sessions.length === 0 ? (
-        <p className="text-2xl text-muted-foreground">{t("noSessions")}</p>
-      ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {sessions.map((s) => (
-            <Button key={s.id} asChild className="h-28 rounded-[2rem] font-heading text-4xl">
-              <Link href={`/kiosk?branch=${branch.id}&session=${s.id}`}>
-                {t("time", { start: hhmm(s.startsAt), end: hhmm(s.endsAt) })}
-              </Link>
-            </Button>
-          ))}
-        </div>
-      )}
-      {branches.length > 1 ? (
-        <div>
-          <Button asChild variant="outline" size="lg" className="h-12">
-            <Link href="/kiosk">{t("changeBranch")}</Link>
-          </Button>
-        </div>
-      ) : null}
-    </KioskFrame>
+    <Scanner
+      key={session.id}
+      branchId={branch.id}
+      branchName={branch.name}
+      sessionId={session.id}
+      timeLabel={timeOf(session)}
+      currentTimeLabel={current ? hhmm(current.startsAt) : null}
+      isOtherClass={isOtherClass}
+      dateLabel={formatThaiDate(today, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}
+      board={board}
+      currentHref={branchHref}
+      footer={
+        <>
+          <Link href={`${branchHref}&pick=1`} className={QUIET_LINK}>
+            <CalendarClock aria-hidden />
+            {t("changeSession")}
+          </Link>
+          {branches.length > 1 ? (
+            <Link href="/kiosk" className={QUIET_LINK}>
+              <ArrowLeftRight aria-hidden />
+              {t("changeBranch")}
+            </Link>
+          ) : null}
+          <SignOutButton variant="icon" className="ml-auto" />
+        </>
+      }
+    />
   );
 }

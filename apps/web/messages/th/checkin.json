@@ -17,8 +17,7 @@
     "countLabel": "มาแล้ว / จองไว้",
     "recent": "ล่าสุด",
     "otherClass": "กำลังเช็คชื่อเข้าคลาส {time} · ไม่ใช่คลาสตอนนี้",
-    "returnIn": "iPad กลับคลาส {time} เองใน {minutes} นาที",
-    "staffTools": "สำหรับครู"
+    "returnIn": "iPad กลับคลาส {time} เองใน {minutes} นาที"
   },
   "scan": {
     "title": "สแกนบัตรตรงนี้",
