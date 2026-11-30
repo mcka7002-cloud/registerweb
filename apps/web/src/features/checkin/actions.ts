@@ -3,16 +3,7 @@
 import { z } from "zod";
 import { requireRole } from "@/lib/auth";
 import { callRpc, type RpcResult } from "@/lib/rpc";
-
-/** What record_checkin returns (jsonb). `remaining` is null for unlimited packages. */
-export interface CheckinResult {
-  status: "ok" | "rejected" | "duplicate" | "queued";
-  attendance_id?: string;
-  problem?: string;
-  student?: string | null;
-  student_name?: string | null;
-  remaining?: number | null;
-}
+import type { CheckinResult } from "./kiosk";
 
 const checkinSchema = z.object({
   clientUuid: z.guid(),
