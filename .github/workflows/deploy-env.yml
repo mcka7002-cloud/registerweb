@@ -86,7 +86,9 @@ jobs:
         run: |
           set -euo pipefail
           # Secret API keys, "service_role" inside a base64 JWT payload, and the server env var names.
-          if grep -rlE 'sb_secret_|c2VydmljZV9yb2xl|SUPABASE_SERVICE_ROLE_KEY|SUPABASE_DB_PASSWORD' apps/web/.open-next/assets apps/site/.open-next/assets; then
+          # A real secret key has 20+ characters after "sb_secret_"; the bare prefix also appears in
+          # supabase-js itself (key.startsWith("sb_secret_")), so the prefix alone is not a finding.
+          if grep -rlE 'sb_secret_[A-Za-z0-9_-]{20,}|c2VydmljZV9yb2xl|SUPABASE_SERVICE_ROLE_KEY|SUPABASE_DB_PASSWORD' apps/web/.open-next/assets apps/site/.open-next/assets; then
             echo "::error::server secret found in browser assets"; exit 1
           fi
 
