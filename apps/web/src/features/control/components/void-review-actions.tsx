@@ -72,7 +72,7 @@ export function VoidReviewActions({
   ) : null;
 
   return (
-    <div className={size === "lg" ? "flex flex-wrap justify-end gap-3" : "flex flex-wrap justify-end gap-2"}>
+    <div className={size === "lg" ? "flex flex-wrap justify-end gap-3" : "flex justify-end gap-2"}>
       <Dialog open={mode === "reject"} onOpenChange={(o) => openChange(o ? "reject" : null)}>
         <DialogTrigger asChild>
           <Button variant="outline" size={size} disabled={pending}>
