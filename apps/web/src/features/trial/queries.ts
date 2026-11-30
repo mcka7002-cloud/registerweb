@@ -16,6 +16,7 @@ export interface TemplateOption {
   name: string;
   price: number;
   sessions: number | null;
+  duration_days: number;
 }
 
 export interface TrialInfo {
@@ -103,7 +104,7 @@ export async function listTemplateOptions(branchId: string): Promise<TemplateOpt
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("package_templates")
-    .select("id, name, price, sessions")
+    .select("id, name, price, sessions, duration_days")
     .eq("is_active", true)
     .or(`branch_id.is.null,branch_id.eq.${branchId}`)
     .order("sort_order")
