@@ -96,14 +96,14 @@ export function RequestVoidDialog({ documentId, docNo }: { documentId: string; d
           <Field
             label={t("detail")}
             htmlFor="void-detail"
-            error={needsDetail && detail !== "" ? t("detailRequired") : undefined}
-            hint={reasonKey === "other" ? t("detailRequired") : undefined}
+            hint={needsDetail ? t("detailRequired") : undefined}
           >
             <Input
               id="void-detail"
               value={detail}
               maxLength={400}
               placeholder={t("detailPlaceholder")}
+              aria-describedby={needsDetail ? "void-detail-hint" : undefined}
               onChange={(e) => setDetail(e.target.value)}
             />
           </Field>

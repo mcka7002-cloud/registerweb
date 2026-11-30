@@ -42,5 +42,6 @@
     "promptpay": "พร้อมเพย์",
     "slip": "โอนเงิน"
   },
-  "amountInWords": "({words})"
+  "amountInWords": "({words})",
+  "dash": "–"
 }
