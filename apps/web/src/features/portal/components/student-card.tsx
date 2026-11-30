@@ -1,225 +1,196 @@
 import Link from "next/link";
-import { AlertTriangle, ChevronDown, Clock, IdCard, ShoppingCart, XCircle } from "lucide-react";
+import { Award, Calendar, ChevronRight, History, User } from "lucide-react";
 import { getTranslations } from "next-intl/server";
-import { addDays } from "@registerweb/domain";
-import { Badge } from "@/components/ui/badge";
+import { addDays, classesToExam } from "@registerweb/domain";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatBaht, formatThaiDate, todayInBangkok } from "@/lib/utils";
-import { classesToExam } from "@registerweb/domain";
+import { Card } from "@/components/ui/card";
+import { StatusPill } from "@/components/ui/status-pill";
 import { BeltChip } from "@/features/belts/belt";
-import type { PortalStudent } from "../queries";
+import { StudentPhoto } from "@/features/students/components/student-photo";
+import { cn, formatThaiDate, todayInBangkok } from "@/lib/utils";
+import { formatClassDay, hhmm } from "../format";
+import type { PortalPackage, PortalStudent } from "../queries";
 
-const hhmm = (time: string) => time.slice(0, 5);
-const longDate = { weekday: "short", day: "numeric", month: "short", year: "numeric" } as const;
-
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+/** Avatar 56: the student's photo, or the Figma placeholder (sunken circle, user glyph 26). */
+export function StudentAvatar({ student, size = "lg" }: { student: Pick<PortalStudent, "photoPath" | "fullName">; size?: "lg" | "md" }) {
+  const box = size === "lg" ? "size-14" : "size-10";
+  if (student.photoPath) {
+    return <StudentPhoto path={student.photoPath} alt={student.fullName} className={cn(box, "rounded-full border-0")} />;
+  }
   return (
-    <section className="flex flex-col gap-2">
-      <h3 className="text-sm font-semibold text-muted-foreground">{title}</h3>
-      {children}
-    </section>
-  );
-}
-
-function Fact({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="flex flex-col gap-0.5 rounded-xl bg-muted px-3 py-2">
-      <span className="text-xs text-muted-foreground">{label}</span>
-      <span className="font-medium">{children}</span>
+    <div className={cn(box, "flex shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground")}>
+      <User className={size === "lg" ? "size-[26px]" : "size-5"} aria-hidden />
     </div>
   );
 }
 
-/** "อีก N ครั้งถึงสอบเลื่อนสาย" with one segment per required class. */
-async function ExamProgress({ done, required }: { done: number; required: number }) {
+/** "แพ็กเกจ 8 ครั้ง / 30 วัน" from the package size (vocabulary table: never the bare "8 ครั้ง"). */
+export async function packageLabel(p: Pick<PortalPackage, "sessionsTotal" | "durationDays">): Promise<string> {
+  const t = await getTranslations("package");
+  return p.sessionsTotal === null
+    ? t("labelUnlimited", { days: p.durationDays })
+    : t("label", { sessions: p.sessionsTotal, days: p.durationDays });
+}
+
+/**
+ * M2 "Student card": name, code · branch, belt; then ครั้งที่เหลือ first as a big Mitr number, expiry on the right,
+ * a progress bar, the package line and the one red button "ต่อแพ็กเกจ / สมาชิก".
+ */
+export async function StudentSummaryCard({ student: s }: { student: PortalStudent }) {
+  const t = await getTranslations("portal");
+  const today = todayInBangkok();
+  const pkgs = s.packages;
+  const unlimited = pkgs.some((p) => p.sessionsLeft === null);
+  const left = pkgs.reduce((sum, p) => sum + (p.sessionsLeft ?? 0), 0);
+  const total = pkgs.reduce((sum, p) => sum + (p.sessionsTotal ?? 0), 0);
+  const expiries = pkgs.flatMap((p) => (p.expiresOn ? [p.expiresOn] : [])).sort();
+  const expiresOn = expiries[0] ?? null;
+  const current = pkgs[0];
+
+  const exp = s.membershipExpiresOn;
+  const membership = !exp ? (
+    <span>{t("membership.none")}</span>
+  ) : exp < today ? (
+    <span className="font-medium text-primary">{t("membership.expired", { date: formatThaiDate(exp) })}</span>
+  ) : exp <= addDays(today, 30) ? (
+    <span className="font-medium text-warning-foreground">{t("membership.soon", { date: formatThaiDate(exp) })}</span>
+  ) : (
+    <span>{t("membership.until", { date: formatThaiDate(exp) })}</span>
+  );
+
+  return (
+    <Card className="gap-4 p-5">
+      <div className="flex items-center gap-3.5">
+        <StudentAvatar student={s} />
+        <div className="grid min-w-0 flex-1 justify-items-start gap-1">
+          <h2 className="text-[1.25rem] leading-[1.35] text-foreground">{s.fullName}</h2>
+          <p className="text-meta text-muted-foreground">
+            {t("code", { code: s.code })}
+            {s.branchName ? ` · ${s.branchName}` : ""}
+          </p>
+          {s.beltName ? (
+            <BeltChip rankId={s.beltRankId} name={s.beltName} className="gap-1.5 py-1 pr-3 pl-1.5 text-help [&_svg]:h-5" />
+          ) : null}
+        </div>
+      </div>
+
+      <hr className="border-border" />
+
+      <div className="flex items-end gap-4">
+        <div className="min-w-0 flex-1">
+          <p className="text-meta text-muted-foreground">{t("sessions.label")}</p>
+          {unlimited ? (
+            <p className="font-heading text-title leading-[1.35] font-medium">{t("sessions.unlimited")}</p>
+          ) : (
+            <p className="flex items-baseline gap-1.5 whitespace-nowrap">
+              <span className="font-heading text-[3.5rem] leading-[1.1] font-medium text-foreground">{left}</span>
+              <span className="text-body text-muted-foreground">
+                {pkgs.length > 0 ? t("sessions.of", { total }) : t("sessions.unit")}
+              </span>
+            </p>
+          )}
+        </div>
+        {pkgs.length > 0 ? (
+          <div className="shrink-0">
+            <p className="text-meta text-muted-foreground">{t("expiry.label")}</p>
+            {expiresOn ? (
+              <p className="text-card font-semibold whitespace-nowrap">{formatThaiDate(expiresOn)}</p>
+            ) : (
+              <p className="max-w-36 text-meta font-medium">{t("expiry.notStarted")}</p>
+            )}
+          </div>
+        ) : null}
+      </div>
+
+      {!unlimited && total > 0 ? (
+        <div
+          role="img"
+          aria-label={t("sessions.progress", { left, total })}
+          className="h-2 w-full overflow-hidden rounded-[4px] bg-muted"
+        >
+          <div className="h-2 rounded-[4px] bg-foreground" style={{ width: `${Math.min(100, (left / total) * 100)}%` }} />
+        </div>
+      ) : null}
+
+      <p className="text-meta text-muted-foreground">
+        {current ? (
+          <>
+            {await packageLabel(current)}
+            {pkgs.length > 1 ? ` ${t("packages.more", { count: pkgs.length - 1 })}` : ""}
+          </>
+        ) : (
+          t("sessions.none")
+        )}
+        {" · "}
+        {membership}
+      </p>
+
+      <Button asChild size="lg" className="w-full">
+        <Link href={`/portal/buy/${s.id}`}>{t("buy")}</Link>
+      </Button>
+    </Card>
+  );
+}
+
+/** M2 "Exam card": award glyph, "อีก N ครั้งถึงสอบเลื่อนสาย", one 16 × 8 gold dot per required class. */
+export async function ExamCard({ done, required }: { done: number; required: number }) {
   const t = await getTranslations("portal.journey");
-  const left = classesToExam(done, required);
+  const remaining = classesToExam(done, required);
   const filled = Math.min(done, required);
   return (
-    <div className="flex flex-col gap-2 rounded-xl bg-muted px-3 py-3">
-      <p className="text-sm font-medium">{left > 0 ? t("left", { count: left }) : t("ready")}</p>
-      <div className="flex gap-0.5" role="img" aria-label={t("attended", { done: filled, required })}>
+    <Card className="gap-3 p-5">
+      <p className="flex items-center gap-3 text-body font-semibold">
+        <Award className="size-[22px] shrink-0 text-gold-foreground" aria-hidden />
+        {remaining > 0 ? t("left", { count: remaining }) : t("ready")}
+      </p>
+      <div className="flex gap-1" role="img" aria-label={t("attended", { done: filled, required })}>
         {Array.from({ length: required }, (_, i) => (
-          <span key={i} className={i < filled ? "h-2 flex-1 rounded-full bg-[#F2C14E]" : "h-2 flex-1 rounded-full bg-border"} />
+          <span key={i} className={cn("h-2 max-w-4 min-w-1 flex-1 rounded-[4px]", i < filled ? "bg-gold" : "bg-muted")} />
         ))}
       </div>
-      <p className="text-xs text-muted-foreground">{t("attended", { done: filled, required })}</p>
-    </div>
+      <p className="text-meta text-muted-foreground">{t("attended", { done: filled, required })}</p>
+    </Card>
   );
 }
 
-/** One student: a short summary that is always visible, and the full history behind "ดูรายละเอียด". */
-export async function StudentCard({ student: s, photo }: { student: PortalStudent; photo?: React.ReactNode }) {
-  const [t, tcard] = await Promise.all([getTranslations("portal"), getTranslations("card")]);
-  const today = todayInBangkok();
-  const exp = s.membershipExpiresOn;
-  const membershipState = !exp ? "none" : exp < today ? "expired" : exp <= addDays(today, 30) ? "soon" : "ok";
-  const unlimited = s.packages.some((p) => p.sessionsLeft === null);
-  const sessionsLeft = s.packages.reduce((sum, p) => sum + (p.sessionsLeft ?? 0), 0);
-  const next = s.bookings[0];
-
+/** M2 "Classes card": booked classes with a "จองแล้ว" pill, then the link to history and receipts. */
+export async function ClassesCard({ student: s }: { student: PortalStudent }) {
+  const t = await getTranslations("portal");
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-start gap-4">
-        {photo}
-        <div className="min-w-0 flex-1">
-          <CardTitle className="text-xl">{s.nickname ? `${s.nickname} · ${s.fullName}` : s.fullName}</CardTitle>
-          <CardDescription className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
-            <span>{t("code", { code: s.code })}</span>
-            {s.beltName ? <BeltChip rankId={s.beltRankId} name={s.beltName} /> : null}
-            {s.branchName ? (
-              <span>
-                {t("branch")} {s.branchName}
+    <Card className="gap-2 p-5">
+      <h2 className="font-sans text-card font-semibold">{t("bookings.title")}</h2>
+      {s.bookings.length === 0 ? (
+        <div className="grid gap-1 py-2">
+          <p className="text-label">{t("bookings.empty")}</p>
+          <p className="text-meta text-muted-foreground">{t("bookings.hint")}</p>
+        </div>
+      ) : (
+        <ul className="flex flex-col">
+          {s.bookings.map((b) => (
+            <li key={b.id} className="flex items-center gap-3 border-b py-3 last:border-b-0">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
+                <Calendar className="size-5" aria-hidden />
               </span>
-            ) : null}
-          </CardDescription>
-        </div>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <div className="grid gap-2 sm:grid-cols-3">
-          <Fact label={t("membership.title")}>
-            {membershipState === "none" ? (
-              <span className="text-muted-foreground">{t("membership.none")}</span>
-            ) : (
-              <span className="flex flex-wrap items-center gap-2">
-                {t("membership.until", { date: formatThaiDate(exp!) })}
-                {membershipState === "expired" ? (
-                  <Badge variant="destructive">
-                    <AlertTriangle />
-                    {t("membership.expired")}
-                  </Badge>
-                ) : membershipState === "soon" ? (
-                  <Badge className="bg-warning text-warning-foreground">
-                    <AlertTriangle />
-                    {t("membership.expiringSoon")}
-                  </Badge>
-                ) : null}
+              <span className="grid min-w-0 flex-1">
+                <span className="text-label font-medium">{formatClassDay(b.classDate)}</span>
+                <span className="text-meta text-muted-foreground">
+                  {t("time", { start: hhmm(b.startsAt), end: hhmm(b.endsAt) })}
+                  {s.branchName ? ` · ${s.branchName}` : ""}
+                </span>
               </span>
-            )}
-          </Fact>
-          <Fact label={t("summary.sessions")}>
-            {s.packages.length === 0
-              ? t("packages.empty")
-              : unlimited
-                ? t("packages.unlimited")
-                : t("packages.left", { count: sessionsLeft })}
-          </Fact>
-          <Fact label={t("summary.nextClass")}>
-            {next ? (
-              <>
-                {formatThaiDate(next.classDate, longDate)}{" "}
-                <span className="text-muted-foreground">{hhmm(next.startsAt)}</span>
-              </>
-            ) : (
-              <span className="text-muted-foreground">{t("bookings.empty")}</span>
-            )}
-          </Fact>
-        </div>
-
-        {s.classesRequired ? <ExamProgress done={s.examCounter} required={s.classesRequired} /> : null}
-
-        {s.order?.status === "pending_review" ? (
-          <p className="flex items-start gap-2 rounded-xl bg-warning px-3 py-2 text-sm text-warning-foreground">
-            <Clock className="mt-0.5 size-4 shrink-0" />
-            {t("order.pending", {
-              total: formatBaht(s.order.total),
-              date: formatThaiDate(todayInBangkok(new Date(s.order.createdAt))),
-            })}
-          </p>
-        ) : s.order?.status === "rejected" ? (
-          <p className="flex items-start gap-2 rounded-xl bg-accent px-3 py-2 text-sm text-destructive">
-            <XCircle className="mt-0.5 size-4 shrink-0" />
-            {t("order.rejected", { reason: s.order.rejectReason ?? "" })}
-          </p>
-        ) : null}
-
-        <div className="flex flex-wrap gap-2">
-          <Button asChild className="h-11 w-full sm:h-9 sm:w-auto">
-            <Link href={`/portal/buy/${s.id}`}>
-              <ShoppingCart /> {t("buy")}
-            </Link>
-          </Button>
-          <Button asChild variant="outline" className="h-11 w-full sm:h-9 sm:w-auto">
-            <Link href={`/portal/card/${s.id}`}>
-              <IdCard /> {tcard("title")}
-            </Link>
-          </Button>
-        </div>
-
-        <details className="group overflow-hidden rounded-3xl border">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 min-h-11 px-4 py-2 text-sm font-medium [&::-webkit-details-marker]:hidden">
-            {t("details")}
-            <ChevronDown className="size-4 transition-transform group-open:rotate-180" />
-          </summary>
-          <div className="grid gap-6 border-t bg-muted p-4 md:grid-cols-2">
-            <Section title={t("packages.title")}>
-              {s.packages.length === 0 ? (
-                <p className="text-sm text-muted-foreground">{t("packages.empty")}</p>
-              ) : (
-                <ul className="flex flex-col gap-2">
-                  {s.packages.map((p) => (
-                    <li key={p.id} className="rounded-md border px-3 py-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-medium">{p.name}</span>
-                        <span className="shrink-0 font-semibold">
-                          {p.sessionsLeft === null
-                            ? t("packages.unlimited")
-                            : t("packages.left", { count: p.sessionsLeft })}
-                        </span>
-                      </div>
-                      <p className="text-sm text-muted-foreground">
-                        {p.expiresOn
-                          ? t("packages.expires", { date: formatThaiDate(p.expiresOn) })
-                          : t("packages.notStarted")}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Section>
-
-            <Section title={t("bookings.title")}>
-              {s.bookings.length === 0 ? (
-                <p className="text-sm text-muted-foreground">{t("bookings.empty")}</p>
-              ) : (
-                <ul className="flex flex-col gap-1 text-sm">
-                  {s.bookings.map((b) => (
-                    <li key={b.id} className="flex justify-between gap-2">
-                      <span>{formatThaiDate(b.classDate, longDate)}</span>
-                      <span className="text-muted-foreground">
-                        {t("time", { start: hhmm(b.startsAt), end: hhmm(b.endsAt) })}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <p className="text-xs text-muted-foreground">{t("bookings.hint")}</p>
-            </Section>
-
-            <Section title={t("attendances.title")}>
-              {s.attendances.length === 0 ? (
-                <p className="text-sm text-muted-foreground">{t("attendances.empty")}</p>
-              ) : (
-                <ul className="flex flex-col gap-1 text-sm">
-                  {s.attendances.map((a) => (
-                    <li key={a.id} className="flex justify-between gap-2">
-                      <span>
-                        {formatThaiDate(a.classDate ?? todayInBangkok(new Date(a.scannedAt)), longDate)}
-                        {a.startsAt ? <span className="text-muted-foreground"> {hhmm(a.startsAt)}</span> : null}
-                      </span>
-                      <span className="flex gap-1">
-                        {a.isTrial ? <Badge variant="secondary">{t("attendances.trial")}</Badge> : null}
-                        {a.manual ? <Badge variant="outline">{t("attendances.manual")}</Badge> : null}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Section>
-          </div>
-        </details>
-      </CardContent>
+              <StatusPill tone="ok">{t("bookings.booked")}</StatusPill>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Link
+        href={`/portal/history/${s.id}`}
+        className="-mx-2 flex min-h-11 items-center gap-2 rounded-md px-2 text-label font-medium text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
+      >
+        <History className="size-[18px] shrink-0" aria-hidden />
+        <span className="flex-1">{t("history.link")}</span>
+        <ChevronRight className="size-[18px] shrink-0" aria-hidden />
+      </Link>
     </Card>
   );
 }
