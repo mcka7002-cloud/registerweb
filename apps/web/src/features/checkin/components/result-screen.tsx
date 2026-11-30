@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, History, Loader, ScanLine, WifiOff, X, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { BeltIcon } from "@/features/belts/belt";
@@ -92,7 +92,7 @@ export function ResultScreen({
     >
       {outcome.kind === "offline" && !online ? (
         <p className="flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-body font-semibold text-warning-foreground">
-          <WifiOff className="size-[18px] text-gold-foreground" strokeWidth={2} absoluteStrokeWidth aria-hidden />
+          <WifiOff size={18} className="text-gold-foreground" strokeWidth={2} absoluteStrokeWidth aria-hidden />
           {tOffline("badge")}
         </p>
       ) : null}
@@ -100,7 +100,7 @@ export function ResultScreen({
       <div className={cn("flex size-[168px] shrink-0 items-center justify-center rounded-full", look.ring)}>
         <Icon
           className={look.iconClass}
-          style={{ width: look.iconSize, height: look.iconSize }}
+          size={look.iconSize}
           strokeWidth={look.stroke}
           absoluteStrokeWidth
           aria-hidden
@@ -168,17 +168,13 @@ export function ResultScreen({
 
 /** Countdown track (400 × 16): the bar fills over `ms`; `centered` grows it from the middle (K3f). */
 function Bar({ ms, barClass, centered = false }: { ms: number; barClass: string; centered?: boolean }) {
-  const [started, setStarted] = useState(false);
+  const fill = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    // Two frames: paint the empty bar first, then let the width transition run.
-    let inner = 0;
-    const outer = requestAnimationFrame(() => {
-      inner = requestAnimationFrame(() => setStarted(true));
-    });
-    return () => {
-      cancelAnimationFrame(outer);
-      cancelAnimationFrame(inner);
-    };
+    const el = fill.current;
+    if (!el) return;
+    // Lay out the empty bar first (reading offsetWidth forces it), then let the width transition run.
+    void el.offsetWidth;
+    el.style.width = "100%";
   }, []);
   return (
     <div
@@ -186,8 +182,9 @@ function Bar({ ms, barClass, centered = false }: { ms: number; barClass: string;
       className={cn("flex h-4 w-[400px] max-w-full overflow-hidden rounded-lg border border-border bg-card", centered && "justify-center")}
     >
       <div
-        className={cn("h-full shrink-0 rounded-lg transition-[width] ease-linear", barClass)}
-        style={{ width: started ? "100%" : "0%", transitionDuration: `${ms}ms` }}
+        ref={fill}
+        className={cn("h-full w-0 shrink-0 rounded-lg transition-[width] ease-linear", barClass)}
+        style={{ transitionDuration: `${ms}ms` }}
       />
     </div>
   );

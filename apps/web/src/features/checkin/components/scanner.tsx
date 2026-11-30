@@ -271,7 +271,8 @@ export function Scanner({
   }, [dismiss, focusInput, setCode, submit]);
 
   useEffect(() => {
-    focusInput();
+    // Focus without scrolling (autoFocus would scroll a phone screen down to the field).
+    inputRef.current?.focus({ preventScroll: true });
     const timers = waitTimers.current;
     return () => {
       timers.forEach(clearTimeout);
@@ -321,11 +322,11 @@ export function Scanner({
       />
 
       <main
-        className={cn("flex min-w-0 flex-1 flex-col gap-7 px-8 py-10 md:px-14 md:py-12", !online && "justify-center")}
+        className={cn("flex min-w-0 flex-1 flex-col gap-7 px-8 py-10 lg:px-14 lg:py-12", !online && "justify-center")}
       >
         {!online ? (
           <div className="flex w-full items-center gap-4 rounded-2xl border-[1.5px] border-warning-foreground bg-warning px-6 py-4">
-            <WifiOff className="size-9 shrink-0 text-warning-foreground" strokeWidth={1.25} absoluteStrokeWidth aria-hidden />
+            <WifiOff size={36} className="shrink-0 text-warning-foreground" strokeWidth={1.25} absoluteStrokeWidth aria-hidden />
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <p className="text-[22px] font-semibold text-foreground">{t("offline.title")}</p>
               <p className="text-[17px] text-muted-foreground">{t("offline.body")}</p>
@@ -334,8 +335,8 @@ export function Scanner({
         ) : null}
 
         <section className="flex w-full flex-col items-center gap-2.5 rounded-3xl border-4 border-gold bg-card px-8 py-7 text-center">
-          <ScanLine className="size-[88px] text-gold-foreground" strokeWidth={1.5} absoluteStrokeWidth aria-hidden />
-          <h2 className="text-display leading-[1.35] text-foreground">{t("scan.title")}</h2>
+          <ScanLine size={88} className="text-gold-foreground" strokeWidth={1.5} absoluteStrokeWidth aria-hidden />
+          <h2 className="text-[32px] leading-[1.35] text-foreground lg:text-display lg:leading-[1.35]">{t("scan.title")}</h2>
           <p className="text-xl text-muted-foreground">{t("scan.hint")}</p>
         </section>
 
@@ -344,9 +345,10 @@ export function Scanner({
             e.preventDefault();
             void submit(codeRef.current);
           }}
-          className={cn("flex w-full flex-col gap-7", !online && "sr-only")}
+          // Offline (K1b) shows no keypad, but the field stays so a scan still reaches it and shows K3d.
+          className={online ? "flex w-full flex-col gap-7" : "sr-only"}
         >
-          <label htmlFor="kiosk-code" className="text-xl font-semibold text-muted-foreground">
+          <label htmlFor="kiosk-code" className={online ? "text-xl font-semibold text-muted-foreground" : undefined}>
             {t("scan.forgot")}
           </label>
           <input
@@ -355,7 +357,6 @@ export function Scanner({
             value={code}
             onChange={(e) => setCode(e.target.value)}
             onBlur={focusInput}
-            autoFocus
             autoComplete="off"
             autoCorrect="off"
             autoCapitalize="characters"
@@ -363,9 +364,15 @@ export function Scanner({
             inputMode="none"
             enterKeyHint="go"
             placeholder={t("scan.placeholder")}
-            className="h-[88px] w-full min-w-0 rounded-[20px] bg-card px-7 text-[26px] leading-[1.35] tracking-wide text-foreground caret-primary outline-none placeholder:text-muted-foreground"
+            className={
+              online
+                ? "h-[88px] w-full min-w-0 rounded-[20px] bg-card px-7 text-[26px] leading-[1.35] tracking-wide text-foreground caret-primary outline-none placeholder:text-muted-foreground"
+                : "w-px"
+            }
           />
-          <Keypad onDigit={(d) => setCode(keypadAppend(codeRef.current, d))} onDelete={() => setCode(keypadDelete(codeRef.current))} />
+          {online ? (
+            <Keypad onDigit={(d) => setCode(keypadAppend(codeRef.current, d))} onDelete={() => setCode(keypadDelete(codeRef.current))} />
+          ) : null}
         </form>
       </main>
 

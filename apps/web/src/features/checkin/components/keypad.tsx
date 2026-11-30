@@ -25,7 +25,7 @@ export function Keypad({ onDigit, onDelete, disabled }: { onDigit: (d: string) =
         </button>
       ))}
       <button type="button" aria-label={t("delete")} className={NUMBER_KEY} onPointerDown={keep} onClick={onDelete}>
-        <Delete className="size-[30px]" strokeWidth={2} absoluteStrokeWidth aria-hidden />
+        <Delete size={30} strokeWidth={2} absoluteStrokeWidth aria-hidden />
       </button>
       <button type="button" className={NUMBER_KEY} onPointerDown={keep} onClick={() => onDigit("0")}>
         0

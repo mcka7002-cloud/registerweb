@@ -62,7 +62,7 @@ export function ClassPanel({
         </p>
         <p className="font-heading text-3xl leading-[1.35] text-foreground">{timeLabel}</p>
         <p className="flex items-center gap-2 text-label text-muted-foreground">
-          <MapPin className="size-[18px] shrink-0" strokeWidth={2} absoluteStrokeWidth aria-hidden />
+          <MapPin size={18} className="shrink-0" strokeWidth={2} absoluteStrokeWidth aria-hidden />
           {branchName}
         </p>
         {teachers && teachers.length > 0 ? (
