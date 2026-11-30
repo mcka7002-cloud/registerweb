@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Send, Upload } from "lucide-react";
@@ -57,13 +57,31 @@ export function PurchaseForm({ options, qrByAmount }: { options: PurchaseOptions
   const [method, setMethod] = useState<Method>(methods[0] ?? "transfer");
   const [slip, setSlip] = useState<File | null>(null);
   const [slipError, setSlipError] = useState<string | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const previewRef = useRef<HTMLCanvasElement>(null);
+  const [previewReady, setPreviewReady] = useState(false);
 
+  // Decode the picked slip and draw it on a canvas: no URL from the file reaches the DOM
+  // (CodeQL js/xss-through-dom). A file the browser cannot decode (e.g. HEIC on Chrome) shows no preview.
   useEffect(() => {
-    if (!slip) return setPreviewUrl(null);
-    const url = URL.createObjectURL(slip);
-    setPreviewUrl(url);
-    return () => URL.revokeObjectURL(url);
+    setPreviewReady(false);
+    if (!slip || typeof createImageBitmap !== "function") return;
+    let cancelled = false;
+    createImageBitmap(slip)
+      .then((bitmap) => {
+        const canvas = previewRef.current;
+        if (!cancelled && canvas) {
+          const scale = Math.min(1, SHRINK_MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+          canvas.width = Math.round(bitmap.width * scale);
+          canvas.height = Math.round(bitmap.height * scale);
+          canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+          setPreviewReady(true);
+        }
+        bitmap.close();
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
   }, [slip]);
 
   const template = templates.find((x) => x.id === templateId);
@@ -267,13 +285,13 @@ export function PurchaseForm({ options, qrByAmount }: { options: PurchaseOptions
             />
           </label>
           {slipError ? <p className="text-sm text-destructive">{slipError}</p> : null}
-          {/* Only a blob: URL from URL.createObjectURL(slip) is ever shown (CodeQL js/xss-through-dom). */}
-          {previewUrl?.startsWith("blob:") ? (
-            // eslint-disable-next-line @next/next/no-img-element -- local blob preview
-            <img
-              src={previewUrl}
-              alt={t("slipPreview")}
-              className="max-h-80 w-auto justify-self-center rounded-md border"
+          {slip ? (
+            <canvas
+              ref={previewRef}
+              role="img"
+              aria-label={t("slipPreview")}
+              hidden={!previewReady}
+              className="max-h-80 w-auto max-w-full justify-self-center rounded-md border"
             />
           ) : null}
         </CardContent>
