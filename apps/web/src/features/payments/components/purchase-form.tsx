@@ -267,7 +267,8 @@ export function PurchaseForm({ options, qrByAmount }: { options: PurchaseOptions
             />
           </label>
           {slipError ? <p className="text-sm text-destructive">{slipError}</p> : null}
-          {previewUrl ? (
+          {/* Only a blob: URL from URL.createObjectURL(slip) is ever shown (CodeQL js/xss-through-dom). */}
+          {previewUrl?.startsWith("blob:") ? (
             // eslint-disable-next-line @next/next/no-img-element -- local blob preview
             <img
               src={previewUrl}
