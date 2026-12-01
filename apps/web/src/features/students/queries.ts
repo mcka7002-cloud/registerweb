@@ -207,3 +207,36 @@ export async function listStudentPackages(studentId: string): Promise<StudentPac
     remaining: p.sessions_total == null ? null : p.sessions_total + p.bonus_sessions - p.sessions_used,
   }));
 }
+
+/**
+ * Applications for the D4 two-pane page (RLS: staff of the branch): every open one plus the 50 most recent closed
+ * ones, newest first.
+ */
+export async function listRegistrationsForReview(): Promise<RegistrationListRow[]> {
+  const supabase = await createClient();
+  const cols = "id, status, created_at, trial_at, payload, branches(name), profiles!registrations_account_id_fkey(full_name)";
+  const [openRes, closedRes] = await Promise.all([
+    supabase.from("registrations").select(cols).in("status", ["pending", "trial_booked"]).order("created_at", { ascending: false }),
+    supabase
+      .from("registrations")
+      .select(cols)
+      .in("status", ["approved", "rejected"])
+      .order("created_at", { ascending: false })
+      .limit(50),
+  ]);
+  if (openRes.error) console.error("[listRegistrationsForReview] open", openRes.error);
+  if (closedRes.error) console.error("[listRegistrationsForReview] closed", closedRes.error);
+  return [...(openRes.data ?? []), ...(closedRes.data ?? [])].map((r) => {
+    const p = (r.payload ?? {}) as RegistrationPayload;
+    return {
+      id: r.id,
+      status: r.status,
+      created_at: r.created_at,
+      trial_at: r.trial_at,
+      branch: one(r.branches)?.name ?? "",
+      studentName: [p.first_name, p.last_name].filter(Boolean).join(" "),
+      nickname: p.nickname ?? null,
+      parentName: one(r.profiles)?.full_name ?? null,
+    };
+  });
+}
