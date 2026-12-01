@@ -54,7 +54,7 @@ Rules from the design board (`185:284`):
   `primary` / `primary-press` / `primary-soft`, `warning(-foreground)` (warn), `success(-foreground)` (ok),
   `gold` / `gold-soft` / `gold-foreground`, `dojang` (#1A1617 kiosk background). No raw hex in feature code.
 - **Type scale**: `text-display` (Mitr 40 key numbers; add `font-heading`), `text-title` / `text-title-sm` (page
-  titles; `h1` is Mitr already), `text-card` (17, card titles), `text-body` (16), `text-label` (15), `text-meta`
+  titles; `h1` is Mitr already), `text-card-title` (17, card titles — never `text-card`, which is the white card colour), `text-body` (16), `text-label` (15), `text-meta`
   (14), `text-help` (13, the minimum). `cn()` knows these are sizes.
 - **Radius**: `rounded-sm` 10 (button M), `rounded-md` 12 (field), `rounded-lg` 14 (button L), `rounded-xl` 20 (card).
 - **Components** (`components/**`):
