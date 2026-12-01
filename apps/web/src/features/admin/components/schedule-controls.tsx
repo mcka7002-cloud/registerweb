@@ -2,34 +2,29 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { CalendarPlus, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { addSchedule, generateSessions, setScheduleActive } from "../actions";
 import { useRunAction } from "../use-run-action";
+import { DIALOG_CLASS, DIALOG_TITLE_CLASS } from "./template-dialog";
 
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 0];
 
+/** The page's main action (Primary): create class sessions for the next 4 weeks. */
 export function GenerateSessionsButton({ branchId }: { branchId: string }) {
   const t = useTranslations("admin.schedule");
   const { pending, run } = useRunAction();
   return (
     <Button
+      size="lg"
       disabled={pending}
       onClick={() => run(() => generateSessions(branchId), (d) => toast.success(t("generated", { count: d.created })))}
     >
-      <CalendarPlus /> {t("generate")}
+      {t("generate")}
     </Button>
   );
 }
@@ -38,7 +33,13 @@ export function ToggleScheduleButton({ id, isActive }: { id: string; isActive: b
   const t = useTranslations("admin.schedule");
   const { pending, run } = useRunAction();
   return (
-    <Button variant={isActive ? "outline" : "secondary"} size="sm" disabled={pending} onClick={() => run(() => setScheduleActive(id, !isActive))}>
+    <Button
+      variant={isActive ? "ghost" : "outline"}
+      size="sm"
+      className={isActive ? "text-muted-foreground" : undefined}
+      disabled={pending}
+      onClick={() => run(() => setScheduleActive(id, !isActive))}
+    >
       {isActive ? t("disable") : t("enable")}
     </Button>
   );
@@ -75,19 +76,18 @@ export function AddScheduleDialog({ branchId }: { branchId: string }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline">
-          <Plus /> {t("add")}
+        <Button variant="outline" size="lg">
+          {t("add")}
         </Button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className={DIALOG_CLASS}>
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
-            <DialogTitle>{t("addTitle")}</DialogTitle>
+            <DialogTitle className={DIALOG_TITLE_CLASS}>{t("addTitle")}</DialogTitle>
           </DialogHeader>
-          <div className="grid gap-2">
-            <Label>{t("weekday")}</Label>
+          <Field label={t("weekday")} htmlFor="s-weekday">
             <Select value={weekday} onValueChange={setWeekday}>
-              <SelectTrigger className="w-full" aria-label={t("weekday")}>
+              <SelectTrigger id="s-weekday" className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -98,27 +98,30 @@ export function AddScheduleDialog({ branchId }: { branchId: string }) {
                 ))}
               </SelectContent>
             </Select>
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="grid gap-2">
-              <Label htmlFor="s-start">{t("startsAt")}</Label>
+          </Field>
+          <div className="grid items-start gap-4 sm:grid-cols-2">
+            <Field label={t("startsAt")} htmlFor="s-start">
               <Input id="s-start" type="time" required value={startsAt} onChange={(e) => setStartsAt(e.target.value)} />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="s-end">{t("endsAt")}</Label>
+            </Field>
+            <Field label={t("endsAt")} htmlFor="s-end">
               <Input id="s-end" type="time" required value={endsAt} onChange={(e) => setEndsAt(e.target.value)} />
-            </div>
+            </Field>
           </div>
-          <div className="grid gap-2">
-            <Label htmlFor="s-cap">{t("capacity")}</Label>
-            <Input id="s-cap" type="number" min={1} value={capacity} onChange={(e) => setCapacity(e.target.value)} />
-            <p className="text-xs text-muted-foreground">{t("capacityHint")}</p>
-          </div>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+          <Field label={t("capacity")} htmlFor="s-cap" hint={t("capacityHint")}>
+            <Input
+              id="s-cap"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              value={capacity}
+              onChange={(e) => setCapacity(e.target.value)}
+            />
+          </Field>
+          <DialogFooter className="gap-3">
+            <Button type="button" variant="secondary" size="lg" onClick={() => setOpen(false)}>
               {tc("actions.cancel")}
             </Button>
-            <Button type="submit" disabled={pending}>
+            <Button type="submit" size="lg" disabled={pending}>
               {tc("actions.save")}
             </Button>
           </DialogFooter>

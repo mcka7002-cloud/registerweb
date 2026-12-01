@@ -17,7 +17,7 @@ export function BranchPicker({
   const pathname = usePathname();
   return (
     <Select value={value} onValueChange={(id) => router.push(`${pathname}?branch=${id}`)}>
-      <SelectTrigger aria-label={label} className="min-w-48">
+      <SelectTrigger aria-label={label} className="min-w-56 bg-card">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

@@ -1,15 +1,18 @@
 import { getTranslations } from "next-intl/server";
+import { Search } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { StatusPill } from "@/components/ui/status-pill";
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable, TD, TH } from "@/features/admin/components/data-table";
 import { UserAccessDialog } from "@/features/admin/components/user-access-dialog";
 import { listBranchOptions, listUsers } from "@/features/admin/queries";
 import { requireRole } from "@/lib/auth";
+import { cn } from "@/lib/utils";
 
+/** ผู้ใช้: roles and branches per account (the D5 look; not drawn in Figma). */
 export default async function UsersPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const me = await requireRole("admin");
   const { q = "" } = await searchParams;
@@ -28,52 +31,55 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   return (
     <>
       <PageHeader title={t("title")} description={t("description")} />
-      <form className="mb-4 flex gap-2" role="search">
-        <Input name="q" defaultValue={q} placeholder={t("search")} className="max-w-sm" />
-        <Button type="submit" variant="outline">
+      <form className="mb-6 flex max-w-xl gap-3" role="search">
+        <div className="relative flex-1">
+          <Search className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-subtle-foreground" aria-hidden />
+          <Input name="q" defaultValue={q} placeholder={t("search")} aria-label={t("search")} className="pl-11" />
+        </div>
+        <Button type="submit" variant="outline" size="lg">
           {tc("actions.search")}
         </Button>
       </form>
       {shown.length === 0 ? (
         <EmptyState title={t("empty")} />
       ) : (
-        <Card className="py-2">
-          <CardContent className="px-2">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t("name")}</TableHead>
-                  <TableHead>{t("role")}</TableHead>
-                  <TableHead>{t("branches")}</TableHead>
-                  <TableHead />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {shown.map((u) => (
-                  <TableRow key={u.id}>
-                    <TableCell>
-                      <div className="font-medium">{u.full_name}</div>
-                      <div className="text-xs text-muted-foreground">{u.email}</div>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={u.role === "customer" ? "outline" : "secondary"}>{tc(`roles.${u.role}`)}</Badge>
-                    </TableCell>
-                    <TableCell>
-                      {u.role === "admin"
-                        ? t("allBranchesShort")
-                        : u.branch_ids.length === 0
-                          ? t("noBranches")
-                          : u.branch_ids.map(codeOf).join(", ")}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <UserAccessDialog user={u} branches={branches} isSelf={u.id === me.id} />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
+        <DataTable>
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead className={TH}>{t("name")}</TableHead>
+              <TableHead className={cn(TH, "w-[180px]")}>{t("role")}</TableHead>
+              <TableHead className={cn(TH, "w-[200px]")}>{t("branches")}</TableHead>
+              <TableHead className={cn(TH, "w-[140px]")}>
+                <span className="sr-only">{t("edit")}</span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {shown.map((u) => (
+              <TableRow key={u.id}>
+                <TableCell className={cn(TD, "whitespace-normal")}>
+                  <div className="font-medium">{u.full_name}</div>
+                  <div className="text-meta text-muted-foreground">{u.email}</div>
+                </TableCell>
+                <TableCell className={TD}>
+                  <StatusPill tone={u.role === "admin" ? "gold" : u.role === "customer" ? "neutral" : "ok"}>
+                    {tc(`roles.${u.role}`)}
+                  </StatusPill>
+                </TableCell>
+                <TableCell className={cn(TD, "text-muted-foreground")}>
+                  {u.role === "admin"
+                    ? t("allBranchesShort")
+                    : u.branch_ids.length === 0
+                      ? t("noBranches")
+                      : u.branch_ids.map(codeOf).join(", ")}
+                </TableCell>
+                <TableCell className={cn(TD, "text-right")}>
+                  <UserAccessDialog user={u} branches={branches} isSelf={u.id === me.id} />
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </DataTable>
       )}
     </>
   );

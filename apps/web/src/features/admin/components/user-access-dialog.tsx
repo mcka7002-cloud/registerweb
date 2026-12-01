@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Pencil } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,13 +13,14 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
+import { Field } from "@/components/ui/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { Role } from "@/lib/auth";
 import { saveUserAccess } from "../actions";
 import type { UserRow } from "../queries";
 import { useRunAction } from "../use-run-action";
 import { CheckboxField } from "./checkbox-field";
+import { DIALOG_CLASS, DIALOG_TITLE_CLASS } from "./template-dialog";
 
 const ROLES: Role[] = ["admin", "branch_manager", "teacher", "customer", "kiosk"];
 /** Roles that work in specific branches; admins see every branch and customers none. */
@@ -73,22 +73,21 @@ export function UserAccessDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="sm">
-          <Pencil /> {t("edit")}
+        <Button variant="ghost" size="sm" className="text-muted-foreground">
+          {t("edit")}
         </Button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className={DIALOG_CLASS}>
         <form onSubmit={submit} className="grid gap-4">
-          <DialogHeader>
-            <DialogTitle>{t("editTitle")}</DialogTitle>
-            <DialogDescription>
+          <DialogHeader className="gap-1">
+            <DialogTitle className={DIALOG_TITLE_CLASS}>{t("editTitle")}</DialogTitle>
+            <DialogDescription className="text-label">
               {user.full_name} · {user.email}
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-2">
-            <Label>{t("role")}</Label>
+          <Field label={t("role")} htmlFor={`u-role-${user.id}`} hint={isSelf ? t("selfRoleHint") : undefined}>
             <Select value={role} onValueChange={(v) => setRole(v as Role)} disabled={isSelf}>
-              <SelectTrigger className="w-full" aria-label={t("role")}>
+              <SelectTrigger id={`u-role-${user.id}`} className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -99,11 +98,10 @@ export function UserAccessDialog({
                 ))}
               </SelectContent>
             </Select>
-            {isSelf ? <p className="text-xs text-muted-foreground">{t("selfRoleHint")}</p> : null}
-          </div>
+          </Field>
           {BRANCH_ROLES.includes(role) ? (
-            <fieldset className="grid gap-2">
-              <legend className="mb-2 text-sm font-medium">{t("branches")}</legend>
+            <fieldset className="grid gap-1">
+              <legend className="mb-1 text-meta font-semibold">{t("branches")}</legend>
               {branches.map((b) => (
                 <CheckboxField
                   key={b.id}
@@ -113,18 +111,18 @@ export function UserAccessDialog({
                   onChange={(on) => toggle(b.id, on)}
                 />
               ))}
-              <p className="text-xs text-muted-foreground">{t("branchesHint")}</p>
+              <p className="text-help text-muted-foreground">{t("branchesHint")}</p>
             </fieldset>
           ) : (
-            <p className="text-sm text-muted-foreground">
+            <p className="rounded-md bg-muted p-3.5 text-meta text-muted-foreground">
               {t(role === "admin" ? "allBranches" : "customerNoBranches")}
             </p>
           )}
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+          <DialogFooter className="gap-3">
+            <Button type="button" variant="secondary" size="lg" onClick={() => setOpen(false)}>
               {tc("actions.cancel")}
             </Button>
-            <Button type="submit" disabled={pending}>
+            <Button type="submit" size="lg" disabled={pending}>
               {tc("actions.save")}
             </Button>
           </DialogFooter>
