@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { EmptyState } from "@/components/empty-state";
-import { FocusHeader, StickyActionBar } from "@/components/focus-header";
+import { FocusHeader } from "@/components/focus-header";
+import { StickyActionBar } from "@/components/sticky-action-bar";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { SellForm, SellProvider, SellSubmit, SellSummary } from "@/features/sales/components/sell-package-page";

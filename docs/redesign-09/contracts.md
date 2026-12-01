@@ -62,7 +62,7 @@ Rules from the design board (`185:284`):
   default = M 40 px) · `Card` (radius 20, padding 20, no shadow) · `Input`, `Select` (48 px, radius 12) ·
   `Field` (label above, hint, error in red SemiBold 15) · `StatusPill` (`tone` warn/ok/danger/neutral/gold) ·
   `CountBadge` · `Segmented` / `SegmentedLinks` (M4, M6, D1 tabs) · `ChoiceChip` (T1, T1b, T2, D6b) ·
-  `PageHeader` (Mitr 26/28 + 15 px description) · `FocusHeader` + `StickyActionBar` (`components/focus-header.tsx`) ·
+  `PageHeader` (Mitr 26/28 + 15 px description) · `FocusHeader` (`components/focus-header.tsx`, server) + `StickyActionBar` (`components/sticky-action-bar.tsx`, client-safe) ·
   `EmptyState` · `BrandLogo` / `Mascot` · belt icons and chips in `features/belts/**`.
 - **App shell** (`app/(app)/layout.tsx`, `components/app-shell/**`): desktop sidebar (D1/D5) with count badges,
   phone app bar, parent tab bar (M2) and teacher tab bar (T1), staff menu sheet on phones.

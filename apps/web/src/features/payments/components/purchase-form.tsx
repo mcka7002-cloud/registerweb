@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Check, ImageIcon, Upload } from "lucide-react";
-import { StickyActionBar } from "@/components/focus-header";
+import { StickyActionBar } from "@/components/sticky-action-bar";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Segmented } from "@/components/ui/segmented";
