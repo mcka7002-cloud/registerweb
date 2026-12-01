@@ -43,7 +43,7 @@ export default async function PortalHistoryPage({ params }: { params: Promise<{ 
       </p>
 
       <Card className="gap-2 p-5">
-        <h2 className="font-sans text-card font-semibold">{t("packages.title")}</h2>
+        <h2 className="font-sans text-[1.0625rem] font-semibold">{t("packages.title")}</h2>
         {s.packages.length === 0 ? (
           <p className="py-2 text-label text-muted-foreground">{t("packages.empty")}</p>
         ) : (
@@ -66,7 +66,7 @@ export default async function PortalHistoryPage({ params }: { params: Promise<{ 
       </Card>
 
       <Card className="gap-2 p-5">
-        <h2 className="font-sans text-card font-semibold">{t("attendances.title")}</h2>
+        <h2 className="font-sans text-[1.0625rem] font-semibold">{t("attendances.title")}</h2>
         {s.attendances.length === 0 ? (
           <p className="py-2 text-label text-muted-foreground">{t("attendances.empty")}</p>
         ) : (
@@ -90,7 +90,7 @@ export default async function PortalHistoryPage({ params }: { params: Promise<{ 
       </Card>
 
       <Card className="gap-2 p-5">
-        <h2 className="font-sans text-card font-semibold">{t("history.receipts")}</h2>
+        <h2 className="font-sans text-[1.0625rem] font-semibold">{t("history.receipts")}</h2>
         {receipts.length === 0 ? (
           <p className="py-2 text-label text-muted-foreground">{t("history.receiptsEmpty")}</p>
         ) : (

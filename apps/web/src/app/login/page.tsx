@@ -6,7 +6,7 @@ import { SignOutButton } from "@/components/sign-out-button";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { ErrorBox, MascotNote } from "@/features/portal/components/screen-parts";
+import { ErrorBox, MascotNote, Phrases } from "@/features/portal/components/screen-parts";
 import { getMe, homePathFor } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { devSignIn } from "./actions";
@@ -35,7 +35,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <div className="flex w-full flex-col items-start gap-7 px-7">
         <BrandLogo alt={tApp("logoAlt")} priority className="h-[79px]" />
         <div className="grid w-full gap-2.5">
-          <h1 className="text-[1.875rem] leading-[1.35] text-foreground">{tp("headline")}</h1>
+          <h1 className="text-[1.875rem] leading-[1.35] text-foreground">
+            <Phrases text={tp("headline")} />
+          </h1>
           <p className="text-body text-muted-foreground">{tp("lead")}</p>
         </div>
         <MascotNote title={tp("newTitle")} body={tp("newBody")} />

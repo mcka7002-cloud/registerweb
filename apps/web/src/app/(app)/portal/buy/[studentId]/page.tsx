@@ -81,6 +81,7 @@ export default async function BuyPackagePage({
     sp,
     options.templates.map((x) => x.id),
     methods,
+    ctx.lastTemplateId,
   );
   const backHref =
     state.step === 1 ? portalHref : `/portal/buy/${studentId}${purchaseQuery({ ...state, step: state.step === 3 ? 2 : 1 })}`;

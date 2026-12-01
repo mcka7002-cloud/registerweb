@@ -32,7 +32,7 @@ export default async function PrivacyPage() {
         <p>{t("intro")}</p>
         {SECTIONS.map((key) => (
           <section key={key} id={key} className="flex flex-col gap-2">
-            <h2 className="font-sans text-card font-semibold">{t(`sections.${key}.title`)}</h2>
+            <h2 className="font-sans text-[1.0625rem] font-semibold">{t(`sections.${key}.title`)}</h2>
             {WITH_BODY.has(key) ? <p>{t(`sections.${key}.body`)}</p> : null}
             {WITH_ITEMS.has(key) ? (
               <ul className="list-disc space-y-1 pl-5">

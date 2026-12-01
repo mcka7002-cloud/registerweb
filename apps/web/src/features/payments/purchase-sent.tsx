@@ -36,6 +36,8 @@ export async function PurchaseSent({
       : tp("label", { sessions: tpl.sessions, days: tpl.duration_days });
   };
   const what = [...order.items.map((i) => describe(i.description)), options.student.name].join(" · ");
+  // With the back header the page title is the header's h1.
+  const Title = sent ? "h1" : "h2";
 
   return (
     <>
@@ -48,7 +50,7 @@ export async function PurchaseSent({
             <Clock className="size-12" strokeWidth={1.25} aria-hidden />
           </div>
         )}
-        <h1 className="text-center text-title leading-[1.35]">{sent ? t("sentTitle") : t("pendingTitle")}</h1>
+        <Title className="text-center text-title leading-[1.35]">{sent ? t("sentTitle") : t("pendingTitle")}</Title>
         <p className="text-center text-label text-muted-foreground">{sent ? t("sentBody") : t("pendingBody")}</p>
         <Card className="w-full gap-2.5 rounded-2xl p-5">
           <p className="flex flex-wrap items-center gap-2">

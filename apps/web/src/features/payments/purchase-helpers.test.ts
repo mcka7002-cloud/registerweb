@@ -26,6 +26,12 @@ describe("parsePurchaseState", () => {
     expect(parsePurchaseState({ step: "9", package: A }, [A], ["transfer"]).step).toBe(1);
   });
 
+  it("preselects the student's usual package on a fresh visit", () => {
+    expect(parsePurchaseState({}, [A, B], ["transfer"], B).templateId).toBe(B);
+    expect(parsePurchaseState({}, [A, B], ["transfer"], "gone").templateId).toBe(A);
+    expect(parsePurchaseState({ step: "2", package: A }, [A, B], ["transfer"], B).templateId).toBe(A);
+  });
+
   it("ignores a method the branch does not offer", () => {
     expect(parsePurchaseState({ step: "2", package: A, method: "promptpay" }, [A], ["transfer"]).method).toBe("transfer");
   });

@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { Check, CircleAlert } from "lucide-react";
 import { Mascot } from "@/components/brand";
 import { cn } from "@/lib/utils";
@@ -8,6 +9,19 @@ import { cn } from "@/lib/utils";
  */
 export function HideAppChrome() {
   return <div data-focus-page hidden />;
+}
+
+/**
+ * Thai has no spaces between words, so the browser may break a headline mid-phrase ("ในที่ / เดียว"). Each
+ * space-separated phrase stays on one line, as in Figma M1.
+ */
+export function Phrases({ text }: { text: string }) {
+  return text.split(" ").map((p, i) => (
+    <Fragment key={i}>
+      {i > 0 ? " " : null}
+      <span className="inline-block">{p}</span>
+    </Fragment>
+  ));
 }
 
 /** Mascot row on the sign-in screens (M1, M1b): white card, mascot 56 × 74, SemiBold 15 title and 14 px body. */

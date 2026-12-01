@@ -19,7 +19,13 @@ const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v
  * Reads `?step=&package=&renew=&method=` into a state the page can trust. A step after 1 needs a package that is
  * still on sale; otherwise the parent starts again at step 1. The method falls back to the first one on offer.
  */
-export function parsePurchaseState(params: Params, templateIds: string[], methods: PurchaseMethod[]): PurchaseState {
+export function parsePurchaseState(
+  params: Params,
+  templateIds: string[],
+  methods: PurchaseMethod[],
+  /** package to preselect on a fresh visit (the student's usual one) */
+  preferredTemplateId: string | null = null,
+): PurchaseState {
   const rawTemplate = first(params.package);
   const templateId = rawTemplate && templateIds.includes(rawTemplate) ? rawTemplate : null;
   const rawStep = Number(first(params.step));
@@ -28,7 +34,11 @@ export function parsePurchaseState(params: Params, templateIds: string[], method
   const method = methods.find((m) => m === rawMethod) ?? methods[0] ?? "transfer";
   return {
     step,
-    templateId: templateId ?? templateIds[0] ?? "",
+    templateId:
+      templateId ??
+      (preferredTemplateId && templateIds.includes(preferredTemplateId) ? preferredTemplateId : null) ??
+      templateIds[0] ??
+      "",
     renew: first(params.renew) === "1",
     method,
   };

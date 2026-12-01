@@ -71,7 +71,7 @@ export function PurchaseSummary({
   const t = useTranslations("payments.buy");
   return (
     <Card className="gap-3 p-5">
-      <h2 className="font-sans text-card font-semibold">{t("summary")}</h2>
+      <h2 className="font-sans text-[1.0625rem] font-semibold">{t("summary")}</h2>
       <dl className="grid">
         {lines.map((l) => (
           <div key={l.label} className="flex gap-3 py-1.5 text-label">

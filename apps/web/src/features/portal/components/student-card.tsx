@@ -94,7 +94,7 @@ export async function StudentSummaryCard({ student: s }: { student: PortalStuden
           <div className="shrink-0">
             <p className="text-meta text-muted-foreground">{t("expiry.label")}</p>
             {expiresOn ? (
-              <p className="text-card font-semibold whitespace-nowrap">{formatThaiDate(expiresOn)}</p>
+              <p className="text-[1.0625rem] font-semibold whitespace-nowrap">{formatThaiDate(expiresOn)}</p>
             ) : (
               <p className="max-w-36 text-meta font-medium">{t("expiry.notStarted")}</p>
             )}
@@ -158,7 +158,7 @@ export async function ClassesCard({ student: s }: { student: PortalStudent }) {
   const t = await getTranslations("portal");
   return (
     <Card className="gap-2 p-5">
-      <h2 className="font-sans text-card font-semibold">{t("bookings.title")}</h2>
+      <h2 className="font-sans text-[1.0625rem] font-semibold">{t("bookings.title")}</h2>
       {s.bookings.length === 0 ? (
         <div className="grid gap-1 py-2">
           <p className="text-label">{t("bookings.empty")}</p>

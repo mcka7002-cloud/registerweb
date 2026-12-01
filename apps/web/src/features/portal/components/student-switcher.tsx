@@ -12,7 +12,10 @@ import type { PortalStudent } from "../queries";
 export async function StudentSwitcher({ students, currentId }: { students: PortalStudent[]; currentId: string }) {
   const t = await getTranslations("portal.switcher");
   return (
-    <nav aria-label={t("label")} className="-mx-5 -my-1 overflow-x-auto px-5 py-1">
+    <nav
+      aria-label={t("label")}
+      className="-mx-5 -my-1 overflow-x-auto px-5 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+    >
       <ul className="flex w-max items-center gap-2">
         {students.map((s) => {
           const active = s.id === currentId;

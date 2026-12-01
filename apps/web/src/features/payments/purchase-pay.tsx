@@ -96,7 +96,7 @@ function CopyRow({ label, value, copy }: { label: string; value: React.ReactNode
     <div className="flex items-center gap-2.5">
       <div className="grid min-w-0 flex-1">
         <span className="text-meta text-muted-foreground">{label}</span>
-        <span className="text-card font-semibold break-words whitespace-pre-line">{value}</span>
+        <span className="text-[1.0625rem] font-semibold break-words whitespace-pre-line">{value}</span>
       </div>
       <Button
         type="button"

@@ -11,7 +11,7 @@ export async function WaitingCard({ items }: { items: MyRegistration[] }) {
   const [t, tr] = await Promise.all([getTranslations("portal.waiting"), getTranslations("register")]);
   return (
     <Card className="gap-2 p-5">
-      <h2 className="font-sans text-card font-semibold">{t("title")}</h2>
+      <h2 className="font-sans text-[1.0625rem] font-semibold">{t("title")}</h2>
       <ul className="flex flex-col">
         {items.map((r) => (
           <li key={r.id} className="grid gap-2 border-b py-3 last:border-b-0">
