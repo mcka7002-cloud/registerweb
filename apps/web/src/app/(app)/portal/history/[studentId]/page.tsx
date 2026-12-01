@@ -36,87 +36,87 @@ export default async function PortalHistoryPage({ params }: { params: Promise<{ 
 
   return (
     <>
-    <FocusHeader title={t("history.title")} backHref={`/portal?s=${s.id}`} />
-    <div className="flex flex-col gap-4 pb-2">
-      <p className="text-label text-muted-foreground">
-        {s.fullName} · {t("code", { code: s.code })}
-      </p>
-
-      <Card className="gap-2 p-5">
-        <h2 className="font-sans text-[1.0625rem] font-semibold">{t("packages.title")}</h2>
-        {s.packages.length === 0 ? (
-          <p className="py-2 text-label text-muted-foreground">{t("packages.empty")}</p>
-        ) : (
-          <ul className="flex flex-col">
-            {s.packages.map((p, n) => (
-              <li key={p.id} className="flex items-start gap-3 border-b py-3 last:border-b-0">
-                <span className="grid min-w-0 flex-1">
-                  <span className="text-label font-medium">{labels[n]}</span>
-                  <span className="text-meta text-muted-foreground">
-                    {p.expiresOn ? t("packages.expires", { date: formatThaiDate(p.expiresOn) }) : t("packages.notStarted")}
-                  </span>
-                </span>
-                <span className="shrink-0 text-label font-semibold">
-                  {p.sessionsLeft === null ? t("packages.unlimited") : t("packages.left", { count: p.sessionsLeft })}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
-
-      <Card className="gap-2 p-5">
-        <h2 className="font-sans text-[1.0625rem] font-semibold">{t("attendances.title")}</h2>
-        {s.attendances.length === 0 ? (
-          <p className="py-2 text-label text-muted-foreground">{t("attendances.empty")}</p>
-        ) : (
-          <ul className="flex flex-col">
-            {s.attendances.map((a) => (
-              <li key={a.id} className="flex items-center gap-3 border-b py-3 last:border-b-0">
-                <span className="grid min-w-0 flex-1">
-                  <span className="text-label font-medium">
-                    {formatClassDay(a.classDate ?? todayInBangkok(new Date(a.scannedAt)))}
-                  </span>
-                  {a.startsAt ? <span className="text-meta text-muted-foreground">{hhmm(a.startsAt)} น.</span> : null}
-                </span>
-                <span className="flex shrink-0 flex-wrap justify-end gap-1">
-                  {a.isTrial ? <StatusPill tone="gold">{t("attendances.trial")}</StatusPill> : null}
-                  {a.manual ? <StatusPill tone="neutral">{t("attendances.manual")}</StatusPill> : null}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
-
-      <Card className="gap-2 p-5">
-        <h2 className="font-sans text-[1.0625rem] font-semibold">{t("history.receipts")}</h2>
-        {receipts.length === 0 ? (
-          <p className="py-2 text-label text-muted-foreground">{t("history.receiptsEmpty")}</p>
-        ) : (
-          <ul className="flex flex-col">
-            {receipts.map((r) => (
-              <li key={r.id} className="border-b last:border-b-0">
-                <Link
-                  href={`/receipts/${r.id}`}
-                  className="-mx-2 flex min-h-14 items-center gap-3 rounded-md px-2 py-3 hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
-                >
+      <FocusHeader title={t("history.title")} backHref={`/portal?s=${s.id}`} />
+      <div className="flex flex-col gap-4 pb-2">
+        <p className="text-label text-muted-foreground">
+          {s.fullName} · {t("code", { code: s.code })}
+        </p>
+  
+        <Card className="gap-2 p-5">
+          <h2 className="font-sans text-[1.0625rem] font-semibold">{t("packages.title")}</h2>
+          {s.packages.length === 0 ? (
+            <p className="py-2 text-label text-muted-foreground">{t("packages.empty")}</p>
+          ) : (
+            <ul className="flex flex-col">
+              {s.packages.map((p, n) => (
+                <li key={p.id} className="flex items-start gap-3 border-b py-3 last:border-b-0">
                   <span className="grid min-w-0 flex-1">
-                    <span className="text-label font-medium tabular-nums">{r.docNo}</span>
-                    <span className="text-meta text-muted-foreground">{formatThaiDateTime(r.issuedAt)}</span>
+                    <span className="text-label font-medium">{labels[n]}</span>
+                    <span className="text-meta text-muted-foreground">
+                      {p.expiresOn ? t("packages.expires", { date: formatThaiDate(p.expiresOn) }) : t("packages.notStarted")}
+                    </span>
                   </span>
-                  {r.voided ? <StatusPill tone="danger">{t("history.receiptVoid")}</StatusPill> : null}
-                  <span className="shrink-0 text-label font-semibold tabular-nums">
-                    {t("history.receiptTotal", { total: formatBaht(r.total) })}
+                  <span className="shrink-0 text-label font-semibold">
+                    {p.sessionsLeft === null ? t("packages.unlimited") : t("packages.left", { count: p.sessionsLeft })}
                   </span>
-                  <ChevronRight className="size-[18px] shrink-0 text-muted-foreground" aria-hidden />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
-    </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+  
+        <Card className="gap-2 p-5">
+          <h2 className="font-sans text-[1.0625rem] font-semibold">{t("attendances.title")}</h2>
+          {s.attendances.length === 0 ? (
+            <p className="py-2 text-label text-muted-foreground">{t("attendances.empty")}</p>
+          ) : (
+            <ul className="flex flex-col">
+              {s.attendances.map((a) => (
+                <li key={a.id} className="flex items-center gap-3 border-b py-3 last:border-b-0">
+                  <span className="grid min-w-0 flex-1">
+                    <span className="text-label font-medium">
+                      {formatClassDay(a.classDate ?? todayInBangkok(new Date(a.scannedAt)))}
+                    </span>
+                    {a.startsAt ? <span className="text-meta text-muted-foreground">{hhmm(a.startsAt)} น.</span> : null}
+                  </span>
+                  <span className="flex shrink-0 flex-wrap justify-end gap-1">
+                    {a.isTrial ? <StatusPill tone="gold">{t("attendances.trial")}</StatusPill> : null}
+                    {a.manual ? <StatusPill tone="neutral">{t("attendances.manual")}</StatusPill> : null}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+  
+        <Card className="gap-2 p-5">
+          <h2 className="font-sans text-[1.0625rem] font-semibold">{t("history.receipts")}</h2>
+          {receipts.length === 0 ? (
+            <p className="py-2 text-label text-muted-foreground">{t("history.receiptsEmpty")}</p>
+          ) : (
+            <ul className="flex flex-col">
+              {receipts.map((r) => (
+                <li key={r.id} className="border-b last:border-b-0">
+                  <Link
+                    href={`/receipts/${r.id}`}
+                    className="-mx-2 flex min-h-14 items-center gap-3 rounded-md px-2 py-3 hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
+                  >
+                    <span className="grid min-w-0 flex-1">
+                      <span className="text-label font-medium tabular-nums">{r.docNo}</span>
+                      <span className="text-meta text-muted-foreground">{formatThaiDateTime(r.issuedAt)}</span>
+                    </span>
+                    {r.voided ? <StatusPill tone="danger">{t("history.receiptVoid")}</StatusPill> : null}
+                    <span className="shrink-0 text-label font-semibold tabular-nums">
+                      {t("history.receiptTotal", { total: formatBaht(r.total) })}
+                    </span>
+                    <ChevronRight className="size-[18px] shrink-0 text-muted-foreground" aria-hidden />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </div>
     </>
   );
 }
