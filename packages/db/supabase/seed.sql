@@ -32,7 +32,7 @@ select '00000000-0000-0000-0000-000000000000', u.id, 'authenticated', 'authentic
     ('22222222-0000-0000-0000-000000000002'::uuid, 'manager@demo.test', 'ผู้จัดการ ทดสอบ'),
     ('22222222-0000-0000-0000-000000000003'::uuid, 'teacher@demo.test', 'ครูสมชาย ทดสอบ'),
     ('22222222-0000-0000-0000-000000000004'::uuid, 'parent@demo.test', 'คุณแม่ ทดสอบ'),
-    ('22222222-0000-0000-0000-000000000005'::uuid, 'kiosk@demo.test', 'Kiosk สาขาหลัก'),
+    ('22222222-0000-0000-0000-000000000005'::uuid, 'kiosk@demo.test', 'เครื่องเช็คชื่อ สาขาหลัก'),
     ('22222222-0000-0000-0000-000000000006'::uuid, 'newparent@demo.test', 'คุณพ่อ บัญชีใหม่')
   ) as u(id, email, full_name);
 
@@ -134,7 +134,7 @@ select set_config('request.jwt.claims', '{"sub":"22222222-0000-0000-0000-0000000
 select set_config('request.jwt.claim.sub', '22222222-0000-0000-0000-000000000003', false);
 select public.review_order(
   (select o.id from public.orders o where o.slip_path = '22222222-0000-0000-0000-000000000004/demo-slip-rejected.png'),
-  false, 'ยอดโอนไม่ตรง: โอนมา 1,000.00 บาท กรุณาโอนส่วนที่ขาดแล้วส่งสลิปใหม่');
+  false, 'ยอดไม่ตรง: โอนมา 1,000.00 บาท ยังขาด 800.00 บาท กรุณาโอนส่วนที่ขาดแล้วส่งสลิปใหม่');
 
 select set_config('request.jwt.claims', '', false);
 select set_config('request.jwt.claim.sub', '', false);

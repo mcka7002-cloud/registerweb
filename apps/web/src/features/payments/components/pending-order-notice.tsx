@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 import { CircleAlert, Clock } from "lucide-react";
 import { formatThaiDateTime } from "@/features/portal/format";
 import { cn, formatBaht } from "@/lib/utils";
+import { splitRejectReason } from "../reject-reason";
 
 /**
  * Slip notice under the student card. Pending (M2 "Pending notice"): warn-soft box, clock, "รอครูตรวจสลิป ยอด X บาท"
@@ -31,14 +32,15 @@ export function OrderNotice({
   const link = "mt-0.5 inline-flex min-h-11 w-fit items-center text-label font-semibold text-primary underline-offset-4 hover:underline -my-2.5";
 
   if (status === "rejected") {
+    const { title, detail } = splitRejectReason(reason ?? "");
     return (
       <div role="status" className={cn("flex items-start gap-3 rounded-2xl border border-primary bg-primary-soft p-4", className)}>
         <CircleAlert className="size-[22px] shrink-0 text-primary" aria-hidden />
         <div className="grid min-w-0 flex-1 gap-0.5">
           <p className="text-label font-semibold text-primary">
-            {reason ? t("rejectedTitle", { reason }) : t("rejectedTitleNoReason")}
+            {title ? t("rejectedTitle", { reason: title }) : t("rejectedTitleNoReason")}
           </p>
-          <p className="text-meta text-foreground">{t("rejectedBody", { total: amount, date })}</p>
+          <p className="text-meta text-foreground">{detail || t("rejectedBody", { total: amount, date })}</p>
           <Link href={href} className={link}>
             {t("resend")}
           </Link>

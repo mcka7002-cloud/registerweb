@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { todayInBangkok } from "@/lib/utils";
 import { parseTrialNotes, type TrialNotes } from "./shared";
@@ -56,11 +57,18 @@ export async function getTrialInfo(registrationId: string): Promise<TrialInfo | 
   if (notes?.recommended_template_id) {
     const { data: tpl, error: tplError } = await supabase
       .from("package_templates")
-      .select("name")
+      .select("sessions, duration_days")
       .eq("id", notes.recommended_template_id)
       .maybeSingle();
     if (tplError) console.error("[getTrialInfo] template", tplError);
-    recommendedName = tpl?.name ?? null;
+    if (tpl) {
+      // Vocabulary: every package name reads "แพ็กเกจ 8 ครั้ง / 30 วัน" (common → package.label), not the stored name.
+      const tp = await getTranslations("package");
+      recommendedName =
+        tpl.sessions == null
+          ? tp("labelUnlimited", { days: tpl.duration_days })
+          : tp("label", { sessions: tpl.sessions, days: tpl.duration_days });
+    }
   }
 
   return {

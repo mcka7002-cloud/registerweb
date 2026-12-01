@@ -107,16 +107,16 @@ export async function ReceiptDocument({
           <thead className="bg-muted text-meta text-muted-foreground">
             <tr>
               <th className="hidden w-[68px] py-2.5 pr-2 pl-5 font-semibold sm:table-cell">{t("line")}</th>
-              <th className="py-2.5 pr-2 pl-5 font-semibold sm:pl-2">{t("description")}</th>
-              <th className="w-16 px-2 py-2.5 text-right font-semibold">{t("qty")}</th>
-              <th className="w-[146px] py-2.5 pr-5 pl-2 text-right font-semibold">{t("amount")}</th>
+              <th className="py-2.5 pr-2 pl-4 font-semibold sm:pl-2">{t("description")}</th>
+              <th className="w-12 px-2 py-2.5 text-right font-semibold sm:w-16">{t("qty")}</th>
+              <th className="w-[112px] py-2.5 pr-4 pl-2 text-right font-semibold sm:w-[146px] sm:pr-5">{t("amount")}</th>
             </tr>
           </thead>
           <tbody className="text-label">
             {doc.items.map((item, index) => (
               <tr key={item.id} className="border-t align-top first:border-t-0">
                 <td className="hidden py-3.5 pr-2 pl-5 tabular-nums sm:table-cell">{index + 1}</td>
-                <td className="py-3.5 pr-2 pl-5 font-medium sm:pl-2">
+                <td className="py-3.5 pr-2 pl-4 font-medium sm:pl-2">
                   {itemText(item)}
                   {item.qty > 1 ? (
                     <span className="block text-meta font-normal text-muted-foreground">
@@ -130,7 +130,7 @@ export async function ReceiptDocument({
                   ) : null}
                 </td>
                 <td className="px-2 py-3.5 text-right tabular-nums">{item.qty}</td>
-                <td className="py-3.5 pr-5 pl-2 text-right font-medium tabular-nums">{formatBaht(item.amount)}</td>
+                <td className="py-3.5 pr-4 pl-2 text-right font-medium tabular-nums sm:pr-5">{formatBaht(item.amount)}</td>
               </tr>
             ))}
           </tbody>

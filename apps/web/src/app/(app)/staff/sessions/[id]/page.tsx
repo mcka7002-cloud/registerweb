@@ -57,6 +57,7 @@ export default async function RosterPage({ params }: { params: Promise<{ id: str
         <ChevronLeft className="size-[18px]" aria-hidden /> {t("back")}
       </Link>
       <PageHeader
+        desktopTitleOnly
         title={
           <>
             {dateText} <span className="tabular-nums">{time}</span>

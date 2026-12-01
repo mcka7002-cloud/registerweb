@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { StatusPill } from "@/components/ui/status-pill";
 import { cn, formatBaht, formatThaiDate } from "@/lib/utils";
 import { reviewOrder } from "../actions";
+import { joinRejectReason, splitRejectReason } from "../reject-reason";
 import type { ReviewedToday, ReviewQueueOrder } from "../review-queries";
 import { SlipImage } from "./slip-image";
 import { useErrorText } from "./use-error-text";
@@ -216,15 +217,11 @@ function OrderDetail({
   const checklist = [t("checklist.amount", { amount }), t("checklist.target", { name: schoolName }), t("checklist.date")];
 
   const otherOn = reasons.includes("other");
-  const reasonText = [
-    reasons
-      .filter((r) => r !== "other")
-      .map((r) => t(`rejectPanel.reasons.${r}`))
-      .join(", "),
-    detail.trim(),
-  ]
-    .filter(Boolean)
-    .join(" ");
+  const reasonText = joinRejectReason(
+    reasons.filter((r) => r !== "other").map((r) => t(`rejectPanel.reasons.${r}`)),
+    detail,
+  );
+  const preview = splitRejectReason(reasonText);
   const canReject = reasonText !== "" && (!otherOn || detail.trim() !== "");
 
   function approve() {
@@ -365,7 +362,8 @@ function OrderDetail({
               </Field>
               <div className="grid gap-1 rounded-md bg-muted p-3.5" aria-live="polite">
                 <p className="text-meta font-semibold text-muted-foreground">{t("rejectPanel.previewTitle")}</p>
-                <p className="text-label">{reasonText ? t("rejectPanel.preview", { reason: reasonText }) : t("rejectPanel.previewEmpty")}</p>
+                <p className="text-label">{reasonText ? t("rejectPanel.preview", { reason: preview.title }) : t("rejectPanel.previewEmpty")}</p>
+                {preview.detail ? <p className="text-meta">{preview.detail}</p> : null}
               </div>
             </div>
           )}
