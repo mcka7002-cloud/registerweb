@@ -27,7 +27,7 @@ export default async function PortalCardIndexPage() {
                 className="flex min-h-14 items-center gap-3 rounded-xl border bg-card px-5 py-4 hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
               >
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-card font-semibold">{s.fullName}</span>
+                  <span className="block truncate text-[1.0625rem] font-semibold">{s.fullName}</span>
                   <span className="block text-meta text-muted-foreground">
                     {s.code}
                     {s.branchName ? ` · ${s.branchName}` : ""}

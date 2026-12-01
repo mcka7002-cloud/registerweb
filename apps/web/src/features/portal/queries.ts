@@ -6,6 +6,9 @@ export interface PortalPackage {
   name: string;
   /** null = unlimited */
   sessionsLeft: number | null;
+  /** sessions bought plus bonus sessions; null = unlimited */
+  sessionsTotal: number | null;
+  durationDays: number;
   expiresOn: string | null;
 }
 
@@ -74,7 +77,7 @@ export async function loadPortal(accountId: string): Promise<PortalStudent[]> {
       .order("code"),
     supabase
       .from("student_packages")
-      .select("id, student_id, name, sessions_total, sessions_used, bonus_sessions, expires_on, created_at")
+      .select("id, student_id, name, sessions_total, sessions_used, bonus_sessions, duration_days, expires_on, created_at")
       .in("student_id", ids)
       .eq("status", "active")
       .order("created_at"),
@@ -127,6 +130,8 @@ export async function loadPortal(accountId: string): Promise<PortalStudent[]> {
         id: p.id,
         name: p.name,
         sessionsLeft: p.sessions_total === null ? null : p.sessions_total + p.bonus_sessions - p.sessions_used,
+        sessionsTotal: p.sessions_total === null ? null : p.sessions_total + p.bonus_sessions,
+        durationDays: p.duration_days,
         expiresOn: p.expires_on,
       })),
     bookings: (bookingsRes.data ?? [])
@@ -172,4 +177,39 @@ function pickOrder(rows: OrderRow[], studentId: string): PortalOrder | null {
     createdAt: o.created_at,
     rejectReason: o.reject_reason,
   };
+}
+
+export interface PortalReceipt {
+  id: string;
+  docNo: string;
+  issuedAt: string;
+  total: number;
+  voided: boolean;
+}
+
+/**
+ * Receipts for one student's orders that this account placed (RLS `order_items_read` + `documents_own`), newest
+ * first. Counter sales recorded without this account are not visible to the parent.
+ */
+export async function listStudentReceipts(studentId: string): Promise<PortalReceipt[]> {
+  const supabase = await createClient();
+  const { data: items, error: itemsError } = await supabase.from("order_items").select("order_id").eq("student_id", studentId);
+  if (itemsError) console.error("[listStudentReceipts] order_items", itemsError);
+  const orderIds = [...new Set((items ?? []).map((i) => i.order_id))];
+  if (orderIds.length === 0) return [];
+
+  const { data, error } = await supabase
+    .from("documents")
+    .select("id, doc_no, issued_at, total, status")
+    .in("order_id", orderIds)
+    .order("issued_at", { ascending: false })
+    .limit(20);
+  if (error) console.error("[listStudentReceipts] documents", error);
+  return (data ?? []).map((d) => ({
+    id: d.id,
+    docNo: d.doc_no,
+    issuedAt: d.issued_at,
+    total: Number(d.total),
+    voided: d.status === "void",
+  }));
 }
