@@ -80,7 +80,7 @@ export default async function RosterPage({ params }: { params: Promise<{ id: str
       ) : null}
 
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <h2 className="text-[length:var(--text-card)] font-semibold">{t("title")}</h2>
+        <h2 className="text-card-title font-semibold">{t("title")}</h2>
         <StatusPill tone="neutral">{t("summary", { booked: roster.booked, checkedIn: roster.checkedIn })}</StatusPill>
         {session.capacity ? <StatusPill tone="neutral">{t("capacity", { booked: roster.booked, capacity: session.capacity })}</StatusPill> : null}
         {trials.length > 0 ? <StatusPill tone="gold">{tt("summaryTrials", { count: trials.length })}</StatusPill> : null}

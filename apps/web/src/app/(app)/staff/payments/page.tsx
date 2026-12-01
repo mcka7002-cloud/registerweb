@@ -86,7 +86,7 @@ export default async function StaffPaymentsPage({ searchParams }: { searchParams
       {tab === "today" ? (
         <section aria-labelledby="today-title" className="grid gap-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 id="today-title" className="text-[length:var(--text-card)] font-semibold">
+            <h2 id="today-title" className="text-card-title font-semibold">
               {t("today.title")}
             </h2>
             <p className="text-meta text-muted-foreground">{seesBranch ? t("today.branch") : t("today.mine")}</p>
@@ -146,7 +146,7 @@ export default async function StaffPaymentsPage({ searchParams }: { searchParams
 
       {tab === "rejected" ? (
         <section aria-labelledby="rejected-title" className="grid gap-3">
-          <h2 id="rejected-title" className="text-[length:var(--text-card)] font-semibold">
+          <h2 id="rejected-title" className="text-card-title font-semibold">
             {t("rejectedList.title")}
           </h2>
           {rejected.length === 0 ? (

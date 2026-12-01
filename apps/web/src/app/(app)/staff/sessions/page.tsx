@@ -59,7 +59,7 @@ export default async function SessionsPage({ searchParams }: { searchParams: Pro
               .filter((g) => g.rows.length > 0)
               .map((g) => (
                 <section key={g.title ?? "all"} className="grid gap-3">
-                  {g.title ? <h2 className="text-[length:var(--text-card)] font-semibold">{g.title}</h2> : null}
+                  {g.title ? <h2 className="text-card-title font-semibold">{g.title}</h2> : null}
                   <ul className="overflow-hidden rounded-2xl border bg-card">
                     {g.rows.map((s) => {
                       const dateText = formatThaiDate(s.class_date, { weekday: "long", day: "numeric", month: "short" });
