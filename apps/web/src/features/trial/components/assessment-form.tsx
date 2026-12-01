@@ -3,10 +3,11 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Check, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import { ChoiceChip } from "@/components/ui/choice-chip";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useRunAction } from "@/features/admin/use-run-action";
 import { cn, formatBaht } from "@/lib/utils";
@@ -17,6 +18,10 @@ import { SKILLS, type Skill, type TrialNotes } from "../shared";
 const NONE = "none";
 type Scores = Record<Skill, number | null>;
 
+/**
+ * Trial assessment (Figma T2): attended chips, four skills scored 1–5 with 44 px round buttons, optional note and
+ * recommended package, one Primary "บันทึกผลประเมิน" → `record_trial`.
+ */
 export function AssessmentForm({
   registrationId,
   templates,
@@ -29,6 +34,7 @@ export function AssessmentForm({
   initialAttended: boolean;
 }) {
   const t = useTranslations("trial");
+  const tp = useTranslations("package");
   const router = useRouter();
   const { pending, run } = useRunAction();
   const [attended, setAttended] = useState<boolean>(initial ? initialAttended : true);
@@ -43,12 +49,14 @@ export function AssessmentForm({
       ? initial.recommended_template_id
       : NONE,
   );
+  const [showMissing, setShowMissing] = useState(false);
 
   const complete = !attended || SKILLS.every((k) => scores[k] != null);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!complete) {
+      setShowMissing(true);
       toast.error(t("form.scoresRequired"));
       return;
     }
@@ -68,92 +76,97 @@ export function AssessmentForm({
     );
   }
 
-  const choice = (active: boolean) =>
-    cn(
-      "flex min-h-14 flex-1 items-center justify-center gap-2 rounded-full border text-base font-semibold transition-colors",
-      active ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:bg-accent hover:text-accent-foreground",
-    );
+  const label = (x: TemplateOption) =>
+    `${x.sessions == null ? tp("labelUnlimited", { days: x.duration_days }) : tp("label", { sessions: x.sessions, days: x.duration_days })} · ${tp("baht", { amount: formatBaht(x.price) })}`;
 
   return (
-    <form onSubmit={submit} className="grid gap-6">
-      <fieldset className="grid gap-3">
-        <legend className="mb-2 font-semibold">{t("form.attendedQuestion")}</legend>
-        <div className="flex gap-3">
-          <button type="button" aria-pressed={attended} className={choice(attended)} onClick={() => setAttended(true)}>
-            <Check className="size-5" /> {t("form.yes")}
-          </button>
-          <button type="button" aria-pressed={!attended} className={choice(!attended)} onClick={() => setAttended(false)}>
-            <X className="size-5" /> {t("form.no")}
-          </button>
+    <form onSubmit={submit} className="grid gap-[18px]">
+      <fieldset className="grid gap-2">
+        <legend className="mb-2 text-label font-semibold">{t("form.attendedQuestion")}</legend>
+        <div role="radiogroup" aria-label={t("form.attendedQuestion")} className="flex flex-wrap gap-2">
+          <ChoiceChip role="radio" selected={attended} onClick={() => setAttended(true)}>
+            {t("form.yes")}
+          </ChoiceChip>
+          <ChoiceChip role="radio" selected={!attended} onClick={() => setAttended(false)}>
+            {t("form.no")}
+          </ChoiceChip>
         </div>
       </fieldset>
 
       {attended ? (
-        <fieldset className="grid gap-4">
-          <legend className="mb-2 font-semibold">{t("form.scoresTitle")}</legend>
-          {SKILLS.map((k) => (
-            <div key={k} className="grid gap-2" role="radiogroup" aria-label={t(`skills.${k}`)}>
-              <span className="text-sm font-medium">{t(`skills.${k}`)}</span>
-              <div className="grid grid-cols-5 gap-2">
-                {[1, 2, 3, 4, 5].map((n) => {
-                  const active = scores[k] === n;
-                  return (
-                    <button
-                      key={n}
-                      type="button"
-                      role="radio"
-                      aria-checked={active}
-                      aria-label={t("form.scoreLabel", { skill: t(`skills.${k}`), score: n })}
-                      onClick={() => setScores((s) => ({ ...s, [k]: n }))}
-                      className={cn(
-                        "min-h-14 rounded-full border text-lg font-semibold transition-colors",
-                        active
-                          ? "border-primary bg-primary text-primary-foreground"
-                          : "bg-background hover:bg-accent hover:text-accent-foreground",
-                      )}
-                    >
-                      {n}
-                    </button>
-                  );
-                })}
+        <fieldset className="grid gap-3.5">
+          <legend className="mb-3.5 text-meta text-muted-foreground">{t("form.scoresTitle")}</legend>
+          {SKILLS.map((k) => {
+            const missing = showMissing && scores[k] == null;
+            return (
+              <div key={k} className="grid gap-2">
+                <span id={`skill-${k}`} className="text-label font-semibold">
+                  {t(`skills.${k}`)}
+                </span>
+                <div role="radiogroup" aria-labelledby={`skill-${k}`} aria-invalid={missing || undefined} className="flex gap-2.5">
+                  {[1, 2, 3, 4, 5].map((n) => {
+                    const active = scores[k] === n;
+                    return (
+                      <button
+                        key={n}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        aria-label={t("form.scoreLabel", { skill: t(`skills.${k}`), score: n })}
+                        onClick={() => setScores((s) => ({ ...s, [k]: n }))}
+                        className={cn(
+                          "flex size-11 shrink-0 items-center justify-center rounded-full border text-label font-semibold transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none",
+                          active
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : missing
+                              ? "border-[1.5px] border-primary bg-card text-foreground"
+                              : "bg-card text-foreground hover:bg-muted",
+                        )}
+                      >
+                        {n}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
+          {showMissing && !complete ? (
+            <p role="alert" className="text-label font-semibold text-primary">
+              {t("form.scoresRequired")}
+            </p>
+          ) : null}
         </fieldset>
       ) : null}
 
-      <div className="grid gap-2">
-        <Label htmlFor="trial-note">{t("form.note")}</Label>
-        <textarea
+      <Field label={t("form.note")} htmlFor="trial-note">
+        <Input
           id="trial-note"
           value={note}
           onChange={(e) => setNote(e.target.value)}
           placeholder={t("form.notePlaceholder")}
           maxLength={2000}
-          rows={3}
-          className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
         />
-      </div>
+      </Field>
 
-      <div className="grid gap-2">
-        <Label>{t("form.recommended")}</Label>
+      <Field label={t("form.recommended")} htmlFor="trial-template">
         <Select value={templateId} onValueChange={setTemplateId}>
-          <SelectTrigger className="h-12 w-full" aria-label={t("form.recommended")}>
+          <SelectTrigger id="trial-template" className="w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value={NONE}>{t("form.noRecommendation")}</SelectItem>
             {templates.map((x) => (
               <SelectItem key={x.id} value={x.id}>
-                {x.name} · ฿{formatBaht(x.price)}
+                {label(x)}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
-      </div>
+      </Field>
 
-      <Button type="submit" size="lg" disabled={pending} className="min-h-12 justify-self-start px-8 text-base">
-        <Check /> {pending ? t("form.saving") : t("form.save")}
+      <Button type="submit" size="lg" disabled={pending} className="w-full">
+        {pending ? t("form.saving") : t("form.save")}
       </Button>
     </form>
   );

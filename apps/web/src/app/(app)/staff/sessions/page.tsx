@@ -1,17 +1,24 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { CalendarDays, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { StatusPill } from "@/components/ui/status-pill";
+import { TodayClasses } from "@/features/attendance/components/today-classes";
 import { listSessions, type SessionRow } from "@/features/attendance/queries";
 import { hhmm } from "@/features/attendance/shared";
 import { requireRole, STAFF_ROLES } from "@/lib/auth";
-import { formatThaiDate, todayInBangkok } from "@/lib/utils";
+import { cn, formatThaiDate, todayInBangkok } from "@/lib/utils";
 
-export default async function SessionsPage() {
+/**
+ * คลาสและเช็คชื่อ. Phone: T1 "คลาสวันนี้" (today's classes and roster). Desktop, or `?view=week` on a phone: every
+ * class from today to 7 days ahead, the teacher's own first.
+ */
+export default async function SessionsPage({ searchParams }: { searchParams: Promise<{ view?: string; session?: string }> }) {
   const me = await requireRole(...STAFF_ROLES);
+  const { view, session } = await searchParams;
+  const week = view === "week";
   const today = todayInBangkok();
   const [t, sessions] = await Promise.all([getTranslations("attendance.list"), listSessions(me, today)]);
   const isTeacher = me.role === "teacher";
@@ -26,71 +33,79 @@ export default async function SessionsPage() {
 
   return (
     <>
-      <PageHeader title={t("title")} description={t("description")} />
-      {sessions.length === 0 ? (
-        <EmptyState title={t("empty")} description={t("emptyHint")} />
-      ) : (
-        <div className="grid gap-8">
-          {groups
-            .filter((g) => g.rows.length > 0)
-            .map((g) => (
-              <section key={g.title ?? "all"} className="grid gap-3">
-                {g.title ? <h2 className="text-lg font-semibold">{g.title}</h2> : null}
-                <ul className="grid gap-3">
-                  {g.rows.map((s) => (
-                    <li key={s.id}>
-                      <Link
-                        href={`/staff/sessions/${s.id}`}
-                        aria-label={`${t("openRoster")} ${formatThaiDate(s.class_date, { weekday: "long", day: "numeric", month: "long" })} ${hhmm(s.starts_at)}`}
-                        className="block rounded-2xl outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                      >
-                        <Card className="py-4 transition-colors hover:bg-muted/60">
-                          <CardContent className="flex flex-col gap-3 px-5 sm:flex-row sm:items-center">
-                            <div className="flex min-w-0 flex-1 items-center gap-4">
-                              <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-accent text-accent-foreground">
-                                <CalendarDays className="size-6" aria-hidden />
-                              </span>
-                              <div className="min-w-0">
-                                <p className="flex flex-wrap items-center gap-2 font-semibold">
-                                  {formatThaiDate(s.class_date, { weekday: "long", day: "numeric", month: "long" })}
-                                  {s.class_date === today ? <Badge className="bg-warning text-warning-foreground">{t("today")}</Badge> : null}
-                                </p>
-                                <p className="text-sm text-muted-foreground">
-                                  <span className="tabular-nums">
-                                    {hhmm(s.starts_at)}–{hhmm(s.ends_at)}
-                                  </span>{" "}
-                                  · {s.branch}
-                                </p>
-                                <p className="mt-1 text-sm">
-                                  <span className="text-muted-foreground">{t("teachers")}: </span>
-                                  {s.teachers.length > 0 ? s.teachers.map((x) => x.name).join(", ") : <span className="text-muted-foreground">{t("noTeachers")}</span>}
-                                </p>
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-3 sm:justify-end">
-                              <div className="rounded-xl bg-muted px-3 py-1.5 text-center">
-                                <p className="text-xs text-muted-foreground">{t("booked")}</p>
-                                <p className="font-semibold tabular-nums">
-                                  {s.booked}
-                                  {s.capacity ? <span className="font-normal text-muted-foreground">/{s.capacity}</span> : null}
-                                </p>
-                              </div>
-                              <div className="rounded-xl bg-success px-3 py-1.5 text-center text-success-foreground">
-                                <p className="text-xs">{t("checkedIn")}</p>
-                                <p className="font-semibold tabular-nums">{s.checkedIn}</p>
-                              </div>
-                              <ChevronRight className="ml-auto size-5 text-muted-foreground sm:ml-0" aria-hidden />
-                            </div>
-                          </CardContent>
-                        </Card>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ))}
+      {week ? null : (
+        <div className="lg:hidden">
+          <TodayClasses me={me} today={today} sessions={sessions} selectedId={session} />
         </div>
       )}
+
+      <div className={cn(!week && "hidden lg:block")}>
+        <PageHeader
+          title={t("title")}
+          description={t("description")}
+          actions={
+            week ? (
+              <Button asChild variant="outline" className="min-h-11 lg:hidden">
+                <Link href="/staff/sessions">{t("todayView")}</Link>
+              </Button>
+            ) : null
+          }
+        />
+        {sessions.length === 0 ? (
+          <EmptyState title={t("empty")} description={t("emptyHint")} />
+        ) : (
+          <div className="grid gap-8">
+            {groups
+              .filter((g) => g.rows.length > 0)
+              .map((g) => (
+                <section key={g.title ?? "all"} className="grid gap-3">
+                  {g.title ? <h2 className="text-card-title font-semibold">{g.title}</h2> : null}
+                  <ul className="overflow-hidden rounded-2xl border bg-card">
+                    {g.rows.map((s) => {
+                      const dateText = formatThaiDate(s.class_date, { weekday: "long", day: "numeric", month: "short" });
+                      return (
+                        <li key={s.id} className="border-b last:border-b-0">
+                          <Link
+                            href={`/staff/sessions/${s.id}`}
+                            aria-label={`${t("openRoster")} ${dateText} ${hhmm(s.starts_at)}`}
+                            className="flex flex-col gap-3 px-5 py-3.5 transition-colors outline-none hover:bg-muted focus-visible:bg-muted sm:flex-row sm:items-center"
+                          >
+                            <div className="grid min-w-0 flex-1 gap-0.5">
+                              <p className="flex flex-wrap items-center gap-2 text-label font-semibold">
+                                {dateText}
+                                <span className="tabular-nums">
+                                  {hhmm(s.starts_at)}–{hhmm(s.ends_at)}
+                                </span>
+                                {s.class_date === today ? <StatusPill tone="warn">{t("today")}</StatusPill> : null}
+                              </p>
+                              <p className="text-meta text-muted-foreground">
+                                {s.branch} · {t("teachers")}: {s.teachers.length > 0 ? s.teachers.map((x) => x.name).join(", ") : t("noTeachers")}
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-6 text-meta">
+                              <span className="grid text-right">
+                                <span className="text-muted-foreground">{t("booked")}</span>
+                                <span className="text-label font-semibold tabular-nums">
+                                  {s.booked}
+                                  {s.capacity ? <span className="font-normal text-muted-foreground">/{s.capacity}</span> : null}
+                                </span>
+                              </span>
+                              <span className="grid text-right">
+                                <span className="text-muted-foreground">{t("checkedIn")}</span>
+                                <span className="text-label font-semibold text-success-foreground tabular-nums">{s.checkedIn}</span>
+                              </span>
+                              <ChevronRight className="ml-auto size-[18px] text-muted-foreground sm:ml-0" aria-hidden />
+                            </div>
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              ))}
+          </div>
+        )}
+      </div>
     </>
   );
 }
