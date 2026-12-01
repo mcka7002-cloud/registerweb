@@ -51,7 +51,7 @@
     "title": "เข้าสู่ระบบ",
     "subtitle": "ใช้บัญชี Google (Gmail) ของคุณ",
     "google": "เข้าสู่ระบบด้วย Google",
-    "devTitle": "สำหรับทดสอบ (local)",
+    "devTitle": "สำหรับทดสอบบนเครื่องนักพัฒนา",
     "email": "อีเมล",
     "password": "รหัสผ่าน",
     "submit": "เข้าสู่ระบบ",

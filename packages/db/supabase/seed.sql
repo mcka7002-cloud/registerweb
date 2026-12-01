@@ -1,11 +1,13 @@
 -- Seed สำหรับ local dev + demo เท่านั้น (supabase db reset รันไฟล์นี้หลัง migrations)
 -- ผู้ใช้ทดสอบ (local เท่านั้น) รหัสผ่านเดียวกันทุกคน: Demo#2026
 --   admin@demo.test · manager@demo.test · teacher@demo.test · parent@demo.test · kiosk@demo.test
+--   newparent@demo.test (ผู้ปกครองที่ยังไม่มีนักเรียนในบัญชี: หน้า M1b)
 -- ห้ามใช้ไฟล์นี้กับฐานข้อมูล production
 
 -- ---------- สาขา ----------
-insert into public.branches (id, code, name, address) values
-  ('11111111-0000-0000-0000-000000000001', 'BKK', 'สาขาหลัก', 'กรุงเทพมหานคร');
+-- เลขผู้เสียภาษีเดโม 0999999999999 ไม่ใช่เลขจริง (ให้ใบเสร็จเดโมครบทุกช่อง)
+insert into public.branches (id, code, name, address, tax_id) values
+  ('11111111-0000-0000-0000-000000000001', 'BKK', 'สาขาหลัก', 'กรุงเทพมหานคร', '0999999999999');
 -- ช่องทางชำระเงินเดโม: เลขพร้อมเพย์ 0000000000 ไม่ใช่บัญชีจริง ห้ามโอนเงินจริง
 insert into public.branch_settings (branch_id, vat_enabled, vat_inclusive, vat_rate, promptpay_id, bank_account) values
   ('11111111-0000-0000-0000-000000000001', true, true, 7, '0000000000', 'บัญชีเดโม (ไม่ใช่บัญชีจริง) ธนาคารตัวอย่าง 000-0-00000-0');
@@ -26,11 +28,12 @@ select '00000000-0000-0000-0000-000000000000', u.id, 'authenticated', 'authentic
        '{"provider":"email","providers":["email"]}', jsonb_build_object('full_name', u.full_name), now(), now(),
        '', '', '', ''
   from (values
-    ('22222222-0000-0000-0000-000000000001'::uuid, 'admin@demo.test', 'แอดมิน ทดสอบ'),
+    ('22222222-0000-0000-0000-000000000001'::uuid, 'admin@demo.test', 'ผู้ดูแล ทดสอบ'),
     ('22222222-0000-0000-0000-000000000002'::uuid, 'manager@demo.test', 'ผู้จัดการ ทดสอบ'),
     ('22222222-0000-0000-0000-000000000003'::uuid, 'teacher@demo.test', 'ครูสมชาย ทดสอบ'),
     ('22222222-0000-0000-0000-000000000004'::uuid, 'parent@demo.test', 'คุณแม่ ทดสอบ'),
-    ('22222222-0000-0000-0000-000000000005'::uuid, 'kiosk@demo.test', 'Kiosk สาขาหลัก')
+    ('22222222-0000-0000-0000-000000000005'::uuid, 'kiosk@demo.test', 'Kiosk สาขาหลัก'),
+    ('22222222-0000-0000-0000-000000000006'::uuid, 'newparent@demo.test', 'คุณพ่อ บัญชีใหม่')
   ) as u(id, email, full_name);
 
 insert into auth.identities (id, user_id, provider_id, provider, identity_data, last_sign_in_at, created_at, updated_at)
@@ -56,6 +59,12 @@ select cs.branch_id, cs.id, d::date, cs.starts_at, cs.ends_at, cs.capacity
                             date_trunc('week', (now() at time zone 'Asia/Bangkok')::date) + interval '13 days',
                             interval '1 day') d
  where cs.is_active and extract(dow from d) = cs.weekday
+on conflict (branch_id, class_date, starts_at) do nothing;
+
+-- Redesign 09: วันนี้มีคลาสเสมอ 2 รอบ (เครื่องเช็คชื่อ K1 คลาสตอนนี้ และ K1c เช็คชื่อเข้าคลาสอื่น) ไม่ว่าวันไหนของสัปดาห์
+insert into public.class_sessions (branch_id, class_date, starts_at, ends_at, capacity)
+select '11111111-0000-0000-0000-000000000001', (now() at time zone 'Asia/Bangkok')::date, t.s, t.e, 30
+  from (values (time '15:30', time '16:30'), (time '17:00', time '18:00')) t(s, e)
 on conflict (branch_id, class_date, starts_at) do nothing;
 
 -- ---------- ใบสมัครของผู้ปกครอง ----------
@@ -108,6 +117,24 @@ select set_config('request.jwt.claims', '{"sub":"22222222-0000-0000-0000-0000000
 select set_config('request.jwt.claim.sub', '22222222-0000-0000-0000-000000000002', false);
 select public.set_session_teachers(s.id, array['22222222-0000-0000-0000-000000000003']::uuid[], false)
   from public.class_sessions s where s.branch_id = '11111111-0000-0000-0000-000000000001';
+
+select set_config('request.jwt.claims', '', false);
+select set_config('request.jwt.claim.sub', '', false);
+
+-- ---------- Redesign 09: สลิปที่ไม่ผ่าน (หน้าแรกผู้ปกครอง M2b) ผ่าน RPC จริง ----------
+-- ผู้ปกครองส่งสลิปซื้อ 4 ครั้งให้ภูมิ (ไฟล์สลิปไม่มีจริง) แล้วครูปฏิเสธพร้อมเหตุผล
+select set_config('request.jwt.claims', '{"sub":"22222222-0000-0000-0000-000000000004","role":"authenticated"}', false);
+select set_config('request.jwt.claim.sub', '22222222-0000-0000-0000-000000000004', false);
+select public.request_package_purchase(
+  (select student_id from public.registrations where id = '33333333-0000-0000-0000-000000000001'),
+  (select id from public.package_templates where name = '4 ครั้ง / 30 วัน'),
+  false, 'promptpay', '22222222-0000-0000-0000-000000000004/demo-slip-rejected.png');
+
+select set_config('request.jwt.claims', '{"sub":"22222222-0000-0000-0000-000000000003","role":"authenticated"}', false);
+select set_config('request.jwt.claim.sub', '22222222-0000-0000-0000-000000000003', false);
+select public.review_order(
+  (select o.id from public.orders o where o.slip_path = '22222222-0000-0000-0000-000000000004/demo-slip-rejected.png'),
+  false, 'ยอดโอนไม่ตรง: โอนมา 1,000.00 บาท กรุณาโอนส่วนที่ขาดแล้วส่งสลิปใหม่');
 
 select set_config('request.jwt.claims', '', false);
 select set_config('request.jwt.claim.sub', '', false);

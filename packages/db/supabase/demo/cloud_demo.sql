@@ -21,6 +21,10 @@
 --       ใบเตย  left pending, so you can approve it live in the demo
 --   * MVP2 (once, "demo_tag": "mvp2"): application กล้า with a trial class booked on the next class, and the
 --     teacher set as the teacher of every class from today on (so manual check-in works for them)
+--   * Redesign 09 (every run): two classes today, 15:30–16:30 and 17:00–18:00, with the teacher, so the iPad
+--     check-in screen has a current class and a second class on any weekday (K1, K1c)
+--   * Not set on purpose: the branch tax id. Fill in the school's real one in Admin → สาขา (the page shows a
+--     red note until it is set). Never put someone else's number here.
 --
 -- Note: receipts, payments and audit logs can't be deleted (by design), so there is no "undo" script.
 -- To start over, create a new Supabase project or reset the database from the dashboard.
@@ -186,6 +190,17 @@ begin
        from public.class_sessions s where s.branch_id = v_branch and not s.cancelled and s.class_date >= v_today;
     raise notice 'กล้า: trial booked; teacher set on upcoming classes';
   end if;
+
+  -- ---------- 7. Redesign 09: two classes today (every run; existing ones are kept) ----------
+  insert into public.class_sessions (branch_id, class_date, starts_at, ends_at, capacity)
+  select v_branch, v_today, t.s, t.e, 30
+    from (values (time '15:30', time '16:30'), (time '17:00', time '18:00')) t(s, e)
+  on conflict (branch_id, class_date, starts_at) do nothing;
+  perform set_config('request.jwt.claims', json_build_object('sub', v_admin, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', v_admin::text, true);
+  perform public.set_session_teachers(s.id, array[v_teacher], false)
+     from public.class_sessions s where s.branch_id = v_branch and not s.cancelled and s.class_date = v_today;
+  raise notice 'Classes today: 15:30 and 17:00';
 
   perform set_config('request.jwt.claims', '', true);
   perform set_config('request.jwt.claim.sub', '', true);
