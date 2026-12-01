@@ -37,7 +37,7 @@ export async function FocusHeader({
       >
         <ChevronLeft className="size-[22px]" aria-hidden />
       </Link>
-      <h1 className="min-w-0 flex-1 truncate font-sans text-card font-semibold">{title}</h1>
+      <h1 className="min-w-0 flex-1 truncate font-sans text-card-title font-semibold">{title}</h1>
     </header>
   );
 }
@@ -50,7 +50,7 @@ export function StickyActionBar({ summary, children, className }: { summary?: Re
   return (
     <div
       className={cn(
-        "sticky bottom-0 z-30 -mx-5 mt-auto flex items-center gap-3 border-t bg-card px-5 pt-3.5 pb-[max(1.75rem,env(safe-area-inset-bottom))]",
+        "sticky bottom-0 z-30 -mx-5 -mb-4 mt-auto flex items-center gap-3 border-t bg-card px-5 pt-3.5 pb-[max(1.75rem,env(safe-area-inset-bottom))]",
         className,
       )}
     >

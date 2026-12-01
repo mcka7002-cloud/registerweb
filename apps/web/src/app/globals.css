@@ -20,8 +20,9 @@
   --text-title--line-height: 1.35;
   --text-title-sm: 1.625rem; /* Mitr 26 · mobile page title */
   --text-title-sm--line-height: 1.35;
-  --text-card: 1.0625rem; /* Plex SemiBold 17 · card title */
-  --text-card--line-height: 1.5;
+  /* not "--text-card": text-card would clash with the --color-card colour and render white */
+  --text-card-title: 1.0625rem; /* Plex SemiBold 17 · card title */
+  --text-card-title--line-height: 1.5;
   --text-body: 1rem; /* Plex Regular 16 · content */
   --text-body--line-height: 1.5;
   --text-label: 0.9375rem; /* Plex 15 · labels, nav, secondary content */
