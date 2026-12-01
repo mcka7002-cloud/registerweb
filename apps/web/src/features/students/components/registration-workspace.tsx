@@ -203,7 +203,7 @@ async function RegistrationDetail({ id }: { id: string }) {
 
       {open && trial ? (
         <section className="grid gap-3 border-t pt-6" aria-labelledby={`trial-${reg.id}`}>
-          <h3 id={`trial-${reg.id}`} className="text-card font-semibold">
+          <h3 id={`trial-${reg.id}`} className="text-[length:var(--text-card)] font-semibold">
             {tt("book.inlineTitle")}
           </h3>
           {reg.status === "pending" ? (
@@ -235,7 +235,7 @@ async function RegistrationDetail({ id }: { id: string }) {
 
       {open ? (
         <details id="approve" open={reg.status === "trial_booked"} className="group scroll-mt-6 border-t pt-6">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-card font-semibold [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-[length:var(--text-card)] font-semibold [&::-webkit-details-marker]:hidden">
             <ChevronRight className="size-5 transition-transform group-open:rotate-90" aria-hidden />
             {t("review.approveTitle")}
           </summary>
@@ -244,7 +244,7 @@ async function RegistrationDetail({ id }: { id: string }) {
         </details>
       ) : (
         <section className="grid gap-3 border-t pt-6">
-          <h3 className="text-card font-semibold">{t("review.closed")}</h3>
+          <h3 className="text-[length:var(--text-card)] font-semibold">{t("review.closed")}</h3>
           {reg.reject_reason ? (
             <p className="text-label">
               {t("review.rejectReason")}: {reg.reject_reason}

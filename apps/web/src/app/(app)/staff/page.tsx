@@ -45,7 +45,7 @@ export default async function StaffHomePage() {
       />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <section className="grid content-start gap-3" aria-labelledby="today-title">
-          <h2 id="today-title" className="text-card font-semibold">
+          <h2 id="today-title" className="text-[length:var(--text-card)] font-semibold">
             {t("today", { date: formatThaiDate(today, { weekday: "long", day: "numeric", month: "long" }) })}
           </h2>
           {sessions.length === 0 ? (
@@ -80,7 +80,7 @@ export default async function StaffHomePage() {
           )}
         </section>
         <section className="grid content-start gap-3 rounded-xl border bg-card p-5" aria-labelledby="pending-title">
-          <h2 id="pending-title" className="flex items-center gap-2 text-card font-semibold">
+          <h2 id="pending-title" className="flex items-center gap-2 text-[length:var(--text-card)] font-semibold">
             <ClipboardList className="size-5 text-muted-foreground" aria-hidden />
             {t("pending")}
           </h2>

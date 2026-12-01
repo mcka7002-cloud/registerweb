@@ -5,7 +5,7 @@ import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { listSessionTrials } from "@/features/trial/queries";
 import type { Me } from "@/lib/auth";
-import { formatThaiDate } from "@/lib/utils";
+import { thaiWeekdayDate } from "@/features/students/format";
 import { getRoster, type SessionRow } from "../queries";
 import { hhmm, showStaffCheckin } from "../shared";
 import { RosterList } from "./roster-list";
@@ -34,7 +34,7 @@ export async function TodayClasses({
   const todays = sessions.filter((s) => s.class_date === today);
   const mine = todays.filter((s) => s.mine);
   const shown = me.role === "teacher" && mine.length > 0 ? mine : todays;
-  const dateText = formatThaiDate(today, { weekday: "long", day: "numeric", month: "short", year: "numeric" });
+  const dateText = thaiWeekdayDate(today);
 
   const otherDays = (
     <Button asChild variant="outline" className="min-h-11 w-fit">

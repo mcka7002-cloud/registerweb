@@ -29,7 +29,7 @@ export function SlipImage({ url, className }: { url: string | null; className?: 
     <div className={cn("flex w-full max-w-[300px] flex-col items-start gap-2.5", className)}>
       <div className="w-full overflow-hidden rounded-2xl border bg-card p-3">
         {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL from local/hosted storage */}
-        <img src={url} alt={t("slip")} className="mx-auto max-h-[440px] w-full rounded-md object-contain" />
+        <img src={url} alt={t("slip")} className="mx-auto max-h-[340px] w-full rounded-md object-contain" />
       </div>
       <Dialog>
         <DialogTrigger asChild>

@@ -4,13 +4,13 @@ import { EmptyState } from "@/components/empty-state";
 import { FocusHeader } from "@/components/focus-header";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
-import { ageInYears } from "@/features/students/format";
+import { ageInYears, thaiWeekdayDate } from "@/features/students/format";
 import { AssessmentForm } from "@/features/trial/components/assessment-form";
 import { RejectTrialDialog } from "@/features/trial/components/reject-trial-dialog";
 import { getTrialInfo, listTemplateOptions } from "@/features/trial/queries";
 import { sessionTime } from "@/features/trial/shared";
 import { requireRole } from "@/lib/auth";
-import { formatThaiDate, todayInBangkok } from "@/lib/utils";
+import { todayInBangkok } from "@/lib/utils";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -67,7 +67,7 @@ export default async function TrialAssessmentPage({ params }: { params: Promise<
           {meta ? <p className="text-meta text-muted-foreground">{meta}</p> : null}
           <p className="text-meta">
             {t("when", {
-              date: formatThaiDate(info.session.class_date, { weekday: "long", day: "numeric", month: "short", year: "numeric" }),
+              date: thaiWeekdayDate(info.session.class_date),
               time: sessionTime(info.session),
             })}
             {info.branchName ? <span className="text-muted-foreground"> · {info.branchName}</span> : null}

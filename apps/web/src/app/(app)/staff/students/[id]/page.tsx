@@ -18,7 +18,7 @@ import { LinkParentDialog } from "@/features/import/components/link-parent-dialo
 import { getStudentExtras } from "@/features/students/detail-queries";
 import { EditStudentDialog } from "@/features/students/components/edit-student-dialog";
 import { getStudentPhotoPath, StudentPhoto } from "@/features/students/components/student-photo";
-import { ageInYears } from "@/features/students/format";
+import { ageInYears, thaiWeekdayDate } from "@/features/students/format";
 import { getStudent, listStudentPackages } from "@/features/students/queries";
 import { requireRole, STAFF_ROLES } from "@/lib/auth";
 import { cn, formatThaiDate, todayInBangkok } from "@/lib/utils";
@@ -27,8 +27,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PKG_TONE: Record<string, StatusTone> = { active: "ok", expired: "danger", void: "neutral" };
 const timeBkk = (iso: string) =>
   new Intl.DateTimeFormat("th-TH", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Bangkok" }).format(new Date(iso));
-const dayBkk = (iso: string) =>
-  new Intl.DateTimeFormat("th-TH", { weekday: "long", day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Bangkok" }).format(new Date(iso));
+const dayBkk = (iso: string) => thaiWeekdayDate(todayInBangkok(new Date(iso)));
 
 function Stat({ label, value, sub, subTone }: { label: string; value: string; sub: string; subTone?: "danger" }) {
   return (
@@ -237,7 +236,7 @@ export default async function StudentPage({
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="grid min-w-0 gap-6">
           <section className="grid gap-3 rounded-xl border bg-card p-6" aria-labelledby="pkg-title">
-            <h2 id="pkg-title" className="text-card font-semibold">
+            <h2 id="pkg-title" className="text-[length:var(--text-card)] font-semibold">
               {t("detail.packages")}
             </h2>
             {packages.length === 0 ? (
@@ -288,7 +287,7 @@ export default async function StudentPage({
           </section>
 
           <section className="grid gap-1 rounded-xl border bg-card p-6" aria-labelledby="booking-title">
-            <h2 id="booking-title" className="text-card font-semibold">
+            <h2 id="booking-title" className="text-[length:var(--text-card)] font-semibold">
               {tb("upcoming")}
             </h2>
             {bookings.length === 0 ? (
@@ -318,7 +317,7 @@ export default async function StudentPage({
           </section>
 
           <section className="grid gap-1 rounded-xl border bg-card p-6" aria-labelledby="checkin-title">
-            <h2 id="checkin-title" className="text-card font-semibold">
+            <h2 id="checkin-title" className="text-[length:var(--text-card)] font-semibold">
               {t("detail.checkins")}
             </h2>
             {extras.checkins.length === 0 ? (
@@ -340,7 +339,7 @@ export default async function StudentPage({
 
         <div className="grid gap-6">
           <section className="grid gap-3 rounded-xl border bg-card p-6" aria-labelledby="guardian-title">
-            <h2 id="guardian-title" className="text-card font-semibold">
+            <h2 id="guardian-title" className="text-[length:var(--text-card)] font-semibold">
               {t("detail.guardians")}
             </h2>
             {student.guardians.length === 0 ? (
@@ -387,7 +386,7 @@ export default async function StudentPage({
 
           <section className="grid gap-1 rounded-xl border bg-card p-6" aria-labelledby="personal-title">
             <div className="flex items-center gap-2">
-              <h2 id="personal-title" className="min-w-0 flex-1 text-card font-semibold">
+              <h2 id="personal-title" className="min-w-0 flex-1 text-[length:var(--text-card)] font-semibold">
                 {t("detail.personal")}
               </h2>
               <EditStudentDialog studentId={student.id} student={student} />

@@ -10,9 +10,10 @@ import { RosterList } from "@/features/attendance/components/roster-list";
 import { SessionTeachersDialog } from "@/features/attendance/components/session-teachers-dialog";
 import { getRoster, listBranchStaff } from "@/features/attendance/queries";
 import { hhmm, showStaffCheckin } from "@/features/attendance/shared";
+import { thaiWeekdayDate } from "@/features/students/format";
 import { listSessionTrials } from "@/features/trial/queries";
 import { requireRole, STAFF_ROLES } from "@/lib/auth";
-import { formatThaiDate, todayInBangkok } from "@/lib/utils";
+import { todayInBangkok } from "@/lib/utils";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -43,7 +44,7 @@ export default async function RosterPage({ params }: { params: Promise<{ id: str
   const isManager = me.role === "admin" || (me.role === "branch_manager" && me.branchIds.includes(session.branch_id));
   const canCheckin = !session.cancelled && showStaffCheckin(me, session);
   const [staff, trials] = await Promise.all([isManager ? listBranchStaff(session.branch_id) : Promise.resolve([]), listSessionTrials(session.id)]);
-  const dateText = formatThaiDate(session.class_date, { weekday: "long", day: "numeric", month: "short", year: "numeric" });
+  const dateText = thaiWeekdayDate(session.class_date);
   const time = `${hhmm(session.starts_at)}–${hhmm(session.ends_at)}`;
 
   return (
@@ -79,7 +80,7 @@ export default async function RosterPage({ params }: { params: Promise<{ id: str
       ) : null}
 
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <h2 className="text-card font-semibold">{t("title")}</h2>
+        <h2 className="text-[length:var(--text-card)] font-semibold">{t("title")}</h2>
         <StatusPill tone="neutral">{t("summary", { booked: roster.booked, checkedIn: roster.checkedIn })}</StatusPill>
         {session.capacity ? <StatusPill tone="neutral">{t("capacity", { booked: roster.booked, capacity: session.capacity })}</StatusPill> : null}
         {trials.length > 0 ? <StatusPill tone="gold">{tt("summaryTrials", { count: trials.length })}</StatusPill> : null}
