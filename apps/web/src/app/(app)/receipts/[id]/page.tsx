@@ -1,147 +1,123 @@
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { BrandLogo } from "@/components/brand";
+import { ChevronLeft } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
-import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/page-header";
+import { StatusPill } from "@/components/ui/status-pill";
+import { PrintReceiptButton } from "@/features/control/components/print-receipt-button";
+import { ReceiptDocument } from "@/features/control/components/receipt-document";
 import { RequestVoidDialog } from "@/features/control/components/request-void-dialog";
-import { VoidPendingNotice, VoidReasonBox, VoidStamp } from "@/features/control/components/void-notices";
+import { VoidRequestCard } from "@/features/control/components/void-request-card";
+import { VoidReviewActions } from "@/features/control/components/void-review-actions";
+import { formatThaiDateTime, formatThaiDay } from "@/features/control/format";
 import { getVoidInfo } from "@/features/control/queries";
-import { PrintButton } from "@/features/sales/components/print-button";
+import { getReceiptPackages, getReceiptPayment } from "@/features/control/receipt";
 import { getReceipt } from "@/features/sales/queries";
 import { requireRole, STAFF_ROLES } from "@/lib/auth";
-import { formatBaht } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-// Print only the receipt: hide the app bar and page chrome.
+// Print only the receipt sheet on A4: the shell (sidebar, app bars, tab bar) and page chrome are print:hidden.
 const PRINT_CSS = `
 @media print {
   @page { size: A4; margin: 12mm; }
-  body > div > header, nav { display: none !important; }
-  main { padding: 0 !important; max-width: none !important; }
-  .receipt-sheet { border: none !important; box-shadow: none !important; padding: 0 !important; }
-  .void-stamp, .void-box { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  main, main > div { padding: 0 !important; max-width: none !important; }
+  .receipt-stamp { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }`;
 
-function formatIssuedAt(iso: string) {
-  return new Intl.DateTimeFormat("th-TH", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Asia/Bangkok",
-  }).format(new Date(iso));
-}
-
+/**
+ * Receipt (Figma D6–D6d): issued → staff may ask to void it (D6b) → waiting for the ผู้ดูแลระบบ (D6c, who approves
+ * or rejects here or in คิวตรวจ) → voided with the "ยกเลิกแล้ว" stamp (D6d). Parents see their own receipts.
+ */
 export default async function ReceiptPage({ params }: { params: Promise<{ id: string }> }) {
   const me = await requireRole();
   const isStaff = STAFF_ROLES.includes(me.role);
+  const isAdmin = me.role === "admin";
   const { id } = await params;
-  const [t, ts, tApp] = await Promise.all([getTranslations("receipt"), getTranslations("sales"), getTranslations("app")]);
+  const [t, tv, tAudit] = await Promise.all([
+    getTranslations("receipt"),
+    getTranslations("control.void"),
+    getTranslations("control.audit"),
+  ]);
   const [doc, voidInfo] = UUID.test(id) ? await Promise.all([getReceipt(id), getVoidInfo(id)]) : [null, null];
 
   if (!doc) return <EmptyState title={t("notFound")} description={t("notFoundHint")} />;
 
+  const [payment, packages] = await Promise.all([getReceiptPayment(doc.order_id), getReceiptPackages(doc.order_id)]);
+
+  const isVoid = doc.status === "void";
+  const voidPending = !isVoid && !!voidInfo?.requestedAt;
+  const showPending = isStaff && voidPending && !!voidInfo;
+  const requester = voidInfo?.requestedBy ?? tAudit("unknownUser");
+
+  let description: string;
+  if (isVoid) {
+    const when = voidInfo?.voidedAt ? formatThaiDateTime(voidInfo.voidedAt) : formatThaiDay(doc.issued_at);
+    const reason = voidInfo?.reason ?? t("dash");
+    description = voidInfo?.voidedBy
+      ? tv("voidedHint", { when, name: voidInfo.voidedBy, reason })
+      : tv("voidedHintNoName", { when, reason });
+  } else if (showPending) {
+    description = isAdmin ? tv("pendingAdmin", { name: requester }) : tv("pendingStaff");
+  } else {
+    description = t("issuedHint");
+  }
+
+  let actions: React.ReactNode = null;
+  if (!isVoid && showPending && isAdmin) {
+    actions = <VoidReviewActions documentId={doc.id} docNo={doc.doc_no} size="lg" />;
+  } else if (!isVoid) {
+    actions = (
+      <>
+        {isStaff && !voidPending ? <RequestVoidDialog documentId={doc.id} docNo={doc.doc_no} /> : null}
+        <PrintReceiptButton label={t("print")} />
+      </>
+    );
+  }
+
+  const back = isStaff ? { href: "/staff/payments", label: t("back") } : { href: "/portal", label: t("backPortal") };
+  const stamp =
+    isVoid && voidInfo ? { date: formatThaiDay(voidInfo.voidedAt ?? doc.issued_at), name: voidInfo.voidedBy } : null;
+
   return (
     <>
       <style>{PRINT_CSS}</style>
-      <div className="mx-auto mb-4 flex max-w-3xl flex-wrap justify-end gap-2 print:hidden">
-        {isStaff && doc.status === "issued" && voidInfo && !voidInfo.requestedAt ? (
-          <RequestVoidDialog documentId={doc.id} docNo={doc.doc_no} />
-        ) : null}
-        <PrintButton label={t("print")} />
-      </div>
-      {isStaff && voidInfo ? <VoidPendingNotice info={voidInfo} /> : null}
-      <article className="receipt-sheet relative mx-auto max-w-3xl rounded-2xl border bg-card p-6 text-sm text-card-foreground shadow-sm sm:p-10">
-        {doc.status === "void" ? <VoidStamp /> : null}
-        {doc.status === "void" && voidInfo ? <VoidReasonBox info={voidInfo} /> : null}
-        <header className="flex flex-col gap-4 border-b-4 border-primary pb-6 sm:flex-row sm:justify-between">
-          <div>
-            <BrandLogo alt={tApp("logoAlt")} className="mb-3 h-14" />
-            <p className="text-lg font-semibold">{doc.branch?.name}</p>
-            {doc.branch?.address ? <p className="text-muted-foreground">{doc.branch.address}</p> : null}
-            {doc.branch?.tax_id ? (
-              <p className="text-muted-foreground">
-                {t("taxId")} {doc.branch.tax_id}
-              </p>
+      <Link
+        href={back.href}
+        className="mb-6 inline-flex w-fit items-center gap-1 rounded-sm text-meta font-medium text-muted-foreground hover:text-foreground print:hidden"
+      >
+        <ChevronLeft className="size-[18px]" aria-hidden />
+        {back.label}
+      </Link>
+      <PageHeader
+        className="print:hidden"
+        title={
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            {t("pageTitle", { docNo: doc.doc_no })}
+            {isVoid ? (
+              <StatusPill tone="danger" className="font-sans">
+                {tv("stamp")}
+              </StatusPill>
+            ) : showPending ? (
+              <StatusPill tone="warn" className="font-sans">
+                {tv("pendingPill")}
+              </StatusPill>
             ) : null}
-          </div>
-          <div className="sm:text-right">
-            <h1 className="font-heading text-xl">
-              {doc.doc_type === "tax_invoice" ? t("taxInvoice") : t("title")}
-              <span className="ml-2 text-sm font-normal text-muted-foreground">{t("titleEn")}</span>
-            </h1>
-            {doc.status === "void" ? <Badge variant="destructive">{t("void")}</Badge> : null}
-            <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 sm:justify-end">
-              <dt className="text-muted-foreground">{t("docNo")}</dt>
-              <dd className="font-mono">{doc.doc_no}</dd>
-              <dt className="text-muted-foreground">{t("date")}</dt>
-              <dd>{formatIssuedAt(doc.issued_at)}</dd>
-            </dl>
-          </div>
-        </header>
-
-        <section className="border-b py-4">
-          <p className="text-muted-foreground">{t("customer")}</p>
-          <p className="font-medium">{doc.customer_name}</p>
-          {doc.customer_address ? <p>{doc.customer_address}</p> : null}
-          {doc.customer_tax_id ? (
-            <p>
-              {t("taxId")} {doc.customer_tax_id}
-            </p>
-          ) : null}
-        </section>
-
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[28rem] border-collapse">
-            <thead>
-              <tr className="border-b text-left text-muted-foreground">
-                <th className="py-2 pr-2 font-medium">{t("description")}</th>
-                <th className="px-2 py-2 text-right font-medium">{t("qty")}</th>
-                <th className="px-2 py-2 text-right font-medium">{t("unitPrice")}</th>
-                <th className="py-2 pl-2 text-right font-medium">{t("amount")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {doc.items.map((i) => (
-                <tr key={i.id} className="border-b align-top">
-                  <td className="py-2 pr-2">
-                    {i.description}
-                    {i.student ? (
-                      <div className="text-xs text-muted-foreground">
-                        {t("student")}: {i.student.first_name} {i.student.last_name} ({i.student.code})
-                      </div>
-                    ) : null}
-                  </td>
-                  <td className="px-2 py-2 text-right tabular-nums">{i.qty}</td>
-                  <td className="px-2 py-2 text-right tabular-nums">{formatBaht(i.unit_price)}</td>
-                  <td className="py-2 pl-2 text-right tabular-nums">{formatBaht(i.amount)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        <dl className="ml-auto mt-4 grid max-w-xs grid-cols-[1fr_auto] gap-x-4 gap-y-1 tabular-nums">
-          <dt className="text-muted-foreground">{t("net")}</dt>
-          <dd className="text-right">{formatBaht(doc.subtotal)}</dd>
-          <dt className="text-muted-foreground">
-            {t("vat", { rate: doc.vat_rate })}
-            {doc.vat_rate > 0 && doc.vat_inclusive ? <span className="block text-xs">{t("vatInclusive")}</span> : null}
-          </dt>
-          <dd className="text-right">{formatBaht(doc.vat_amount)}</dd>
-          <dt className="border-t pt-1 font-semibold">{t("total")}</dt>
-          <dd className="border-t pt-1 text-right font-heading text-lg text-accent-foreground">
-            {formatBaht(doc.total)} {t("baht")}
-          </dd>
-        </dl>
-
-        {doc.paymentMethod ? (
-          <p className="mt-6 text-muted-foreground">
-            {t("paidBy")}: {ts(`methods.${doc.paymentMethod}`)}
-          </p>
-        ) : null}
-      </article>
+          </span>
+        }
+        description={description}
+        actions={actions}
+      />
+      <div
+        className={cn(
+          "flex flex-col items-center gap-6 py-2 xl:flex-row xl:items-start print:block print:py-0",
+          showPending ? "xl:justify-start" : "xl:justify-center",
+        )}
+      >
+        <ReceiptDocument doc={doc} payment={payment} packages={packages} stamp={stamp} />
+        {showPending && voidInfo ? <VoidRequestCard info={voidInfo} used={packages.used} /> : null}
+      </div>
     </>
   );
 }

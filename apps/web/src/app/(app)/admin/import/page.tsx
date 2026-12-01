@@ -3,7 +3,6 @@ import { Download } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { BranchPicker } from "@/features/admin/components/branch-picker";
 import { listBranchOptions } from "@/features/admin/queries";
 import { ImportForm } from "@/features/import/components/import-form";
@@ -11,6 +10,7 @@ import { requireRole } from "@/lib/auth";
 
 const TIPS = ["required", "date", "belt", "code", "guardian"] as const;
 
+/** นำเข้านักเรียน (ผู้ดูแลระบบ and ผู้จัดการสาขา): download the form → pick the file → check → import (D5 look). */
 export default async function ImportPage({ searchParams }: { searchParams: Promise<{ branch?: string }> }) {
   const me = await requireRole("admin", "branch_manager");
   const t = await getTranslations("import");
@@ -37,25 +37,23 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
         actions={<BranchPicker branches={branches} value={branchId} label={t("branch")} />}
       />
       <div className="grid gap-6">
-        <Card>
-          <CardContent className="grid gap-3">
-            <h2 className="font-semibold">{t("step1")}</h2>
-            <div>
-              <Button asChild variant="secondary">
-                <a href="/templates/students-import.csv" download="แบบฟอร์มนำเข้านักเรียน.csv">
-                  <Download aria-hidden />
-                  {t("download")}
-                </a>
-              </Button>
-            </div>
-            <p className="rounded-xl bg-muted px-4 py-3 text-sm">{t("howTo")}</p>
-            <ul className="grid list-disc gap-1 pl-5 text-sm text-muted-foreground">
-              {TIPS.map((k) => (
-                <li key={k}>{t(`tips.${k}`)}</li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
+        <section className="grid gap-3.5 rounded-2xl border bg-card p-6">
+          <h2 className="font-sans text-[1.0625rem] font-semibold">{t("step1")}</h2>
+          <div>
+            <Button asChild variant="outline" size="lg">
+              <a href="/templates/students-import.csv" download="แบบฟอร์มนำเข้านักเรียน.csv">
+                <Download aria-hidden />
+                {t("download")}
+              </a>
+            </Button>
+          </div>
+          <p className="rounded-md bg-muted px-4 py-3 text-label">{t("howTo")}</p>
+          <ul className="grid list-disc gap-1 pl-5 text-meta text-muted-foreground">
+            {TIPS.map((k) => (
+              <li key={k}>{t(`tips.${k}`)}</li>
+            ))}
+          </ul>
+        </section>
         {/* key: switching branch starts over */}
         <ImportForm key={branchId} branchId={branchId} />
       </div>

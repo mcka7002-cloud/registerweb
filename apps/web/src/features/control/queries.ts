@@ -1,3 +1,4 @@
+import type { Role } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { AUDIT_PAGE_SIZE, bangkokRange, type AuditFilters } from "./audit";
 
@@ -66,6 +67,7 @@ export interface VoidInfo {
   reason: string | null;
   requestedAt: string | null;
   requestedBy: string | null;
+  requestedByRole: Role | null;
   voidedAt: string | null;
   voidedBy: string | null;
 }
@@ -80,14 +82,20 @@ export async function getVoidInfo(documentId: string): Promise<VoidInfo | null> 
     .maybeSingle();
   if (error) console.error("[getVoidInfo]", error);
   if (!data) return null;
-  const names = await profileNames([data.void_requested_by, data.voided_by]);
+  const ids = [data.void_requested_by, data.voided_by].filter((x): x is string => !!x);
+  const { data: people, error: peopleError } =
+    ids.length > 0 ? await supabase.from("profiles").select("id, full_name, role").in("id", ids) : { data: [], error: null };
+  if (peopleError) console.error("[getVoidInfo] profiles", peopleError);
+  const person = (id: string | null) => (id ? ((people ?? []).find((p) => p.id === id) ?? null) : null);
+  const requester = person(data.void_requested_by);
   return {
     status: data.status,
     reason: data.void_reason,
     requestedAt: data.void_requested_at,
-    requestedBy: data.void_requested_by ? (names.get(data.void_requested_by) ?? null) : null,
+    requestedBy: requester?.full_name ?? null,
+    requestedByRole: requester?.role ?? null,
     voidedAt: data.voided_at,
-    voidedBy: data.voided_by ? (names.get(data.voided_by) ?? null) : null,
+    voidedBy: person(data.voided_by)?.full_name ?? null,
   };
 }
 
