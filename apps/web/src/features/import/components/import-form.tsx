@@ -6,9 +6,10 @@ import { useTranslations } from "next-intl";
 import { CircleAlert, CircleCheck, FileUp, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { StatusPill } from "@/components/ui/status-pill";
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable, TD, TH } from "@/features/admin/components/data-table";
 import { cn } from "@/lib/utils";
 import { importStudents, type ImportResult, type ImportRowError } from "../actions";
 import { MAX_IMPORT_ROWS, parseImportCsv, type ImportColumn, type ImportRow } from "../csv";
@@ -96,34 +97,31 @@ export function ImportForm({ branchId }: { branchId: string }) {
 
   if (state.step === "done") {
     return (
-      <Card>
-        <CardContent className="flex flex-col items-center gap-3 py-8 text-center">
-          <CircleCheck className="size-10 text-primary" aria-hidden />
-          <p className="text-lg font-semibold">{t("done.title", { count: state.created })}</p>
-          <p className="max-w-md text-sm text-muted-foreground">{t("done.description")}</p>
-          <div className="mt-2 flex flex-wrap justify-center gap-2">
-            <Button asChild>
-              <Link href="/staff/students">{t("done.toStudents")}</Link>
-            </Button>
-            <Button variant="outline" onClick={reset}>
-              {t("done.again")}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+      <section className="flex flex-col items-center gap-3 rounded-2xl border bg-card px-6 py-10 text-center">
+        <CircleCheck className="size-10 text-success-foreground" aria-hidden />
+        <p className="font-heading text-title-sm">{t("done.title", { count: state.created })}</p>
+        <p className="max-w-md text-label text-muted-foreground">{t("done.description")}</p>
+        <div className="mt-2 flex flex-wrap justify-center gap-3">
+          <Button variant="outline" size="lg" onClick={reset}>
+            {t("done.again")}
+          </Button>
+          <Button asChild size="lg">
+            <Link href="/staff/students">{t("done.toStudents")}</Link>
+          </Button>
+        </div>
+      </section>
     );
   }
 
   return (
     <div className="grid gap-6">
-      <Card>
-        <CardContent className="grid gap-3">
-          <h2 className="font-semibold">{t("step2")}</h2>
-          <div className="grid gap-2">
+      <section className="grid gap-3.5 rounded-2xl border bg-card p-6">
+          <h2 className="font-sans text-[1.0625rem] font-semibold">{t("step2")}</h2>
+          <div className="grid gap-1.5">
             <Label htmlFor="import-file">{t("fileLabel")}</Label>
             <label
               htmlFor="import-file"
-              className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-input bg-muted px-4 py-4 text-sm hover:bg-accent"
+              className="flex min-h-14 cursor-pointer items-center gap-3 rounded-md border border-dashed border-input bg-muted px-4 py-4 text-label hover:bg-secondary"
             >
               <FileUp className="size-5 text-primary" aria-hidden />
               <span className="text-muted-foreground">{pending ? t("checking") : t("fileHint")}</span>
@@ -139,13 +137,12 @@ export function ImportForm({ branchId }: { branchId: string }) {
             />
           </div>
           {fileError ? (
-            <p role="alert" className="flex items-start gap-2 text-sm text-destructive">
-              <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+            <p role="alert" className="flex items-start gap-2 text-label font-semibold text-primary">
+              <CircleAlert className="mt-0.5 size-5 shrink-0" aria-hidden />
               {fileError}
             </p>
           ) : null}
-        </CardContent>
-      </Card>
+      </section>
 
       {state.step === "preview" ? (
         <Preview rows={state.rows} result={state.result} pending={pending} onCommit={commit} onReset={reset} />
@@ -175,22 +172,21 @@ function Preview({
 
   const bad = (rowNo: number, ...fields: ImportColumn[]) =>
     (byRow.get(rowNo) ?? []).some((e) => fields.includes(e.field));
-  const cellClass = (isBad: boolean) => cn(isBad && "bg-destructive/10 font-medium text-destructive");
+  const cellClass = (isBad: boolean) => cn(TD, isBad && "font-semibold text-primary");
   const shown = (v: string) => v || "–";
 
   return (
-    <Card>
-      <CardContent className="grid gap-4">
+    <section className="grid gap-4 rounded-2xl border bg-card p-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="font-semibold">{t("step3")}</h2>
-            <p className="text-sm text-muted-foreground">{t("summary", { total: result.total })}</p>
+            <h2 className="font-sans text-[1.0625rem] font-semibold">{t("step3")}</h2>
+            <p className="text-meta text-muted-foreground">{t("summary", { total: result.total })}</p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={onReset} disabled={pending}>
+          <div className="flex flex-wrap gap-3">
+            <Button variant="outline" size="lg" onClick={onReset} disabled={pending}>
               {t("chooseAgain")}
             </Button>
-            <Button onClick={onCommit} disabled={pending || hasErrors}>
+            <Button size="lg" onClick={onCommit} disabled={pending || hasErrors}>
               <Upload aria-hidden />
               {pending ? t("importing") : t("submit", { count: result.total })}
             </Button>
@@ -198,23 +194,23 @@ function Preview({
         </div>
 
         {hasErrors ? (
-          <p role="alert" className="rounded-xl bg-warning px-4 py-3 text-sm text-warning-foreground">
+          <p role="alert" className="rounded-md bg-warning px-4 py-3 text-label text-warning-foreground">
             {t("summaryErrors", { rows: byRow.size, count: result.errors.length })}
           </p>
         ) : (
-          <p className="rounded-xl bg-accent px-4 py-3 text-sm text-accent-foreground">{t("summaryOk")}</p>
+          <p className="rounded-md bg-success px-4 py-3 text-label text-success-foreground">{t("summaryOk")}</p>
         )}
 
-        <Table>
+        <DataTable>
           <TableHeader>
-            <TableRow>
-              <TableHead className="w-16">{t("col.row")}</TableHead>
-              <TableHead>{t("col.name")}</TableHead>
-              <TableHead>{t("col.nameEn")}</TableHead>
-              <TableHead>{t("col.code")}</TableHead>
-              <TableHead>{t("col.belt")}</TableHead>
-              <TableHead>{t("col.birthDate")}</TableHead>
-              <TableHead>{t("col.problems")}</TableHead>
+            <TableRow className="hover:bg-transparent">
+              <TableHead className={cn(TH, "w-16")}>{t("col.row")}</TableHead>
+              <TableHead className={TH}>{t("col.name")}</TableHead>
+              <TableHead className={TH}>{t("col.nameEn")}</TableHead>
+              <TableHead className={TH}>{t("col.code")}</TableHead>
+              <TableHead className={TH}>{t("col.belt")}</TableHead>
+              <TableHead className={TH}>{t("col.birthDate")}</TableHead>
+              <TableHead className={TH}>{t("col.problems")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -222,8 +218,8 @@ function Preview({
               const no = i + 1;
               const errs = byRow.get(no) ?? [];
               return (
-                <TableRow key={no} className={cn(errs.length > 0 && "bg-destructive/5")}>
-                  <TableCell className="font-medium">{no}</TableCell>
+                <TableRow key={no} className={cn("align-top", errs.length > 0 && "bg-primary-soft/40")}>
+                  <TableCell className={cn(TD, "font-medium tabular-nums")}>{no}</TableCell>
                   <TableCell className={cellClass(bad(no, "first_name", "last_name"))}>
                     {shown(`${r.first_name} ${r.last_name}`.trim())}
                     {r.nickname ? <span className="text-muted-foreground"> ({r.nickname})</span> : null}
@@ -236,11 +232,11 @@ function Preview({
                   </TableCell>
                   <TableCell className={cellClass(bad(no, "belt"))}>{r.belt || t("defaultBelt")}</TableCell>
                   <TableCell className={cellClass(bad(no, "birth_date"))}>{shown(r.birth_date)}</TableCell>
-                  <TableCell>
+                  <TableCell className={cn(TD, "whitespace-normal")}>
                     {errs.length === 0 ? (
-                      <span className="text-muted-foreground">{t("rowOk")}</span>
+                      <StatusPill tone="ok">{t("rowOk")}</StatusPill>
                     ) : (
-                      <ul className="grid gap-0.5 text-destructive">
+                      <ul className="grid gap-0.5 text-meta text-primary">
                         {errs.map((e) => (
                           <li key={`${e.field}-${e.code}`}>
                             <span className="font-medium">{t(`fields.${e.field}`)}</span>:{" "}
@@ -254,8 +250,7 @@ function Preview({
               );
             })}
           </TableBody>
-        </Table>
-      </CardContent>
-    </Card>
+        </DataTable>
+    </section>
   );
 }

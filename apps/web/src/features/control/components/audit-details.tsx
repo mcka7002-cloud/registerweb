@@ -44,7 +44,7 @@ export async function AuditDetails({ data }: { data: Record<string, unknown> | n
   if (facts.length === 0 && notes.length === 0) return null;
 
   return (
-    <div className="grid gap-0.5 text-xs">
+    <div className="grid gap-0.5 text-meta">
       {facts.length > 0 ? (
         <p className="text-muted-foreground">
           {facts.map((f, i) => (
