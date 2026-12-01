@@ -6,18 +6,17 @@ import { RegistrationForm } from "@/features/register/components/registration-fo
 import { listBranches, listMyRegistrations } from "@/features/register/queries";
 import { requireRole } from "@/lib/auth";
 
+/** M6 · ลงทะเบียนนักเรียนใหม่ (Figma 187:364). Applications already sent are listed under the form. */
 export default async function RegisterPage() {
   const me = await requireRole();
   const t = await getTranslations("register");
   const [branches, mine] = await Promise.all([listBranches(), listMyRegistrations(me.id)]);
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-8">
-      <div>
-        <PageHeader title={t("title")} description={t("description")} />
-        {branches.length === 0 ? <EmptyState title={t("noBranches")} /> : <RegistrationForm branches={branches} />}
-      </div>
-      <MyRegistrations items={mine} />
+    <div className="flex flex-1 flex-col gap-4">
+      <PageHeader title={t("title")} description={t("description")} className="mb-0 pt-1" />
+      {branches.length === 0 ? <EmptyState title={t("noBranches")} /> : <RegistrationForm branches={branches} />}
+      {mine.length > 0 ? <MyRegistrations items={mine} /> : null}
     </div>
   );
 }
