@@ -63,7 +63,7 @@ export function StudentFilters({
           go({ q: text });
         }}
       >
-        <label className="flex h-11 items-center gap-2.5 rounded-md border bg-card px-3.5 focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/30">
+        <label className="flex h-11 items-center gap-2.5 rounded-md border border-input bg-card px-3.5 focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/30">
           <Search className="size-[18px] shrink-0 text-muted-foreground" aria-hidden />
           <span className="sr-only">{t("list.search")}</span>
           <input

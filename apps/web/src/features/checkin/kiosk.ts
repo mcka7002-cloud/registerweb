@@ -47,6 +47,24 @@ export function resultKind(res: RpcResult<CheckinResult>): ResultKind {
   }
 }
 
+/** Why a child is sent to a teacher: message keys under `checkin.result.reasons`. */
+export type SeeTeacherReason = "notBooked" | "otherBranch" | "expired" | "noSessionsLeft";
+
+const REASON_OF: Record<string, SeeTeacherReason> = {
+  [PROBLEM.notBooked]: "notBooked",
+  [PROBLEM.otherBranch]: "otherBranch",
+  [PROBLEM.expired]: "expired",
+  [PROBLEM.noSessionsLeft]: "noSessionsLeft",
+};
+
+/**
+ * The short reason under "ไปหาครูนะ" (sheet คำถาม Story ข้อ 94), until teachers have the failed-scan list (K4c, #78).
+ * Null for a problem without a text for children: the screen then only says to see a teacher.
+ */
+export function seeTeacherReason(res: RpcResult<CheckinResult>): SeeTeacherReason | null {
+  return (res.ok && res.data.problem && REASON_OF[res.data.problem]) || null;
+}
+
 /** The kiosk page is out of date (the class is not today's any more): reload it. */
 export function needsReload(res: RpcResult<CheckinResult>): boolean {
   return res.ok && res.data.status === "rejected" && res.data.problem === PROBLEM.noSessionToday;
@@ -111,4 +129,13 @@ export function keypadAppend(code: string, digit: string): string {
 export function keypadDelete(code: string): string {
   const next = code.slice(0, -1);
   return next === KEYPAD_PREFIX ? "" : next;
+}
+
+/**
+ * Fills in the zeros of a code tapped on the keypad: S1 → S00001 (approve_registration pads to 5 digits).
+ * Only for the keypad: a scanned "S12" can be an old card from the import and must stay as it is.
+ */
+export function keypadComplete(code: string): string {
+  const digits = /^S(\d{1,4})$/.exec(code)?.[1];
+  return digits ? KEYPAD_PREFIX + digits.padStart(5, "0") : code;
 }

@@ -25,6 +25,11 @@ export default async function PackagesPage() {
   ]);
   const branches = branchRows.map(({ id, code, name }) => ({ id, code, name }));
   const branchName = (id: string | null) => (id ? (branches.find((b) => b.id === id)?.name ?? "–") : t("allBranches"));
+  // Same name as on every other page (vocabulary table); the stored name is edited in the dialog.
+  const label = (p: { sessions: number | null; duration_days: number }) =>
+    p.sessions == null
+      ? tc("package.labelUnlimited", { days: p.duration_days })
+      : tc("package.label", { sessions: p.sessions, days: p.duration_days });
   // "ราคารวม VAT แล้ว" only when some branch charges VAT and every one that does has VAT-inclusive prices.
   const vatIncluded =
     branchRows.some((b) => b.vat_enabled) && branchRows.every((b) => !b.vat_enabled || b.vat_inclusive);
@@ -89,7 +94,7 @@ export default async function PackagesPage() {
               <TableBody>
                 {templates.map((p) => (
                   <TableRow key={p.id}>
-                    <TableCell className={cn(TD, "font-medium whitespace-normal")}>{p.name}</TableCell>
+                    <TableCell className={cn(TD, "font-medium whitespace-normal")}>{label(p)}</TableCell>
                     <TableCell className={cn(TD, "text-right font-medium tabular-nums")}>{formatPrice(p.price)}</TableCell>
                     <TableCell className={cn(TD, "text-right tabular-nums")}>{p.sessions ?? t("unlimited")}</TableCell>
                     <TableCell className={cn(TD, "text-right text-muted-foreground")}>

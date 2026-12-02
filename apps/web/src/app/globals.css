@@ -5,6 +5,9 @@
 @import "@fontsource/mitr/500.css";
 @import "@fontsource/mitr/600.css";
 
+/* Light theme only: shadcn's `dark:` styles need a .dark class (never set) instead of following the OS dark mode. */
+@custom-variant dark (&:is(.dark *));
+
 /*
  * Theme tokens: Redesign UX/UI · Dojang Ledger (Figma page 09, "Redesign · Design board").
  * shadcn/ui names kept so existing components keep working; Figma variable names in the comments.
@@ -89,7 +92,7 @@
   --accent-foreground: #231f20;
   --destructive: #8b1a1f; /* primary-press: errors always carry an icon + text */
   --border: #e6dbd7; /* line */
-  --input: #e6dbd7; /* line · field box border per RW Field */
+  --input: #8c807e; /* field box border: 3:1 or more on white, paper and sunken (WCAG 1.4.11). Darker than Figma's line on purpose (sheet คำถาม Story ข้อ 100) */
   --ring: #b3261e;
   --warning: #fff1d6; /* warn-soft */
   --warning-foreground: #8a5300; /* warn · อำพัน: waiting for review, running out */

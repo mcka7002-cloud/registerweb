@@ -5,12 +5,13 @@ import { Check, History, Loader, ScanLine, WifiOff, X, type LucideIcon } from "l
 import { useTranslations } from "next-intl";
 import { BeltIcon } from "@/features/belts/belt";
 import { cn } from "@/lib/utils";
+import type { SeeTeacherReason } from "../kiosk";
 
 export type Outcome =
   | { kind: "checking" }
   | { kind: "slow" }
   | { kind: "ok"; name: string | null; beltRankId: number | null }
-  | { kind: "seeTeacher"; name: string | null; beltRankId: number | null }
+  | { kind: "seeTeacher"; name: string | null; beltRankId: number | null; reason: SeeTeacherReason | null }
   | { kind: "unreadable" }
   | { kind: "already"; name: string | null; beltRankId: number | null; at: string | null }
   | { kind: "offline" };
@@ -82,6 +83,7 @@ export function ResultScreen({
           : outcome.kind === "offline"
             ? [t("seeTeacher"), t("offlineHint")]
             : null;
+  const why = outcome.kind === "seeTeacher" && outcome.reason ? t(`reasons.${outcome.reason}`) : null;
 
   return (
     <div
@@ -121,6 +123,7 @@ export function ResultScreen({
       {reason ? (
         <div className="flex flex-col items-center gap-1 px-8 py-5">
           <p className="font-heading text-[44px] leading-[1.35] text-foreground">{reason[0]}</p>
+          {why ? <p className="text-[22px] leading-[1.5] font-semibold text-foreground">{why}</p> : null}
           <p className="text-[22px] leading-[1.5] text-muted-foreground">{reason[1]}</p>
         </div>
       ) : null}

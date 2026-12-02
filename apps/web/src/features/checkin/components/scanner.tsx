@@ -11,9 +11,11 @@ import {
   bangkokHhmm,
   displayName,
   keypadAppend,
+  keypadComplete,
   keypadDelete,
   needsReload,
   resultKind,
+  seeTeacherReason,
   type CheckinResult,
 } from "../kiosk";
 import type { SessionBoard } from "../queries";
@@ -98,6 +100,8 @@ export function Scanner({
 
   const inputRef = useRef<HTMLInputElement>(null);
   const codeRef = useRef("");
+  /** The code in the field was tapped on the keypad, so its zeros are filled in on submit. Never true for a scan. */
+  const tappedRef = useRef(false);
   const [code, setCodeState] = useState("");
   const [shown, setShown] = useState<Shown | null>(null);
   const shownRef = useRef<Shown | null>(null);
@@ -112,8 +116,9 @@ export function Scanner({
   const boardRef = useRef(board);
   boardRef.current = board;
 
-  const setCode = useCallback((next: string) => {
+  const setCode = useCallback((next: string, tapped = false) => {
     codeRef.current = next;
+    tappedRef.current = tapped;
     setCodeState(next);
   }, []);
 
@@ -176,7 +181,7 @@ export function Scanner({
           show({ kind: "unreadable" }, PROBLEM_MS);
           break;
         case "seeTeacher":
-          show({ kind: "seeTeacher", name, beltRankId }, PROBLEM_MS);
+          show({ kind: "seeTeacher", name, beltRankId, reason: seeTeacherReason(res) }, PROBLEM_MS);
           break;
         case "offline":
           show({ kind: "offline" });
@@ -189,7 +194,7 @@ export function Scanner({
 
   const submit = useCallback(
     async (raw: string) => {
-      const barcode = raw.trim();
+      const barcode = tappedRef.current ? keypadComplete(raw.trim()) : raw.trim();
       setCode("");
       if (barcode === "" || pendingRef.current !== null) return;
       if (!navigator.onLine) {
@@ -371,7 +376,11 @@ export function Scanner({
             }
           />
           {online ? (
-            <Keypad onDigit={(d) => setCode(keypadAppend(codeRef.current, d))} onDelete={() => setCode(keypadDelete(codeRef.current))} />
+            <Keypad
+              // Tapped only if the whole code was: digits added to a typed or scanned code leave it as it is.
+              onDigit={(d) => setCode(keypadAppend(codeRef.current, d), codeRef.current === "" || tappedRef.current)}
+              onDelete={() => setCode(keypadDelete(codeRef.current), tappedRef.current)}
+            />
           ) : null}
         </form>
       </main>

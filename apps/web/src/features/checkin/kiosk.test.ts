@@ -4,11 +4,13 @@ import {
   bangkokTimeOfDay,
   displayName,
   keypadAppend,
+  keypadComplete,
   keypadDelete,
   needsReload,
   pickCurrentSession,
   PROBLEM,
   resultKind,
+  seeTeacherReason,
 } from "./kiosk";
 
 const rejected = (problem: string) => ({ ok: true as const, data: { status: "rejected" as const, problem } });
@@ -41,6 +43,21 @@ describe("resultKind", () => {
     expect(needsReload(rejected(PROBLEM.noSessionToday))).toBe(true);
     expect(needsReload(rejected(PROBLEM.notBooked))).toBe(false);
     expect(needsReload({ ok: false, code: "UNKNOWN" })).toBe(false);
+  });
+});
+
+describe("seeTeacherReason", () => {
+  it("names the four problems a child can be told about", () => {
+    expect(seeTeacherReason(rejected(PROBLEM.notBooked))).toBe("notBooked");
+    expect(seeTeacherReason(rejected(PROBLEM.otherBranch))).toBe("otherBranch");
+    expect(seeTeacherReason(rejected(PROBLEM.expired))).toBe("expired");
+    expect(seeTeacherReason(rejected(PROBLEM.noSessionsLeft))).toBe("noSessionsLeft");
+  });
+
+  it("has no reason for anything else", () => {
+    expect(seeTeacherReason(rejected(PROBLEM.noSessionToday))).toBeNull();
+    expect(seeTeacherReason(rejected("something new"))).toBeNull();
+    expect(seeTeacherReason({ ok: false, code: "FORBIDDEN" })).toBeNull();
   });
 });
 
@@ -87,6 +104,15 @@ describe("keypad", () => {
     expect(keypadDelete("S1")).toBe("");
     expect(keypadDelete("S12")).toBe("S1");
     expect(keypadDelete("")).toBe("");
+  });
+
+  it("fills in the zeros of a tapped code", () => {
+    expect(keypadComplete("S1")).toBe("S00001");
+    expect(keypadComplete("S0012")).toBe("S00012");
+    expect(keypadComplete("S00012")).toBe("S00012");
+    expect(keypadComplete("S123456")).toBe("S123456");
+    expect(keypadComplete("OLD-101")).toBe("OLD-101");
+    expect(keypadComplete("")).toBe("");
   });
 
   it("does not touch a code typed by a scanner", () => {
