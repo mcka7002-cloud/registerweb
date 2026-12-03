@@ -109,7 +109,7 @@ export default async function AuditPage({
                 <TableCell className={cn(TD, "text-muted-foreground")}>{r.branch ?? t("allBranches")}</TableCell>
                 <TableCell className={TD}>{r.actor ?? (r.actor_id ? t("unknownUser") : t("system"))}</TableCell>
                 <TableCell className={TD}>
-                  <StatusPill tone="neutral">{actionText(tRoot, r.action, r.entity)}</StatusPill>
+                  <StatusPill tone="neutral">{actionText(tRoot, r)}</StatusPill>
                 </TableCell>
                 <TableCell className={cn(TD, "min-w-56 whitespace-normal")}>
                   <AuditDetails row={r} names={names} />

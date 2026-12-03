@@ -9,8 +9,6 @@ export interface ReceiptPayment {
   /** payments.method for staff; orders.pay_method otherwise (parents cannot read payments). */
   method: PaymentMethod | null;
   withSlip: boolean;
-  /** When the parent sent the slip (slip orders only). */
-  sentAt: string | null;
   /** Who confirmed the money (staff only: names resolve through profiles RLS). */
   receivedBy: string | null;
   confirmedAt: string | null;
@@ -20,7 +18,7 @@ export interface ReceiptPayment {
 export async function getReceiptPayment(orderId: string): Promise<ReceiptPayment> {
   const supabase = await createClient();
   const [orderRes, paymentRes] = await Promise.all([
-    supabase.from("orders").select("pay_method, slip_path, created_at, reviewed_at").eq("id", orderId).maybeSingle(),
+    supabase.from("orders").select("pay_method, slip_path, reviewed_at").eq("id", orderId).maybeSingle(),
     supabase.from("payments").select("method, paid_at, received_by").eq("order_id", orderId).order("paid_at").limit(1),
   ]);
   if (orderRes.error) console.error("[getReceiptPayment] orders", orderRes.error);
@@ -33,11 +31,9 @@ export async function getReceiptPayment(orderId: string): Promise<ReceiptPayment
     const { data } = await supabase.from("profiles").select("full_name").eq("id", payment.received_by).maybeSingle();
     receivedBy = data?.full_name ?? null;
   }
-  const withSlip = !!order?.slip_path;
   return {
     method: payment?.method ?? order?.pay_method ?? null,
-    withSlip,
-    sentAt: withSlip ? (order?.created_at ?? null) : null,
+    withSlip: !!order?.slip_path,
     receivedBy,
     confirmedAt: payment?.paid_at ?? order?.reviewed_at ?? null,
   };

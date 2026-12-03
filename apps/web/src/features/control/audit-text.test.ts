@@ -88,19 +88,27 @@ describe("changeParts", () => {
 });
 
 describe("actionText", () => {
+  const action = (a: string, entity: string, data: Record<string, unknown> | null = null) =>
+    actionText(t, { action: a, entity, actor_id: "p1", data });
+
   it("names the table of a direct write", () => {
-    expect(actionText(t, "update_setting", "package_templates")).toBe("แก้ไขแพ็กเกจ");
-    expect(actionText(t, "update_setting", "branch_settings")).toBe("แก้ไขข้อมูลสาขา");
-    expect(actionText(t, "update_setting", "profiles")).toBe("แก้ไขผู้ใช้");
-    expect(actionText(t, "create_setting", "class_schedules")).toBe("เพิ่มตารางเรียน");
-    expect(actionText(t, "delete_setting", "profile_branches")).toBe("ลบสาขาของผู้ใช้");
+    expect(action("update_setting", "package_templates")).toBe("แก้ไขแพ็กเกจ");
+    expect(action("update_setting", "branch_settings")).toBe("แก้ไขข้อมูลสาขา");
+    expect(action("update_setting", "profiles")).toBe("แก้ไขผู้ใช้");
+    expect(action("create_setting", "class_schedules")).toBe("เพิ่มตารางเรียน");
+    expect(action("delete_setting", "profile_branches")).toBe("ลบสาขาของผู้ใช้");
   });
 
   it("keeps the label of other actions and has a Thai text for unknown ones", () => {
-    expect(actionText(t, "update", "students")).toBe("แก้ไขข้อมูลนักเรียน");
-    expect(actionText(t, "export_sales", "documents")).toBe("ดาวน์โหลดยอดขาย");
-    expect(actionText(t, "new_thing", "orders")).toBe("รายการอื่น");
-    expect(actionText(t, "update_setting", "new_table")).toBe("แก้ไขการตั้งค่า");
+    expect(action("update", "students")).toBe("แก้ไขข้อมูลนักเรียน");
+    expect(action("export_sales", "documents")).toBe("ดาวน์โหลดยอดขาย");
+    expect(action("new_thing", "orders")).toBe("รายการอื่น");
+    expect(action("update_setting", "new_table")).toBe("แก้ไขการตั้งค่า");
+  });
+
+  it("tells a withdrawn void request from a refused one", () => {
+    expect(action("reject_void", "documents", { requested_by: "p2" })).toBe("ไม่อนุมัติการยกเลิกใบเสร็จ");
+    expect(action("reject_void", "documents", { requested_by: "p1" })).toBe("ถอนคำขอยกเลิกใบเสร็จ");
   });
 });
 

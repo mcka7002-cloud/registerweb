@@ -21,8 +21,15 @@ const EMPTY_HAS_MEANING: (ValueKind | undefined)[] = ["limit", "scope"];
 
 const columnsOf = (entity: string): Record<string, ValueKind> => (AUDIT_COLUMNS as Record<string, Record<string, ValueKind>>)[entity] ?? {};
 
-/** "แก้ไขแพ็กเกจ" for a direct write, the action's own label otherwise; never the stored English name. */
-export function actionText(t: Translate, action: string, entity: string): string {
+/**
+ * "แก้ไขแพ็กเกจ" for a direct write, "ถอนคำขอ…" when whoever asked to void a receipt took it back, the action's own label
+ * otherwise; never the stored English name.
+ */
+export function actionText(
+  t: Translate,
+  { action, entity, actor_id, data }: { action: string; entity: string; actor_id: string | null; data: Record<string, unknown> | null },
+): string {
+  if (action === "reject_void" && actor_id !== null && data?.requested_by === actor_id) return t(`${A}.withdrawVoid`);
   const verb = SETTING_ACTION.exec(action)?.[1];
   if (verb && (AUDIT_TABLES as readonly string[]).includes(entity)) return t(`${A}.settingActions.${verb}`, { table: t(`${A}.tables.${entity}`) });
   return (AUDIT_ACTIONS as readonly string[]).includes(action) ? t(`${A}.actions.${action}`) : t(`${A}.otherAction`);

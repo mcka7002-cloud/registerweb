@@ -29,13 +29,13 @@ export async function AuditDetails({ row, names }: { row: AuditRow; names: Audit
       {facts.length > 0 ? (
         <p className="text-muted-foreground">
           {facts.map((f, i) => (
+            // inline-block: a change stays on one line when it fits
             <span key={i}>
-              {i > 0 ? " · " : null}
-              {/* a change stays on one line when it fits */}
               <span className="inline-block">
                 {f.label ? `${f.label}: ` : null}
                 <span className="text-foreground">{f.text}</span>
-              </span>
+                {i < facts.length - 1 ? " ·" : null}
+              </span>{" "}
             </span>
           ))}
         </p>

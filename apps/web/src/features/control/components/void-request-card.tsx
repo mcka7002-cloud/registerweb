@@ -5,9 +5,10 @@ import type { VoidInfo } from "../queries";
 
 /**
  * "คำขอยกเลิก" card next to a receipt waiting for the ผู้ดูแลระบบ (Figma D6c): who asked and when, the reason,
- * whether packages from this receipt were already used for check-ins, and what approving does. Staff only.
+ * whether packages from this receipt were already used for check-ins, and what approving does. Staff only. The admin who
+ * asked reads that another admin has to approve (D6f).
  */
-export async function VoidRequestCard({ info, used }: { info: VoidInfo; used: number }) {
+export async function VoidRequestCard({ info, used, ownRequest }: { info: VoidInfo; used: number; ownRequest: boolean }) {
   if (info.status !== "issued" || !info.requestedAt) return null;
   const [t, tRoles, tAudit] = await Promise.all([
     getTranslations("control.void"),
@@ -39,12 +40,18 @@ export async function VoidRequestCard({ info, used }: { info: VoidInfo; used: nu
           <CircleAlert className="mt-0.5 size-[18px] shrink-0 text-warning-foreground" aria-hidden />
           {t("inUse", { count: used })}
         </p>
-      ) : (
+      ) : ownRequest ? null : (
         <p className="flex items-start gap-2 rounded-md bg-success p-3 text-meta text-foreground">
           <Check className="mt-0.5 size-[18px] shrink-0 text-success-foreground" strokeWidth={2.5} aria-hidden />
           {t("notInUse")}
         </p>
       )}
+      {ownRequest ? (
+        <p className="flex items-start gap-2 rounded-md bg-muted p-3 text-meta text-muted-foreground">
+          <CircleAlert className="mt-0.5 size-[18px] shrink-0" aria-hidden />
+          {t("ownRequest")}
+        </p>
+      ) : null}
       <p className="text-meta text-muted-foreground">{t("afterApprove")}</p>
     </aside>
   );

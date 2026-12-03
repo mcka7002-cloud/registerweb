@@ -23,12 +23,14 @@ const PRINT_CSS = `
 @media print {
   @page { size: A4; margin: 12mm; }
   main, main > div { padding: 0 !important; max-width: none !important; }
+  [data-sonner-toaster] { display: none !important; }
   .receipt-stamp { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }`;
 
 /**
- * Receipt (Figma D6–D6d): issued → staff may ask to void it (D6b) → waiting for the ผู้ดูแลระบบ (D6c, who approves
- * or rejects here or in คิวตรวจ) → voided with the "ยกเลิกแล้ว" stamp (D6d). Parents see their own receipts.
+ * Receipt (Figma D6–D6f): issued → staff may ask to void it (D6b) → waiting for the ผู้ดูแลระบบ (D6c, who approves
+ * or rejects here or in คิวตรวจ; the admin who asked can only take it back, D6f) → voided with the "ยกเลิกแล้ว"
+ * stamp (D6d). Parents see their own receipts.
  */
 export default async function ReceiptPage({ params }: { params: Promise<{ id: string }> }) {
   const me = await requireRole();
@@ -50,23 +52,24 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
   const voidPending = !isVoid && !!voidInfo?.requestedAt;
   const showPending = isStaff && voidPending && !!voidInfo;
   const requester = voidInfo?.requestedBy ?? tAudit("unknownUser");
+  const ownRequest = isAdmin && voidInfo?.requested_by_id === me.id;
 
   let description: string;
   if (isVoid) {
     const when = voidInfo?.voidedAt ? formatThaiDateTimeText(voidInfo.voidedAt) : formatThaiDay(doc.issued_at);
     const reason = voidInfo?.reason ?? t("dash");
     description = voidInfo?.voidedBy
-      ? tv("voidedHint", { when, name: voidInfo.voidedBy, reason })
+      ? tv("voidedHint", { when, requester, name: voidInfo.voidedBy, reason })
       : tv("voidedHintNoName", { when, reason });
   } else if (showPending) {
-    description = isAdmin ? tv("pendingAdmin", { name: requester }) : tv("pendingStaff");
+    description = ownRequest ? tv("pendingOwn") : isAdmin ? tv("pendingAdmin", { name: requester }) : tv("pendingStaff");
   } else {
     description = t("issuedHint");
   }
 
   let actions: React.ReactNode = null;
   if (!isVoid && showPending && isAdmin) {
-    actions = <VoidReviewActions documentId={doc.id} docNo={doc.doc_no} size="lg" />;
+    actions = <VoidReviewActions documentId={doc.id} docNo={doc.doc_no} ownRequest={ownRequest} size="lg" />;
   } else if (!isVoid) {
     actions = (
       <>
@@ -116,7 +119,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
         )}
       >
         <ReceiptDocument doc={doc} payment={payment} packages={packages} stamp={stamp} />
-        {showPending && voidInfo ? <VoidRequestCard info={voidInfo} used={packages.used} /> : null}
+        {showPending && voidInfo ? <VoidRequestCard info={voidInfo} used={packages.used} ownRequest={ownRequest} /> : null}
       </div>
     </>
   );

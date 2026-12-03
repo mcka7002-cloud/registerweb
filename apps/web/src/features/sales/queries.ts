@@ -64,13 +64,13 @@ export async function getSaleContext(branchId: string): Promise<SaleContext> {
   };
 }
 
-/** Receipt document + its order items + branch; null when RLS hides it or it does not exist. */
+/** Receipt document (with the seller stored on it) + its order items; null when RLS hides it or it does not exist. */
 export async function getReceipt(id: string) {
   const supabase = await createClient();
   const { data: doc, error } = await supabase
     .from("documents")
     .select(
-      "id, doc_type, doc_no, order_id, issued_at, customer_name, customer_tax_id, customer_address, subtotal, vat_rate, vat_inclusive, vat_amount, total, status, branches(name, code, address, tax_id)",
+      "id, doc_type, doc_no, order_id, issued_at, paid_on, customer_name, customer_tax_id, customer_address, subtotal, vat_rate, vat_inclusive, vat_amount, total, status, seller_name, seller_branch, seller_branch_code, seller_address, seller_tax_id",
     )
     .eq("id", id)
     .maybeSingle();
@@ -87,14 +87,12 @@ export async function getReceipt(id: string) {
   ]);
   if (itemsRes.error) console.error("[getReceipt] items", itemsRes.error);
 
-  const { branches, ...rest } = doc;
   return {
-    ...rest,
+    ...doc,
     subtotal: Number(doc.subtotal),
     vat_rate: Number(doc.vat_rate),
     vat_amount: Number(doc.vat_amount),
     total: Number(doc.total),
-    branch: one(branches),
     paymentMethod: paymentRes.data?.[0]?.method ?? null,
     items: (itemsRes.data ?? []).map((i) => ({
       id: i.id,

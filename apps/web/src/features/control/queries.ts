@@ -124,6 +124,7 @@ export interface VoidInfo {
   status: "issued" | "void";
   reason: string | null;
   requestedAt: string | null;
+  requested_by_id: string | null;
   requestedBy: string | null;
   requestedByRole: Role | null;
   voidedAt: string | null;
@@ -150,6 +151,7 @@ export async function getVoidInfo(documentId: string): Promise<VoidInfo | null> 
     status: data.status,
     reason: data.void_reason,
     requestedAt: data.void_requested_at,
+    requested_by_id: data.void_requested_by,
     requestedBy: requester?.full_name ?? null,
     requestedByRole: requester?.role ?? null,
     voidedAt: data.voided_at,
@@ -164,6 +166,7 @@ export interface VoidRequestRow {
   branch: string | null;
   customer_name: string;
   requested_by: string | null;
+  requested_by_id: string | null;
   requested_at: string;
   reason: string | null;
 }
@@ -187,6 +190,7 @@ export async function listVoidRequests(): Promise<VoidRequestRow[]> {
     branch: one(r.branches)?.name ?? null,
     customer_name: r.customer_name,
     requested_by: r.void_requested_by ? (names.get(r.void_requested_by) ?? null) : null,
+    requested_by_id: r.void_requested_by,
     requested_at: r.void_requested_at as string,
     reason: r.void_reason,
   }));
