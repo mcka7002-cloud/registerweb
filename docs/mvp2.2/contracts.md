@@ -2,7 +2,7 @@
 
 Every sub-agent builds against this file. Change it only through the lead, never inside a workstream.
 Why this round exists and what comes after it: [roadmap](../roadmap.md). Cards: **#81, #85–#90, #74** on Figma page 06.
-Bugs: **B-114 to B-120, B-012** in the RegisterWeb sheet.
+Bugs **B-114 to B-120, B-012** and stories **S-008, S-009, S-010** in the RegisterWeb sheet.
 
 Architecture rules from [ADR 0001](../adr/0001-stack-and-architecture.md) and the conventions of
 [MVP1](../mvp1/contracts.md) / [MVP2](../mvp2/contracts.md) still apply (actions → zod → `requireRole` → `callRpc`;

@@ -33,16 +33,17 @@ Numbers such as "answer 102" are rows of the sheet tab **คำถาม Story**
 | A second admin approves a cancellation; cancelled receipts leave "received today" | #86 | B-117, B-118 |
 | Transfer date on slip payments; monthly sales file for the accountant | #87 | B-119 |
 | Separate health consent, consent history, complete privacy notice | #88, #74 | B-120, S-008 |
-| Health notes and emergency phone on the class list | #89 | new |
-| Alert when the app or the nightly job breaks | #90 | new |
+| Health notes and emergency phone on the class list | #89 | S-009 |
+| Alert when the app or the nightly job breaks | #90 | S-010 |
 | Button text "เพิ่มนักเรียน" | with #88 | B-012 |
 
 **1B: launch.** Staging and prod (#72), access check (#73), real data and tests (#35), iPads and scanners (#36), import of
 old students (#37), training (#38). Follow [go-live-checklist-th.md](mvp2/go-live-checklist-th.md). The workflows
 **Prod DB backup** and **Prod health check** are disabled until prod exists: enable both at launch.
 
-Cards whose code was merged with MVP2 (PR #6) or Redesign 09 (PR #12) but still show กำลังทำ are closed in 1B, after the
-demo run on staging: #5, #9, #11, #16, #18, #19, #20, #28, #55, #71.
+**Already on `main`.** The code of these cards was merged with MVP2 (PR #6) or Redesign 09 (PR #12), so 1A can build on it
+now: #5, #9, #11, #16, #18, #19, #20, #28, #55, #71. They still show กำลังทำ; only their badge is left, changed to เสร็จแล้ว
+after the demo run on staging. Receipts (#27) are on `main` too; what is left of that card is in MVP5.
 
 ### Release 2 · Classes, exams, pay
 
@@ -50,14 +51,14 @@ demo run on staging: #5, #9, #11, #16, #18, #19, #20, #28, #55, #71.
 |---|---|---|---|
 | **MVP3a** | Class types, age groups, the new packages, weekly limits; only Basic classes count toward exams | #91 | answers 55–91 |
 | | Import old students with sessions left **and** exam count; QR for the parent | #92 | S-004, answer 126 |
-| | Move a student to the other branch | #97 | Spec v1, สาขา |
+| | Move a student to the other branch | #97 | S-011, Spec v1 (สาขา) |
 | | Registration for adults (20+) and a second guardian | #110 | Spec v1, บัญชีลูกค้า |
 | **MVP3b** | Parent picks the weekly class; calendar on the parent home page | #93, #94 | S-003, S-001 |
 | | Holidays, leave and make-ups | #95, #15 | S-002, answer 72 |
-| | Short notices to parents | #96 | new, answer 124 |
-| | Follow-up list: absent for a while, or package ended and not renewed | #98 | new, answer 123 |
-| | Injury record | #99 | new, answer 125 |
-| | Parents change their own phone number | #107 | new, answer 130 |
+| | Short notices to parents | #96 | S-012, answer 124 |
+| | Follow-up list: absent for a while, or package ended and not renewed | #98 | S-013, answer 123 |
+| | Injury record | #99 | S-014, answer 125 |
+| | Parents change their own phone number | #107 | answer 130 |
 | **MVP4a** | Belt exams: pre-test, rounds, fees, results, promotion, retakes; correcting a belt by hand; exam history in the portal | #42, #50, #51, #41 (exam part) | Spec v1, answers 76, 87, 116, 117 |
 | **MVP4b** | Payroll: rates, record of who taught, own teaching days, month close, pay, expense row | #22, #23, #24 | Spec v1, answers 118–121 |
 | | Payslip, withholding tax, social security | #100 | answer 108 |
@@ -79,7 +80,7 @@ MVP4a and MVP4b run side by side after one shared migration. MVP4b waits for the
 |---|---|---|
 | **MVP5** | Sales posted to the ledger, month lock, corrections after filing | #101 |
 | | Other income and expenses | #29 |
-| | End-of-day cash count by a second person | #102 |
+| | End-of-day cash count by a second person | #102 (S-015) |
 | | Prepaid lessons report (sold but not yet taught) | #103 |
 | | Reports: dashboard (stock joins it in MVP6), income and expense, sales VAT, attendance, Excel export | #30, #31, #32, #33, #34 |
 | | PDF and two-language receipts, full tax invoice | #27 |
