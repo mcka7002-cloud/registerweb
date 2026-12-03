@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import messages from "../../../messages/th/devtools.json";
+import messages from "./messages.th.json";
 import { pageFor } from "./pages";
 import { DEV_USERS, openHref, SIGNED_IN_USERS } from "./roles";
 import { SETUPS } from "./setups";
