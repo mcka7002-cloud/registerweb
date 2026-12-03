@@ -119,7 +119,7 @@ logs itself (checked on Postgres 16: a direct update logged 1 row, the same upda
 |---|---|---|---|---|
 | `update_student(p_student, p_fields)` (changed) | staff of branch | Logs `{"changes": {field: [old, new]}}` for fields that really changed; `medical_notes`, `emergency_name`, `emergency_phone` are logged as `true` without values. A new health note needs `health_consent_at` | `{}` | existing + `HEALTH_CONSENT_REQUIRED` |
 | `request_package_purchase(…, p_transferred_on date default null)` (changed) | linked parent | Stores the transfer date; null = today, so the web version that is live during a deploy keeps working; not in the future, not older than 30 days | existing | existing + `BAD_TRANSFER_DATE` |
-| `review_order(p_order, p_approve, p_reason, p_transferred_on date default null)` (changed) | staff of branch | Null keeps the parent's date (or the day the slip was sent, for orders from before this round). A corrected date is checked against the day the slip was sent (up to 30 days before it, never in the future) and logged with the old one | existing | existing + `BAD_TRANSFER_DATE` |
+| `review_order(p_order, p_approve, p_reason, p_transferred_on date default null)` (changed) | staff of branch | Null keeps the parent's date (or the day the slip was sent, for orders from before this round). A corrected date may not be later than the day the slip was sent, nor more than 30 days before it, and is logged with the old one | existing | existing + `BAD_TRANSFER_DATE` |
 | `_fulfill_order` (changed, internal) | — | Sets `documents.paid_on`; membership start, renewal and the package's `paid_on` / `must_start_by` count from it (Spec v1: from the day of payment); copies the seller details to the document | existing | — |
 | `review_void_document` (changed) | admin | Approving needs a different person from `void_requested_by`. Rejecting one's own request is allowed | existing | existing + `SAME_PERSON` |
 | `approve_registration` (changed) | staff of branch | Copies the health consent to `students.health_consent_at`, fills `consent_log.student_id` | existing | existing + `HEALTH_CONSENT_REQUIRED` |
@@ -194,6 +194,8 @@ integration branch.
 - Registration form: a third consent box for health data, shown with the health note. Optional; required only when the note
   has text. Button text "เพิ่มนักเรียน" (B-012).
 - Portal receipt list: วันที่ชำระ comes from `documents.paid_on`.
+- Applications sent before this round can hold a health note without a health consent. The approve form then sends an empty
+  note and says so; staff record a paper consent on the student page and add the note again.
 - Portal: "ความยินยอม" section per child with the health and publish switches, date and version, confirm before turning off.
 - Staff: registration and student pages show each consent with date and version; "บันทึกความยินยอมจากเอกสาร" records a paper form.
 - `/privacy`: all data items in B-120, periods, full list of rights including complaint to the PDPC, ages 10–19, contact.
