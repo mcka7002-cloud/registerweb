@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
+import { devToolsEnabled } from "@/features/devtools/enabled";
 import type { Database } from "@/lib/database.types";
 import { supabaseAnonKey, supabaseUrl } from "./env";
 
@@ -13,7 +14,8 @@ function isPublicPath(pathname: string): boolean {
     pathname.startsWith("/auth/") ||
     pathname.startsWith("/_next/") ||
     pathname === "/privacy" ||
-    pathname === "/manifest.webmanifest"
+    pathname === "/manifest.webmanifest" ||
+    (devToolsEnabled() && (pathname === "/dev" || pathname.startsWith("/dev/")))
   );
 }
 
