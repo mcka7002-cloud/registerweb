@@ -12,9 +12,12 @@ Integration branch: `task/mvp2.2`. Each sub-agent first runs `git merge --no-edi
 
 **Not started yet.** The owner approves a detailed build plan before any code is written.
 
-## What was found (reproduced on a throwaway Postgres on 2026-12-04, `main` at f13c2b3)
+## What was found (2026-12-04, `main` at f13c2b3)
 
-| Bug | Reproduced |
+B-114, B-115 and B-117 to B-119 were reproduced on a throwaway Postgres; B-116 and B-120 come from reading the schema and
+the code.
+
+| Bug | Found |
 |---|---|
 | B-114 | An admin changed a package price, the PromptPay number, VAT, the membership price, a user's role and branch: **0** rows in `audit_logs` |
 | B-115 | `update_student` logs only the new values, and logs `medical_notes` in clear text |
@@ -128,6 +131,13 @@ logs itself (checked on Postgres 16: a direct update logged 1 row, the same upda
 A `registrations` trigger refuses a non-empty `medical_notes` without `health_consent` (`HEALTH_CONSENT_REQUIRED`) and writes
 the `pdpa`, `health` and `publish` rows of `consent_log`. Old function signatures are dropped, not kept beside the new ones.
 
+### Existing callers the lead updates in the same change
+- SQL: `tests/mvp2_test.sql`, `tests/review_fixes_test.sql`, `seed.sql`, `demo/cloud_demo.sql`, `dev/test_panel.sql` (new
+  parameters, a second admin, health consent where a health note is set). Rules they already test stay tested.
+- App: every caller goes through `features/payments/actions.ts`, `features/control/actions.ts` and
+  `features/students/actions.ts`; each workstream updates the one it owns, after `database.types.ts` is regenerated.
+- Docs: `docs/mvp2/demo-th.md` step 7.2 has one admin ask and approve; it now needs the second admin.
+
 ### Monthly sales file
 UTF-8 with BOM, one row per receipt, ordered by branch and receipt number. Thai headers: วันที่ชำระ, วันที่ออก, เลขที่, สาขา,
 รหัสสาขา (สรรพากร), ชื่อผู้ประกอบการ, เลขประจำตัวผู้เสียภาษี, ลูกค้า, รายการ, วิธีชำระ, ยอดก่อน VAT, VAT, รวม, สถานะ (ออกแล้ว /
@@ -180,6 +190,7 @@ integration branch.
   `docs/privacy/consent-<version>-th.md` (the lead adds it) so an old consent can always be read.
 - Registration form: a third consent box for health data, shown with the health note. Optional; required only when the note
   has text. Button text "เพิ่มนักเรียน" (B-012).
+- Portal receipt list: วันที่ชำระ comes from `payments.paid_on`.
 - Portal: "ความยินยอม" section per child with the health and publish switches, date and version, confirm before turning off.
 - Staff: registration and student pages show each consent with date and version; "บันทึกความยินยอมจากเอกสาร" records a paper form.
 - `/privacy`: all data items in B-120, periods, full list of rights including complaint to the PDPC, ages 10–19, contact.
