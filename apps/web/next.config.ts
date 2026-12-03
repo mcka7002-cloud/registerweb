@@ -4,7 +4,11 @@ import createNextIntlPlugin from "next-intl/plugin";
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
+const isDev = process.env.NODE_ENV === "development";
+
 const nextConfig: NextConfig = {
+  // `*.dev.tsx` / `*.dev.ts` routes (the test panel at /dev) exist under `next dev` only, never in a build.
+  pageExtensions: [...(isDev ? ["dev.tsx", "dev.ts"] : []), "tsx", "ts"],
   // Monorepo root (pnpm workspace), so file tracing does not guess from other lockfiles.
   outputFileTracingRoot: path.join(__dirname, "../.."),
   transpilePackages: ["@registerweb/domain"],
@@ -20,6 +24,6 @@ const nextConfig: NextConfig = {
 export default withNextIntl(nextConfig);
 
 // `next dev` only: exposes Cloudflare bindings (getCloudflareContext) through a local wrangler emulation.
-if (process.env.NODE_ENV === "development") {
+if (isDev) {
   void import("@opennextjs/cloudflare").then((m) => m.initOpenNextCloudflareForDev());
 }
