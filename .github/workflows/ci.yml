@@ -28,6 +28,8 @@ jobs:
         env:
           NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder
+      - name: Test panel guard (/dev is not in the build)
+        run: bash apps/web/scripts/check-no-dev-panel.sh .next
 
   db:
     name: migrations + SQL rule tests

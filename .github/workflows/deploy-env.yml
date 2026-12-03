@@ -92,6 +92,9 @@ jobs:
             echo "::error::server secret found in browser assets"; exit 1
           fi
 
+      - name: Test panel guard (/dev is not in the build)
+        run: bash apps/web/scripts/check-no-dev-panel.sh .open-next
+
       - name: Deploy web and site
         run: |
           pnpm --filter @registerweb/web exec opennextjs-cloudflare deploy --env ${{ inputs.environment }}
