@@ -53,7 +53,7 @@ export function StepTitle({ id, title, hint }: { id?: string; title: string; hin
   );
 }
 
-/** M5 "Summary card" (รายการที่ส่ง): items before VAT, the VAT row, the total, and the payment method. */
+/** M5 "Summary card" (สรุปรายการ): items before VAT, the VAT row, the total, and the payment method. */
 export function PurchaseSummary({
   lines,
   vatRate,

@@ -24,6 +24,17 @@ export function formatThaiDate(iso: string, opts: Intl.DateTimeFormatOptions = {
   return new Intl.DateTimeFormat("th-TH", { ...opts, timeZone: "UTC" }).format(new Date(iso + "T00:00:00Z"));
 }
 
+/**
+ * "15 พ.ย. 2569 เวลา 21:43 น." (Bangkok) for a timestamp inside a sentence. Tables and lists use the shorter
+ * `formatThaiDateTime` of their feature, without น.
+ */
+export function formatThaiDateTimeText(iso: string): string {
+  const at = new Date(iso);
+  const date = new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Bangkok" }).format(at);
+  const time = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Asia/Bangkok" }).format(at);
+  return `${date} เวลา ${time} น.`;
+}
+
 export function formatBaht(amount: number) {
   return new Intl.NumberFormat("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount);
 }

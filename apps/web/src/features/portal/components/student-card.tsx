@@ -34,7 +34,7 @@ export async function packageLabel(p: Pick<PortalPackage, "sessionsTotal" | "dur
 
 /**
  * M2 "Student card": name, code · branch, belt; then ครั้งที่เหลือ first as a big Mitr number, expiry on the right,
- * a progress bar, the package line and the one red button "ต่อแพ็กเกจ / สมาชิก".
+ * a progress bar, the package line and the one red button "ซื้อแพ็กเกจ / ต่ออายุสมาชิก".
  */
 export async function StudentSummaryCard({ student: s }: { student: PortalStudent }) {
   const t = await getTranslations("portal");

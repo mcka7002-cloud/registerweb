@@ -45,6 +45,10 @@ Rules from the design board (`185:284`):
 | ยืนยันรับเงิน / ปฏิเสธ | reviewing a parent's slip | อนุมัติสลิป |
 | ขอยกเลิกใบเสร็จ / ยกเลิกแล้ว | a wrong receipt (admin approves) | ลบใบเสร็จ, void |
 | ภาษีมูลค่าเพิ่ม | parent and student pages | VAT (allowed on receipts and back office) |
+| สมาชิกภาพ / ต่ออายุสมาชิก | สมาชิกภาพ = the status that expires; ต่ออายุสมาชิก = paying the yearly fee | ต่อสมาชิก, สมาชิกยังไม่หมดอายุ, สมาชิกอยู่ |
+| วิธีชำระเงิน | the label above พร้อมเพย์ / โอนเข้าบัญชี / เงินสด | ชำระโดย |
+| QR | every page that mentions the code to scan | คิวอาร์, คิวอาร์โค้ด |
+| เวลา 17:00 น. | a time inside a sentence ends with น. (`formatThaiDateTimeText`); status pills and table cells skip it | 17:00 in a sentence without น. |
 | ข้อมูลนักเรียน | the parent's home page | นักเรียนของฉัน |
 
 ## What the lead already built (use it, don't edit it)

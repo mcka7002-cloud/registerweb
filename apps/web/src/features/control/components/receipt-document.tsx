@@ -1,9 +1,9 @@
 import { getTranslations } from "next-intl/server";
 import { BrandLogo } from "@/components/brand";
 import type { getReceipt } from "@/features/sales/queries";
-import { formatBaht } from "@/lib/utils";
+import { formatBaht, formatThaiDateTimeText } from "@/lib/utils";
 import { bahtText } from "../baht-text";
-import { formatThaiDateTime, formatThaiDay, formatThaiDayRange } from "../format";
+import { formatThaiDay, formatThaiDayRange } from "../format";
 import type { ReceiptPackages, ReceiptPayment } from "../receipt";
 
 export type Receipt = NonNullable<Awaited<ReturnType<typeof getReceipt>>>;
@@ -54,13 +54,13 @@ export async function ReceiptDocument({
   const paidWith = payment.method
     ? t(payment.withSlip ? "paidWithSlip" : "paidWith", { method: t(`methods.${payment.method}`) })
     : null;
-  const paidLine = [paidWith, payment.sentAt ? formatThaiDateTime(payment.sentAt) : null].filter(Boolean).join(" · ");
+  const paidLine = [paidWith, payment.sentAt ? formatThaiDateTimeText(payment.sentAt) : null].filter(Boolean).join(" · ");
   const receivedLine = payment.receivedBy
     ? payment.confirmedAt
-      ? t("receivedAt", { name: payment.receivedBy, when: formatThaiDateTime(payment.confirmedAt) })
+      ? t("receivedAt", { name: payment.receivedBy, when: formatThaiDateTimeText(payment.confirmedAt) })
       : payment.receivedBy
     : payment.confirmedAt
-      ? t("confirmedAt", { when: formatThaiDateTime(payment.confirmedAt) })
+      ? t("confirmedAt", { when: formatThaiDateTimeText(payment.confirmedAt) })
       : null;
 
   return (

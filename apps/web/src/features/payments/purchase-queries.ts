@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 export interface PurchaseContext {
   /** Students linked to this account: "เปลี่ยนคน" shows only when there is more than one. */
   studentCount: number;
-  /** Template of the student's latest package, marked "ใช้ประจำ" in step 1. */
+  /** Template of the student's latest package, marked "ซื้อครั้งก่อน" in step 1. */
   lastTemplateId: string | null;
   /** Same-origin URL of the slip on the order waiting for review (the uploader may always read it). */
   pendingSlipUrl: string | null;

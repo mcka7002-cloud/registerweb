@@ -28,7 +28,7 @@
   "vat": "VAT {rate}%",
   "vatInclusive": "ราคารวม VAT แล้ว",
   "total": "รวมทั้งสิ้น",
-  "paidBy": "ชำระโดย",
+  "paidBy": "วิธีชำระเงิน",
   "paidWith": "{method}",
   "paidWithSlip": "{method} (แนบสลิป)",
   "receivedBy": "รับเงินโดย",

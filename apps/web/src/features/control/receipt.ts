@@ -16,7 +16,7 @@ export interface ReceiptPayment {
   confirmedAt: string | null;
 }
 
-/** Payment lines at the bottom of the receipt (D6 "ชำระโดย" / "รับเงินโดย"). */
+/** Payment lines at the bottom of the receipt (D6 "วิธีชำระเงิน" / "รับเงินโดย"). */
 export async function getReceiptPayment(orderId: string): Promise<ReceiptPayment> {
   const supabase = await createClient();
   const [orderRes, paymentRes] = await Promise.all([

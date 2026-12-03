@@ -113,7 +113,7 @@ export function RequestVoidDialog({ documentId, docNo }: { documentId: string; d
           </p>
           <DialogFooter className="gap-3">
             <Button type="button" variant="secondary" size="lg" onClick={() => setOpen(false)}>
-              {tRoot("actions.cancel")}
+              {tRoot("actions.close")}
             </Button>
             <Button type="submit" variant="danger" size="lg" disabled={pending || reason === "" || needsDetail}>
               {t("send")}

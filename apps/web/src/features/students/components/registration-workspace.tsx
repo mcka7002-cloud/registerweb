@@ -11,8 +11,8 @@ import { RejectTrialDialog } from "@/features/trial/components/reject-trial-dial
 import { TrialBookingInline } from "@/features/trial/components/trial-booking-inline";
 import { TrialSummary } from "@/features/trial/components/trial-summary";
 import { getTrialInfo, listUpcomingSessions } from "@/features/trial/queries";
-import { cn, formatThaiDate, todayInBangkok } from "@/lib/utils";
-import { ageInYears, formatThaiDateTime } from "../format";
+import { cn, formatThaiDate, formatThaiDateTimeText, todayInBangkok } from "@/lib/utils";
+import { ageInYears } from "../format";
 import { getRegistration, listRegistrationsForReview, type Guardian, type RegistrationListRow } from "../queries";
 import { ApproveForm } from "./approve-form";
 import { StudentPhoto } from "./student-photo";
@@ -34,7 +34,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 }
 
 /**
- * D4 · ใบสมัคร: tabs ใหม่ / นัดทดลองแล้ว / ทั้งหมด, the list on the left and the chosen application on the right —
+ * D4 · ใบสมัคร: tabs ใหม่ / นัดทดลองเรียนแล้ว / ทั้งหมด, the list on the left and the chosen application on the right —
  * student and parent facts, inline trial booking (or the booked trial and assessment link), "ไม่รับ", and the
  * approve form. Used by /staff/registrations and /staff/registrations/[id].
  */
@@ -146,7 +146,7 @@ async function RegistrationDetail({ id }: { id: string }) {
         <div className="grid min-w-0 flex-1 gap-0.5">
           <h2 className="font-heading text-2xl font-medium">{title}</h2>
           <p className="text-meta text-muted-foreground">
-            {t("review.sent", { date: formatThaiDateTime(reg.created_at) })} · {hasPhoto ? t("review.hasPhoto") : t("review.noPhoto")}
+            {t("review.sent", { date: formatThaiDateTimeText(reg.created_at) })} · {hasPhoto ? t("review.hasPhoto") : t("review.noPhoto")}
           </p>
         </div>
         <StatusPill tone={TONE[reg.status] ?? "neutral"}>{t(`registrations.pill.${reg.status}`)}</StatusPill>

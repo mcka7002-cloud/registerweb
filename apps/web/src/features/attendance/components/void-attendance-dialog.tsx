@@ -67,7 +67,7 @@ export function VoidAttendanceDialog({ sessionId, attendanceId }: { sessionId: s
         />
         <DialogFooter>
           <Button variant="outline" size="lg" onClick={() => onOpenChange(false)}>
-            {tr("actions.cancel")}
+            {tr("actions.close")}
           </Button>
           <Button variant="destructive" size="lg" disabled={pending || reason.trim() === ""} onClick={submit}>
             {t("submit")}
