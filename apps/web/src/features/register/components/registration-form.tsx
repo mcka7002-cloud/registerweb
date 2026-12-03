@@ -164,17 +164,20 @@ function ConsentBox({
   title,
   body,
   required = false,
-  invalid = false,
+  error: problem,
   children,
 }: {
-  name: "pdpa_consent" | "publish_consent";
+  name: "pdpa_consent" | "health_consent" | "publish_consent";
   title: string;
   body: string;
   required?: boolean;
-  invalid?: boolean;
+  /** shown under the box, which turns red, until it is ticked */
+  error?: string;
   children?: React.ReactNode;
 }) {
   const [on, setOn] = useState(false);
+  const error = on ? undefined : problem;
+  const invalid = error != null;
   return (
     <div className="grid gap-1.5">
       <label className="flex cursor-pointer items-start gap-3 rounded-md has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/40">
@@ -185,6 +188,7 @@ function ConsentBox({
           checked={on}
           onChange={(e) => setOn(e.target.checked)}
           aria-invalid={invalid || undefined}
+          aria-describedby={invalid ? `reg-${name}-error` : undefined}
           className="sr-only"
         />
         <span
@@ -206,12 +210,17 @@ function ConsentBox({
         </span>
       </label>
       {children}
+      {error ? (
+        <p id={`reg-${name}-error`} role="alert" className="text-label font-semibold text-primary">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }
 
 /**
- * M6 · ลงทะเบียนนักเรียนใหม่ (Figma 187:364): groups ข้อมูลนักเรียน / ทดลองเรียน / ข้อมูลผู้ปกครอง / ความยินยอม and one red
+ * M6 · เพิ่มนักเรียน (Figma 187:364, M6d with the health consent under the health note): groups ข้อมูลนักเรียน / ทดลองเรียน / ข้อมูลผู้ปกครอง / ความยินยอม and one red
  * "ส่งใบสมัคร". Same `submitRegistration` action and fields as before; on success the parent lands on M6b.
  */
 export function RegistrationForm({ branches }: { branches: BranchOption[] }) {
@@ -302,6 +311,7 @@ export function RegistrationForm({ branches }: { branches: BranchOption[] }) {
             aria-invalid={invalid.has("medical_notes") || undefined}
           />
         </Field>
+        <ConsentBox name="health_consent" title={t("fields.healthTitle")} body={t("fields.health")} error={fieldError("health_consent")} />
       </Card>
 
       <Card className={group}>
@@ -348,7 +358,7 @@ export function RegistrationForm({ branches }: { branches: BranchOption[] }) {
           title={t("fields.pdpaTitle")}
           body={t("fields.pdpa")}
           required
-          invalid={invalid.has("pdpa_consent")}
+          error={fieldError("pdpa_consent")}
         >
           {/* Outside the label so tapping the link doesn't tick the box; new tab keeps the half-filled form. */}
           <a
@@ -359,11 +369,6 @@ export function RegistrationForm({ branches }: { branches: BranchOption[] }) {
           >
             {t("fields.pdpaLink")}
           </a>
-          {invalid.has("pdpa_consent") ? (
-            <p role="alert" className="text-label font-semibold text-primary">
-              {t("fieldErrors.pdpa_consent")}
-            </p>
-          ) : null}
         </ConsentBox>
         <ConsentBox name="publish_consent" title={t("fields.publishTitle")} body={t("fields.publish")} />
       </Card>

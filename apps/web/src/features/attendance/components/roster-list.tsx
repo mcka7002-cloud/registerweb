@@ -8,6 +8,7 @@ import { ageInYears } from "@/features/students/format";
 import type { SessionTrialRow } from "@/features/trial/queries";
 import { cn } from "@/lib/utils";
 import type { RosterRow } from "../queries";
+import { CareSheet } from "./care-sheet";
 import { CheckinSheet } from "./checkin-sheet";
 import { VoidAttendanceDialog } from "./void-attendance-dialog";
 
@@ -15,8 +16,9 @@ const timeBkk = (iso: string) =>
   new Intl.DateTimeFormat("th-TH", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Bangkok" }).format(new Date(iso));
 
 /**
- * Class roster (Figma T1 "Roster"): white card, one row per student — belt, nickname over full name, and on the right
- * "มาแล้ว HH:MM" or the "เช็คชื่อแทน" sheet. Trial students (not students yet) follow with a gold pill and "ประเมิน".
+ * Class roster (Figma T1 "Roster"): white card, one row per student — belt, nickname (with the "ข้อควรระวัง" mark, T1c)
+ * over full name, and on the right "มาแล้ว HH:MM" or the "เช็คชื่อแทน" sheet. Trial students (not students yet) follow
+ * with a gold pill and "ประเมิน".
  * `detailed` (the class page) adds each check-in's method, reason, who recorded it, and the admin's void button.
  */
 export async function RosterList({
@@ -56,11 +58,14 @@ export async function RosterList({
         const arrived = active[0];
         const showCheckin = canCheckin && !arrived && bookingStatus === "booked";
         return (
-          <li key={student.id} className="grid gap-2 py-3">
+          <li key={student.id} className="grid grid-cols-[minmax(0,1fr)] gap-2 py-3">
             <div className="flex items-center gap-3">
               <BeltIcon rankId={student.beltRankId} title={student.belt ?? undefined} className="h-[17px]" />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-body font-semibold">{student.nickname ?? student.name}</p>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <p className="max-w-full truncate text-body font-semibold">{student.nickname ?? student.name}</p>
+                  {student.care ? <CareSheet name={student.nickname ?? student.name} care={student.care} /> : null}
+                </div>
                 <p className="truncate text-meta text-muted-foreground">{student.nickname ? student.name : student.code}</p>
               </div>
               {arrived ? (

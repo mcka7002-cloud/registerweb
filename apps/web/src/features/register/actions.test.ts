@@ -1,0 +1,69 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { submitRegistration } from "./actions";
+
+const { insert, single } = vi.hoisted(() => {
+  const single = vi.fn();
+  return { single, insert: vi.fn<(row: unknown) => unknown>(() => ({ select: () => ({ single }) })) };
+});
+vi.mock("@/lib/auth", () => ({ requireRole: async () => ({ id: "a0000000-0000-0000-0000-000000000005" }) }));
+vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ from: () => ({ insert }) }) }));
+vi.mock("@/lib/files/store", () => ({ putFile: vi.fn() }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+
+function formData(extra: Record<string, string>): FormData {
+  const data = new FormData();
+  const values = {
+    branch_id: "b0000000-0000-0000-0000-000000000001",
+    first_name: "ด.ช.ต้นน้ำ",
+    last_name: "ทดสอบ",
+    first_name_en: "Tonnam",
+    last_name_en: "Thodsob",
+    birth_date: "2018-05-01",
+    guardian_name: "คุณแม่ ทดสอบ",
+    relation: "แม่",
+    phone1: "0812345678",
+    pdpa_consent: "on",
+    ...extra,
+  };
+  for (const [k, v] of Object.entries(values)) data.set(k, v);
+  return data;
+}
+
+describe("submitRegistration: health consent", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    single.mockResolvedValue({ data: { id: "r1" }, error: null });
+  });
+
+  it("sends the three consents with the version of the text", async () => {
+    const res = await submitRegistration(null, formData({ medical_notes: "หอบหืด", health_consent: "on" }));
+    expect(res).toEqual({ ok: true, data: { id: "r1" } });
+    expect(insert).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        pdpa_consent: true,
+        health_consent: true,
+        publish_consent: false,
+        consent_version: "2026-12",
+        payload: expect.objectContaining({ medical_notes: "หอบหืด" }),
+      }),
+    );
+  });
+
+  it("stores no consent and no note when the parent clears both", async () => {
+    await submitRegistration(null, formData({ medical_notes: "  " }));
+    expect(insert.mock.calls[0]?.[0]).toMatchObject({ health_consent: false, payload: { medical_notes: null } });
+  });
+
+  it("does not write when a note has no consent", async () => {
+    const res = await submitRegistration(null, formData({ medical_notes: "หอบหืด" }));
+    expect(res).toEqual({ ok: false, code: "INVALID_INPUT", fields: ["health_consent"] });
+    expect(insert).not.toHaveBeenCalled();
+  });
+
+  it("marks the same field when the database refuses the note", async () => {
+    single.mockResolvedValue({ data: null, error: { message: "HEALTH_CONSENT_REQUIRED", code: "P0001" } });
+    const res = await submitRegistration(null, formData({}));
+    expect(res).toEqual({ ok: false, code: "INVALID_INPUT", fields: ["health_consent"] });
+  });
+});

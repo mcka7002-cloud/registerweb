@@ -17,8 +17,7 @@ import { useRunAction } from "@/features/admin/use-run-action";
 import { updateStudent, type UpdateStudentInput } from "../actions";
 import { TextField } from "./text-field";
 
-type Fields = UpdateStudentInput["fields"];
-type Key = keyof Fields;
+type Key = keyof UpdateStudentInput["fields"];
 
 const FIELDS: [Key, string, boolean][] = [
   ["first_name", "text", true],
@@ -39,7 +38,16 @@ export type EditableStudent = Record<Key, string | number | null>;
 const toForm = (s: EditableStudent) =>
   Object.fromEntries(FIELDS.map(([k]) => [k, s[k] == null ? "" : String(s[k])])) as Record<Key, string>;
 
-export function EditStudentDialog({ studentId, student }: { studentId: string; student: EditableStudent }) {
+export function EditStudentDialog({
+  studentId,
+  student,
+  healthConsent,
+}: {
+  studentId: string;
+  student: EditableStudent;
+  /** Without it the health note cannot be changed (`update_student` refuses it too). */
+  healthConsent: boolean;
+}) {
   const t = useTranslations("students");
   const tc = useTranslations();
   const [open, setOpen] = useState(false);
@@ -53,8 +61,9 @@ export function EditStudentDialog({ studentId, student }: { studentId: string; s
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
+    const { medical_notes, ...rest } = form;
     run(
-      () => updateStudent({ student_id: studentId, fields: form }),
+      () => updateStudent({ student_id: studentId, fields: healthConsent ? { ...rest, medical_notes } : rest }),
       () => {
         toast.success(tc("status.saved"));
         setOpen(false);
@@ -82,6 +91,8 @@ export function EditStudentDialog({ studentId, student }: { studentId: string; s
                 label={t(`fields.${k}`)}
                 type={type}
                 required={required}
+                disabled={k === "medical_notes" && !healthConsent}
+                hint={k === "medical_notes" && !healthConsent ? t("detail.noHealthConsent") : undefined}
                 value={form[k]}
                 onChange={(v) => setForm((f) => ({ ...f, [k]: v }))}
               />

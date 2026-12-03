@@ -6,7 +6,7 @@ import { RegistrationForm } from "@/features/register/components/registration-fo
 import { listBranches, listMyRegistrations } from "@/features/register/queries";
 import { requireRole } from "@/lib/auth";
 
-/** M6 · ลงทะเบียนนักเรียนใหม่ (Figma 187:364). Applications already sent are listed under the form. */
+/** M6 · เพิ่มนักเรียน (Figma 187:364). Applications already sent are listed under the form. */
 export default async function RegisterPage() {
   const me = await requireRole();
   const t = await getTranslations("register");

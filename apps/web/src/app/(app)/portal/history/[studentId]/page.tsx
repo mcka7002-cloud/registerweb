@@ -6,7 +6,7 @@ import { FocusHeader } from "@/components/focus-header";
 import { Card } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
 import { packageLabel } from "@/features/portal/components/student-card";
-import { formatClassDay, formatThaiDateTime, hhmm } from "@/features/portal/format";
+import { formatClassDay, hhmm } from "@/features/portal/format";
 import { listStudentReceipts, loadPortal } from "@/features/portal/queries";
 import { requireRole } from "@/lib/auth";
 import { formatBaht, formatThaiDate, todayInBangkok } from "@/lib/utils";
@@ -103,7 +103,7 @@ export default async function PortalHistoryPage({ params }: { params: Promise<{ 
                   >
                     <span className="grid min-w-0 flex-1">
                       <span className="text-label font-medium tabular-nums">{r.docNo}</span>
-                      <span className="text-meta text-muted-foreground">{formatThaiDateTime(r.issuedAt)}</span>
+                      <span className="text-meta text-muted-foreground">{t("history.receiptPaidOn", { date: formatThaiDate(r.paidOn) })}</span>
                     </span>
                     {r.voided ? <StatusPill tone="danger">{t("history.receiptVoid")}</StatusPill> : null}
                     <span className="shrink-0 text-label font-semibold tabular-nums">

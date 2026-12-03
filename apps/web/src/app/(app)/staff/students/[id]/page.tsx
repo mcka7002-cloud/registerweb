@@ -15,8 +15,11 @@ import { BookSessionsDialog } from "@/features/booking/components/book-sessions-
 import { CancelBookingButton } from "@/features/booking/components/cancel-booking-button";
 import { listUpcomingBookings, listUpcomingSessions, type SessionOption } from "@/features/booking/queries";
 import { LinkParentDialog } from "@/features/import/components/link-parent-dialog";
+import { getStudentConsents } from "@/features/register/consent-queries";
 import { getStudentExtras } from "@/features/students/detail-queries";
+import { ConsentList } from "@/features/students/components/consent-list";
 import { EditStudentDialog } from "@/features/students/components/edit-student-dialog";
+import { PaperConsentDialog } from "@/features/students/components/paper-consent-dialog";
 import { getStudentPhotoPath, StudentPhoto } from "@/features/students/components/student-photo";
 import { ageInYears, thaiWeekdayDate } from "@/features/students/format";
 import { getStudent, listStudentPackages } from "@/features/students/queries";
@@ -48,7 +51,7 @@ function InfoRow({ label, children }: { label: string; children: React.ReactNode
   );
 }
 
-/** D3 · ข้อมูลนักเรียน: profile header with the four actions, key numbers, packages, bookings, check-ins, parents, info. */
+/** D3 · ข้อมูลนักเรียน: profile header with the four actions, key numbers, packages, bookings, check-ins, parents, info, consents. */
 export default async function StudentPage({
   params,
   searchParams,
@@ -85,11 +88,12 @@ export default async function StudentPage({
   }
 
   const today = todayInBangkok();
-  const [packages, bookings, photoPath, todaySessions] = await Promise.all([
+  const [packages, bookings, photoPath, todaySessions, consents] = await Promise.all([
     listStudentPackages(student.id),
     listUpcomingBookings(student.id, today),
     getStudentPhotoPath(student.id),
     listSessions(me, today, 0),
+    getStudentConsents(student.id),
   ]);
   const extras = await getStudentExtras(
     student.id,
@@ -242,7 +246,7 @@ export default async function StudentPage({
             {packages.length === 0 ? (
               <p className="text-label text-muted-foreground">{t("detail.noPackages")}</p>
             ) : (
-              <div className="overflow-x-auto rounded-2xl border">
+              <div className="relative overflow-x-auto rounded-2xl border">
                 <table className="w-full min-w-[620px] text-label">
                   <thead className="bg-muted text-left text-meta font-semibold text-muted-foreground">
                     <tr>
@@ -389,7 +393,7 @@ export default async function StudentPage({
               <h2 id="personal-title" className="min-w-0 flex-1 text-card-title font-semibold">
                 {t("detail.personal")}
               </h2>
-              <EditStudentDialog studentId={student.id} student={student} />
+              <EditStudentDialog studentId={student.id} student={student} healthConsent={student.health_consent_at != null} />
             </div>
             <StudentPhoto path={photoPath} alt={fullName} className="my-2 size-24 rounded-2xl" />
             <InfoRow label={t("fields.birth_date")}>
@@ -400,7 +404,6 @@ export default async function StudentPage({
             <InfoRow label={t("detail.nameEn")}>
               {student.first_name_en} {student.last_name_en}
             </InfoRow>
-            <InfoRow label={t("detail.publish")}>{extras.publishConsent ? t("detail.publishYes") : t("detail.publishNo")}</InfoRow>
             <InfoRow label={t("fields.height_cm")}>{student.height_cm ?? "–"}</InfoRow>
             <InfoRow label={t("fields.weight_kg")}>{student.weight_kg ?? "–"}</InfoRow>
             <InfoRow label={t("fields.uniform_size")}>{student.uniform_size ?? "–"}</InfoRow>
@@ -409,6 +412,14 @@ export default async function StudentPage({
               {student.emergency_name ?? "–"}
               {student.emergency_phone ? ` · ${student.emergency_phone}` : ""}
             </InfoRow>
+          </section>
+
+          <section className="grid gap-2 rounded-xl border bg-card p-6" aria-labelledby="consent-title">
+            <h2 id="consent-title" className="text-card-title font-semibold">
+              {t("consent.title")}
+            </h2>
+            <ConsentList on="student" consents={consents} />
+            <PaperConsentDialog studentId={student.id} />
           </section>
         </div>
       </div>

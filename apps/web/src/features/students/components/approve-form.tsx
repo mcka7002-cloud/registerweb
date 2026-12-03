@@ -42,10 +42,16 @@ const NO_GENDER = "none";
 export function ApproveForm({
   registrationId,
   payload,
+  healthConsent,
   recommendedTemplateId = null,
 }: {
   registrationId: string;
   payload: RegistrationPayload;
+  /**
+   * Given on the application. Applications from before the health consent can hold a note without it, and
+   * `approve_registration` refuses those: the form then sends an empty note and says so.
+   */
+  healthConsent: boolean;
   /** From the trial assessment; the student page pre-selects it in "ขายแพ็กเกจ" (`?template=`). */
   recommendedTemplateId?: string | null;
 }) {
@@ -56,6 +62,7 @@ export function ApproveForm({
     const init = {} as Record<FieldKey, string>;
     for (const [k] of STUDENT_FIELDS) init[k] = str(payload[k]);
     init.gender = str(payload.gender);
+    if (!healthConsent) init.medical_notes = "";
     return init;
   });
   const [guardians, setGuardians] = useState<GuardianForm[]>(() =>
@@ -66,6 +73,9 @@ export function ApproveForm({
       phones: (g.phones ?? []).join(", "),
     })),
   );
+
+  const noteDropped = !healthConsent && str(payload.medical_notes).trim() !== "";
+  const healthHint = noteDropped ? t("review.noteNotKept") : healthConsent ? undefined : t("review.noHealthConsent");
 
   const setField = (k: FieldKey, v: string) => setFields((f) => ({ ...f, [k]: v }));
   const setGuardian = (i: number, k: keyof GuardianForm, v: string) =>
@@ -93,6 +103,7 @@ export function ApproveForm({
         }),
       (d) => {
         toast.success(t("review.approved", { code: d.code }));
+        if (noteDropped) toast.warning(t("review.noteDropped"), { duration: 12_000 });
         const query = recommendedTemplateId ? `?template=${encodeURIComponent(recommendedTemplateId)}` : "";
         router.push(`/staff/students/${d.student_id}${query}`);
       },
@@ -109,6 +120,8 @@ export function ApproveForm({
             label={t(`fields.${k}`)}
             type={type}
             required={required}
+            disabled={k === "medical_notes" && !healthConsent}
+            hint={k === "medical_notes" ? healthHint : undefined}
             value={fields[k]}
             onChange={(v) => setField(k, v)}
           />

@@ -1,3 +1,4 @@
+import { CONSENT_LOG_COLS, consentStates } from "@/features/register/consent";
 import { createClient } from "@/lib/supabase/server";
 
 export interface Guardian {
@@ -78,19 +79,30 @@ export async function getRegistration(id: string) {
   const { data, error } = await supabase
     .from("registrations")
     .select(
-      "id, status, created_at, trial_at, payload, pdpa_consent, publish_consent, reject_reason, student_id, branches(name, code), profiles!registrations_account_id_fkey(full_name, email)",
+      "id, status, created_at, trial_at, payload, pdpa_consent, health_consent, publish_consent, reject_reason, student_id, branches(name, code), profiles!registrations_account_id_fkey(full_name, email)",
     )
     .eq("id", id)
     .maybeSingle();
   if (error) console.error("[getRegistration]", error);
   if (!data) return null;
+  // After approval the parent changes a consent on the student, so those rows count here too.
+  const log = supabase.from("consent_log").select(CONSENT_LOG_COLS);
+  const { data: rows, error: logError } = await (data.student_id
+    ? log.or(`registration_id.eq.${data.id},student_id.eq.${data.student_id}`)
+    : log.eq("registration_id", data.id));
+  if (logError) console.error("[getRegistration] consent_log", logError);
   return {
     id: data.id,
     status: data.status,
     created_at: data.created_at,
     trial_at: data.trial_at,
-    pdpa_consent: data.pdpa_consent,
-    publish_consent: data.publish_consent,
+    /** Given on the application itself: `approve_registration` keeps a health note only with it. */
+    health_consent: data.health_consent,
+    consents: consentStates(rows ?? [], {
+      pdpa: { granted: data.pdpa_consent, at: data.created_at },
+      health: { granted: data.health_consent, at: data.created_at },
+      publish: { granted: data.publish_consent, at: data.created_at },
+    }),
     reject_reason: data.reject_reason,
     student_id: data.student_id,
     payload: (data.payload ?? {}) as RegistrationPayload,
@@ -154,7 +166,7 @@ export async function getStudent(id: string) {
   const { data, error } = await supabase
     .from("students")
     .select(
-      "id, branch_id, code, first_name, last_name, first_name_en, last_name_en, nickname, birth_date, gender, height_cm, weight_kg, uniform_size, medical_notes, emergency_name, emergency_phone, membership_expires_on, status, exam_counter, branches(name, code), belt_ranks(id, name_th, classes_required), guardians(id, full_name, nickname, relation, phones, sort_order)",
+      "id, branch_id, code, first_name, last_name, first_name_en, last_name_en, nickname, birth_date, gender, height_cm, weight_kg, uniform_size, medical_notes, health_consent_at, emergency_name, emergency_phone, membership_expires_on, status, exam_counter, branches(name, code), belt_ranks(id, name_th, classes_required), guardians(id, full_name, nickname, relation, phones, sort_order)",
     )
     .eq("id", id)
     .maybeSingle();
