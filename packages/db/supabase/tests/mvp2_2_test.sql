@@ -192,4 +192,73 @@ select pg_temp.check((select paid_on = pg_temp.today() - 40 from public.document
 select pg_temp.check(not exists (select 1 from public.audit_logs where action = 'approve_slip' and entity_id = :'ord1' and data ? 'transferred_on'),
   'ไม่ได้แก้วันที่โอน: ประวัติไม่มีคู่วันที่');
 
+-- ============================================================
+-- B-117 ยกเลิกใบเสร็จต้องให้แอดมินอีกคนอนุมัติ
+-- ============================================================
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000001');
+set local role authenticated;
+select public.request_void_document(:'doc2', 'คิดเงินผิด');
+select pg_temp.check(pg_temp.err(format('select public.review_void_document(%L, true, null)', :'doc2')) = 'SAME_PERSON'
+  and (select status = 'issued' from public.documents where id = :'doc2'), 'แอดมินอนุมัติคำขอของตัวเองไม่ได้');
+select public.review_void_document(:'doc2', false, 'ถอนคำขอ');
+select pg_temp.check((select void_requested_at is null and status = 'issued' from public.documents where id = :'doc2'), 'แอดมินถอนคำขอของตัวเองได้');
+select public.request_void_document(:'doc2', 'คิดเงินผิด');
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000006');
+select public.review_void_document(:'doc2', true, null);
+select pg_temp.check((select status = 'void' and voided_by = 'a0000000-0000-0000-0000-000000000006' from public.documents where id = :'doc2'), 'แอดมินอีกคนอนุมัติได้');
+
+-- ============================================================
+-- B-119 ยอดขายรายเดือน (วันที่ชำระ)
+-- ============================================================
+-- ใบเสร็จที่ชำระเดือนก่อน แล้วยกเลิกเดือนนี้: ord2 ย้ายวันชำระไปเดือนก่อน (ปิดล็อกชั่วคราวเฉพาะเทสต์)
+reset role;
+alter table public.documents disable trigger documents_locked;
+update public.documents set paid_on = date_trunc('month', pg_temp.today())::date - 2 where order_id = :'ord2';
+update public.documents set paid_on = date_trunc('month', pg_temp.today())::date - 100 where order_id = :'ord3';
+alter table public.documents enable trigger documents_locked;
+select id as doc3 from public.documents where order_id = :'ord2' \gset
+select id as doc4 from public.documents where order_id = :'ord1' \gset
+select date_trunc('month', pg_temp.today())::date as m0, (date_trunc('month', pg_temp.today()) - interval '1 month')::date as m1 \gset
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000004');
+set local role authenticated;
+select pg_temp.check(pg_temp.err(format('select * from public.sales_month(%L, null, false)', :'m0')) = 'FORBIDDEN', 'ครูดูยอดขายรายเดือนไม่ได้');
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000002');
+select public.request_void_document(:'doc3', 'ซื้อซ้ำ');
+select pg_temp.check(pg_temp.err(format('select * from public.sales_month(%L, null, false)', :'m0')) = 'FORBIDDEN', 'ผู้จัดการดูยอดขายรายเดือนไม่ได้');
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000005');
+select pg_temp.check(pg_temp.err(format('select * from public.sales_month(%L, null, false)', :'m0')) = 'FORBIDDEN', 'ผู้ปกครองดูยอดขายรายเดือนไม่ได้');
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000001');
+select public.review_void_document(:'doc3', true, null);
+select pg_temp.check(pg_temp.err('select * from public.sales_month(null, null, false)') = 'BAD_INPUT', 'ไม่ใส่เดือน BAD_INPUT');
+select pg_temp.check((select count(*) = 1 and bool_and(not sold_in_other_month and status = 'void' and voided_on = pg_temp.today() and void_reason = 'ซื้อซ้ำ')
+  from public.sales_month(:'m1', null, false) where document_id = :'doc3')
+  and (select count(*) = 1 and bool_and(sold_in_other_month and status = 'void') from public.sales_month(:'m0', null, false) where document_id = :'doc3'),
+  'ขายเดือนก่อน ยกเลิกเดือนนี้: อยู่ในไฟล์ทั้งสองเดือน');
+select pg_temp.check((select count(*) = 1 and bool_and(status = 'void' and not sold_in_other_month) from public.sales_month(:'m0', null, false) where document_id = :'doc2'),
+  'ขายและยกเลิกเดือนเดียวกัน: แถวเดียว');
+select pg_temp.check((select branch_code = 'BKK' and branch_name = 'สาขาหลัก' and seller_tax_id = '0105500000001' and customer_name <> '' and method = 'cash'
+  and items = '4 ครั้ง / 30 วัน + ค่าสมาชิกรายปี' and total = 2800 and subtotal + vat_amount = total and paid_on = pg_temp.today() and issued_on = pg_temp.today()
+  from public.sales_month(:'m0', null, false) where document_id = :'doc1'), 'แถวขาย: ผู้ขายเดิม ลูกค้า รายการ วิธีชำระ VAT และวันที่ครบ');
+select pg_temp.check((select count(*) = 1 from public.sales_month(:'m1'::date + 14, null, false) where document_id = :'doc4')
+  and (select count(*) = 0 from public.sales_month(:'m0', null, false) where document_id = :'doc4'), 'โอนสิ้นเดือนก่อนอยู่เดือนก่อน · ใส่วันไหนของเดือนก็ได้');
+-- กรองสาขา
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000006');
+reset role;
+insert into public.registrations (id, branch_id, account_id, payload, pdpa_consent) values
+  ('d0000000-0000-0000-0000-000000000003', 'b0000000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000007',
+   '{"first_name":"นที","last_name":"เหนือ","first_name_en":"Natee","last_name_en":"Nuea","birth_date":"2016-01-01"}', true);
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000004');
+set local role authenticated;
+select (public.approve_registration('d0000000-0000-0000-0000-000000000003', '{}') ->> 'student_id') as sid3 \gset
+select public.sell_package(:'sid3', :'tpl', true, 'promptpay');
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000001');
+select pg_temp.check((select bool_and(branch_code = 'CNX') and count(*) = 1 from public.sales_month(:'m0', 'b0000000-0000-0000-0000-000000000002', false))
+  and (select array_agg(distinct branch_code order by branch_code) = array['BKK', 'CNX'] from public.sales_month(:'m0', null, false))
+  and (select array_agg(doc_no) = array_agg(doc_no order by branch_code, doc_no) from public.sales_month(:'m0', null, false)), 'กรองสาขา และเรียงตามสาขาและเลขที่');
+select pg_temp.check(not exists (select 1 from public.audit_logs where action = 'export_sales'), 'เปิดดูไม่บันทึกประวัติ');
+select count(*) as exported from public.sales_month(:'m0', 'b0000000-0000-0000-0000-000000000002', true) \gset
+select pg_temp.check((select data = jsonb_build_object('month', to_char(pg_temp.today(), 'YYYY-MM'), 'rows', :exported)
+  and branch_id = 'b0000000-0000-0000-0000-000000000002' and actor_id = auth.uid() from public.audit_logs where action = 'export_sales'), 'ดาวน์โหลดมีประวัติ');
+reset role;
+
 rollback;

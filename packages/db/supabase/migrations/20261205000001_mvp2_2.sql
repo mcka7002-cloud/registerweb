@@ -280,3 +280,107 @@ revoke execute on function public.request_package_purchase(uuid, uuid, boolean, 
   public.review_order(uuid, boolean, text, date) from public, anon;
 grant execute on function public.request_package_purchase(uuid, uuid, boolean, public.payment_method, text, date),
   public.review_order(uuid, boolean, text, date) to authenticated;
+
+-- ============================================================
+-- 4. B-117 ยกเลิกใบเสร็จต้องให้แอดมินอีกคนอนุมัติ
+-- ============================================================
+create or replace function public.review_void_document(p_document uuid, p_approve boolean, p_reason text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  d public.documents%rowtype;
+  v_items uuid[];
+  v_pkgs uuid[];
+  v_students uuid[];
+begin
+  if not public.is_admin() then raise exception 'FORBIDDEN'; end if;
+  select * into d from public.documents where id = p_document for update;
+  if d.id is null then raise exception 'FORBIDDEN'; end if;
+  if d.status = 'void' then raise exception 'ALREADY_VOID'; end if;
+  if d.void_requested_at is null then raise exception 'NOT_REQUESTED'; end if;
+
+  if not coalesce(p_approve, false) then
+    if coalesce(trim(p_reason), '') = '' then raise exception 'REASON_REQUIRED'; end if;
+    update public.documents set void_reason = null, void_requested_by = null, void_requested_at = null where id = d.id;
+    insert into public.audit_logs (branch_id, actor_id, action, entity, entity_id, data)
+      values (d.branch_id, auth.uid(), 'reject_void', 'documents', d.id,
+              jsonb_build_object('doc_no', d.doc_no, 'reason', trim(p_reason),
+                                 'requested_by', d.void_requested_by, 'request_reason', d.void_reason));
+    return '{}'::jsonb;
+  end if;
+
+  -- B-117: คนขอกับคนอนุมัติต้องเป็นคนละคน (ไม่อนุมัติ = ถอนคำขอของตัวเองได้)
+  if d.void_requested_by = auth.uid() then raise exception 'SAME_PERSON'; end if;
+
+  select array_agg(id) into v_items from public.order_items where order_id = d.order_id;
+  select array_agg(id) into v_pkgs from public.student_packages where order_item_id = any (coalesce(v_items, '{}'));
+  if exists (select 1 from public.student_packages where id = any (coalesce(v_pkgs, '{}')) and sessions_used > 0)
+     or exists (select 1 from public.attendances where student_package_id = any (coalesce(v_pkgs, '{}'))
+                  and voided_at is null) then
+    raise exception 'PACKAGE_IN_USE';
+  end if;
+
+  update public.student_packages set status = 'void' where id = any (coalesce(v_pkgs, '{}'));
+  update public.bookings set status = 'cancelled'
+   where student_package_id = any (coalesce(v_pkgs, '{}')) and status = 'booked';
+
+  with m as (
+    update public.memberships set voided_at = now()
+     where order_item_id = any (coalesce(v_items, '{}')) and voided_at is null
+    returning student_id)
+  select array_agg(distinct student_id) into v_students from m;
+  update public.students st
+     set membership_expires_on = (select max(m.expires_on) from public.memberships m
+                                   where m.student_id = st.id and m.voided_at is null)
+   where st.id = any (coalesce(v_students, '{}'));
+
+  update public.documents set status = 'void', voided_by = auth.uid(), voided_at = now() where id = d.id;
+  insert into public.audit_logs (branch_id, actor_id, action, entity, entity_id, data)
+    values (d.branch_id, auth.uid(), 'void_document', 'documents', d.id,
+            jsonb_build_object('doc_no', d.doc_no, 'total', d.total, 'reason', d.void_reason,
+                               'requested_by', d.void_requested_by, 'note', nullif(trim(coalesce(p_reason, '')), ''),
+                               'packages', to_jsonb(coalesce(v_pkgs, '{}')),
+                               'memberships_students', to_jsonb(coalesce(v_students, '{}'))));
+  return '{}'::jsonb;
+end $$;
+
+-- ============================================================
+-- 5. B-119 ยอดขายรายเดือนให้ผู้ทำบัญชี (เดือนของวันที่ชำระ)
+--    = ใบเสร็จที่ชำระในเดือนนั้น + ใบเสร็จเดือนอื่นที่ถูกยกเลิกในเดือนนั้น (sold_in_other_month)
+--    p_log = true ตอนดาวน์โหลดไฟล์: บันทึก export_sales
+-- ============================================================
+create function public.sales_month(p_month date, p_branch uuid, p_log boolean)
+returns table (document_id uuid, doc_no text, paid_on date, issued_on date, branch_code text, branch_name text, seller_name text,
+  seller_branch_code text, seller_tax_id text, customer_name text, items text, method public.payment_method, subtotal numeric,
+  vat_amount numeric, total numeric, status public.doc_status, voided_on date, void_reason text, sold_in_other_month boolean)
+language plpgsql security definer set search_path = public as $$
+#variable_conflict use_column
+declare
+  v_from date := date_trunc('month', p_month)::date;
+  v_to date := (date_trunc('month', p_month) + interval '1 month')::date;
+  n int;
+begin
+  if not public.is_admin() then raise exception 'FORBIDDEN'; end if;
+  if p_month is null then raise exception 'BAD_INPUT'; end if;
+
+  return query
+  select d.id, d.doc_no, d.paid_on, (d.issued_at at time zone 'Asia/Bangkok')::date, b.code, coalesce(d.seller_branch, b.name),
+         d.seller_name, d.seller_branch_code, d.seller_tax_id, d.customer_name,
+         (select string_agg(i.description, ' + ' order by i.item_type) from public.order_items i where i.order_id = d.order_id),
+         (select p.method from public.payments p where p.order_id = d.order_id order by p.paid_at limit 1),
+         d.subtotal, d.vat_amount, d.total, d.status, (d.voided_at at time zone 'Asia/Bangkok')::date,
+         case when d.status = 'void' then d.void_reason end,
+         not (d.paid_on >= v_from and d.paid_on < v_to)
+    from public.documents d join public.branches b on b.id = d.branch_id
+   where (p_branch is null or d.branch_id = p_branch)
+     and ((d.paid_on >= v_from and d.paid_on < v_to)
+       or (d.voided_at at time zone 'Asia/Bangkok')::date >= v_from and (d.voided_at at time zone 'Asia/Bangkok')::date < v_to)
+   order by b.code, d.doc_no;
+  get diagnostics n = row_count;
+
+  if p_log then
+    insert into public.audit_logs (branch_id, actor_id, action, entity, entity_id, data)
+      values (p_branch, auth.uid(), 'export_sales', 'documents', null, jsonb_build_object('month', to_char(v_from, 'YYYY-MM'), 'rows', n));
+  end if;
+end $$;
+revoke execute on function public.sales_month(date, uuid, boolean) from public, anon;
+grant execute on function public.sales_month(date, uuid, boolean) to authenticated;
