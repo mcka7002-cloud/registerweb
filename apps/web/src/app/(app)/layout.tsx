@@ -1,84 +1,102 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { AppNav, type NavItem } from "@/components/app-nav";
+import { BottomTabs } from "@/components/app-shell/bottom-tabs";
+import { MobileMenu } from "@/components/app-shell/mobile-menu";
+import { SidebarNav } from "@/components/app-shell/sidebar-nav";
+import { UserCard } from "@/components/app-shell/user-card";
 import { BrandLogo } from "@/components/brand";
 import { SignOutButton } from "@/components/sign-out-button";
-import { requireRole, type Role } from "@/lib/auth";
+import { loadStaffShell } from "@/features/shell/queries";
+import { requireRole, type Me } from "@/lib/auth";
+import { cn } from "@/lib/utils";
 
-type NavKey =
-  | "admin"
-  | "branches"
-  | "schedule"
-  | "packages"
-  | "users"
-  | "staff"
-  | "registrations"
-  | "students"
-  | "payments"
-  | "kiosk"
-  | "portal"
-  | "register"
-  | "sessions"
-  | "trials"
-  | "audit"
-  | "queue"
-  | "import";
+/** Phone app bar (Figma M2 / T1): logo, name over role, then actions. White, 1 px line under it. */
+async function AppBar({
+  me,
+  subtitle,
+  actions,
+  className,
+  narrow = false,
+}: {
+  me: Me;
+  subtitle: string;
+  actions: React.ReactNode;
+  className?: string;
+  narrow?: boolean;
+}) {
+  const t = await getTranslations("app");
+  return (
+    <header data-app-chrome="mobile" className={cn("sticky top-0 z-40 border-b bg-card print:hidden", className)}>
+      <div className={cn("mx-auto flex items-center gap-3 py-2.5 pr-3 pl-5", narrow && "max-w-xl")}>
+        <Link href="/" className="shrink-0 rounded-md" aria-label={t("home")}>
+          <BrandLogo alt={t("logoAlt")} priority className="h-[33px]" />
+        </Link>
+        <div className="min-w-0 flex-1 text-right text-meta leading-normal">
+          <p className="truncate font-medium">{me.fullName}</p>
+          <p className="truncate text-muted-foreground">{subtitle}</p>
+        </div>
+        {actions}
+      </div>
+    </header>
+  );
+}
 
-const STAFF_NAV: [string, NavKey][] = [
-  ["/staff", "staff"],
-  ["/staff/sessions", "sessions"],
-  ["/staff/registrations", "registrations"],
-  ["/staff/trials", "trials"],
-  ["/staff/students", "students"],
-  ["/staff/payments", "payments"],
-];
+/** Parent shell: phone layout at every width (app bar, centred column, tab bar). */
+async function CustomerShell({ me, children }: { me: Me; children: React.ReactNode }) {
+  const t = await getTranslations();
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <AppBar me={me} subtitle={t(`roles.${me.role}`)} actions={<SignOutButton variant="icon" />} narrow />
+      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col px-5 py-4">{children}</main>
+      <BottomTabs role={me.role} />
+    </div>
+  );
+}
 
-const NAV_BY_ROLE: Partial<Record<Role, [string, NavKey][]>> = {
-  admin: [
-    ["/admin", "admin"],
-    ["/admin/branches", "branches"],
-    ["/admin/schedule", "schedule"],
-    ["/admin/packages", "packages"],
-    ["/admin/users", "users"],
-    ["/admin/queue", "queue"],
-    ["/admin/audit", "audit"],
-    ["/admin/import", "import"],
-    ...STAFF_NAV,
-  ],
-  branch_manager: [...STAFF_NAV, ["/admin/import", "import"], ["/kiosk", "kiosk"]],
-  teacher: [...STAFF_NAV, ["/kiosk", "kiosk"]],
-  customer: [
-    ["/portal", "portal"],
-    ["/register", "register"],
-  ],
-};
+/**
+ * Staff shell. Desktop (≥ lg): the 264 px sidebar from Figma D1/D5. Phone and tablet: app bar with a menu sheet,
+ * plus the three-tab bar for teachers (T1).
+ */
+async function StaffShell({ me, children }: { me: Me; children: React.ReactNode }) {
+  const t = await getTranslations();
+  const { counts, branchNames } = await loadStaffShell(me);
+  const role = t(`roles.${me.role}`);
+  const subtitle = me.role !== "admin" && branchNames.length > 0 ? `${role} · ${branchNames.join(", ")}` : role;
+
+  return (
+    <div className="flex min-h-dvh">
+      <aside className="sticky top-0 hidden h-dvh w-66 shrink-0 flex-col gap-7 overflow-y-auto border-r bg-card px-4 py-6 lg:flex print:hidden">
+        <Link href="/" className="w-fit rounded-md px-3" aria-label={t("app.home")}>
+          <BrandLogo alt={t("app.logoAlt")} priority className="h-[43px]" />
+        </Link>
+        <SidebarNav role={me.role} counts={counts} />
+        <div className="mt-auto">
+          <UserCard name={me.fullName} subtitle={subtitle} />
+        </div>
+      </aside>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <AppBar
+          me={me}
+          subtitle={subtitle}
+          className="lg:hidden"
+          actions={
+            <>
+              <MobileMenu role={me.role} counts={counts} footer={<UserCard name={me.fullName} subtitle={subtitle} />} />
+              <SignOutButton variant="icon" />
+            </>
+          }
+        />
+        <main className="flex w-full flex-1 flex-col px-5 py-4 lg:px-10 lg:py-8">
+          <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col">{children}</div>
+        </main>
+        <BottomTabs role={me.role} />
+      </div>
+    </div>
+  );
+}
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const me = await requireRole();
-  const t = await getTranslations();
-
-  const items: NavItem[] = (NAV_BY_ROLE[me.role] ?? []).map(([href, key]) => ({ href, label: t(`nav.${key}`) }));
-
-  return (
-    <div className="flex min-h-screen flex-col">
-      <header className="print:hidden sticky top-0 z-40 border-b bg-muted/95 backdrop-blur supports-[backdrop-filter]:bg-muted/85">
-        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-3">
-          <div className="flex items-center justify-between gap-3">
-            <Link href="/" className="shrink-0 rounded-md" aria-label={t("app.home")}>
-              <BrandLogo alt={t("app.logoAlt")} priority className="h-9 sm:h-10" />
-            </Link>
-            <div className="flex min-w-0 items-center gap-3">
-              <div className="min-w-0 text-right leading-tight">
-                <p className="truncate text-sm font-semibold">{me.fullName}</p>
-                <p className="truncate text-xs text-muted-foreground">{t(`roles.${me.role}`)}</p>
-              </div>
-              <SignOutButton />
-            </div>
-          </div>
-          {items.length > 0 ? <AppNav items={items} /> : null}
-        </div>
-      </header>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">{children}</main>
-    </div>
-  );
+  if (me.role === "customer") return <CustomerShell me={me}>{children}</CustomerShell>;
+  return <StaffShell me={me}>{children}</StaffShell>;
 }

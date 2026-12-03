@@ -1,132 +1,117 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { ArrowLeft, Clock, Phone, UserX } from "lucide-react";
+import { Phone, UserX } from "lucide-react";
 import { z } from "zod";
 import { EmptyState } from "@/components/empty-state";
-import { PageHeader } from "@/components/page-header";
+import { FocusHeader } from "@/components/focus-header";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { PurchaseForm } from "@/features/payments/components/purchase-form";
+import { parsePurchaseState, purchaseQuery, type PurchaseMethod } from "@/features/payments/purchase-helpers";
+import { getPurchaseContext } from "@/features/payments/purchase-queries";
+import { PurchaseSent } from "@/features/payments/purchase-sent";
 import { promptPayQrDataUrl } from "@/features/payments/qr";
 import { getPurchaseOptions } from "@/features/payments/queries";
 import { amountKey, previewTotal } from "@/features/payments/shared";
 import { requireRole } from "@/lib/auth";
-import { formatBaht, formatThaiDate } from "@/lib/utils";
 
-export default async function BuyPackagePage({ params }: { params: Promise<{ studentId: string }> }) {
-  await requireRole("customer");
-  const { studentId } = await params;
-  const t = await getTranslations("payments.buy");
+type SearchParams = Record<string, string | string[] | undefined>;
 
-  const back = (
-    <Button asChild variant="outline" className="h-11 w-full sm:w-auto">
-      <Link href="/portal">
-        <ArrowLeft /> {t("back")}
-      </Link>
-    </Button>
-  );
+/**
+ * ซื้อแพ็กเกจ / ต่อสมาชิก: three steps (M3–M5) driven by `?step=&package=&renew=&method=`, the sent screen (M5b,
+ * `?sent=1`) and the waiting state while a slip is under review.
+ */
+export default async function BuyPackagePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ studentId: string }>;
+  searchParams: Promise<SearchParams>;
+}) {
+  const me = await requireRole("customer");
+  const [{ studentId }, sp, t] = await Promise.all([params, searchParams, getTranslations("payments.buy")]);
+  const portalHref = `/portal?s=${studentId}`;
 
   const options = z.guid().safeParse(studentId).success ? await getPurchaseOptions(studentId) : null;
   if (!options) {
     return (
       <>
-        <PageHeader title={t("title")} />
-        <EmptyState icon={UserX} title={t("notFound")} description={t("notFoundHint")} action={back} />
+        <FocusHeader title={t("title")} backHref="/portal" />
+        <EmptyState icon={UserX} title={t("notFound")} description={t("notFoundHint")} />
       </>
     );
   }
 
-  const { student, payment, pending_order: pendingOrder } = options;
-  const hasPayment = Boolean(payment.promptpay_id || payment.bank_account);
+  const ctx = await getPurchaseContext(me.id, studentId);
+  const { payment, pending_order: pendingOrder } = options;
 
-  let body: React.ReactNode;
   if (pendingOrder) {
-    const sent = new Intl.DateTimeFormat("th-TH", {
-      day: "numeric",
-      month: "short",
-      hour: "2-digit",
-      minute: "2-digit",
-      timeZone: "Asia/Bangkok",
-    }).format(new Date(pendingOrder.created_at));
-    body = (
-      <div className="grid gap-4">
-        <section className="grid gap-3 rounded-2xl bg-warning p-5 text-warning-foreground" aria-labelledby="pending-title">
-          <h2 id="pending-title" className="flex items-center gap-2 text-lg font-semibold">
-            <Clock className="size-5" aria-hidden /> {t("pendingTitle")}
-          </h2>
-          <p className="text-sm">{t("pendingHint", { amount: formatBaht(pendingOrder.total), date: sent })}</p>
-          {pendingOrder.items.length > 0 ? (
-            <div className="grid gap-1 rounded-lg bg-background p-3 text-sm text-foreground">
-              <p className="text-xs text-muted-foreground">{t("pendingItems")}</p>
-              <ul className="grid gap-1">
-                {pendingOrder.items.map((i, n) => (
-                  <li key={n} className="flex justify-between gap-2">
-                    <span>{i.description}</span>
-                    <span className="tabular-nums">{formatBaht(i.amount)}</span>
-                  </li>
-                ))}
-              </ul>
-              {pendingOrder.method ? (
-                <p className="text-xs text-muted-foreground">
-                  {t("pendingMethod", { method: t(`methods.${pendingOrder.method}`) })}
-                </p>
-              ) : null}
-            </div>
-          ) : null}
-        </section>
-        {back}
-      </div>
+    return (
+      <PurchaseSent
+        options={{ ...options, pending_order: pendingOrder }}
+        sent={sp.sent === "1"}
+        slipUrl={ctx.pendingSlipUrl}
+        backHref={portalHref}
+      />
     );
-  } else if (!hasPayment) {
-    body = <EmptyState icon={Phone} title={t("noPayment")} description={t("noPaymentHint")} action={back} />;
-  } else if (options.templates.length === 0) {
-    body = <EmptyState title={t("noTemplates")} action={back} />;
-  } else {
-    // One QR per possible total (each template, with/without membership), rendered here on the server.
-    const qrByAmount: Record<string, string | null> = {};
-    if (payment.promptpay_id) {
-      const totals = new Set<number>();
-      for (const tpl of options.templates) {
-        for (const withMembership of options.membership_required ? [true] : [false, true]) {
-          totals.add(previewTotal(tpl.price, options.membership_price, withMembership, options.vat).total);
-        }
+  }
+
+  const back = (
+    <Button asChild variant="outline" size="lg">
+      <Link href={portalHref}>{t("back")}</Link>
+    </Button>
+  );
+  const methods: PurchaseMethod[] = [
+    ...(payment.promptpay_id ? (["promptpay"] as const) : []),
+    ...(payment.bank_account ? (["transfer"] as const) : []),
+  ];
+  if (methods.length === 0 || options.templates.length === 0) {
+    return (
+      <>
+        <FocusHeader title={t("title")} backHref={portalHref} />
+        {methods.length === 0 ? (
+          <EmptyState icon={Phone} title={t("noPayment")} description={t("noPaymentHint")} action={back} />
+        ) : (
+          <EmptyState title={t("noTemplates")} action={back} />
+        )}
+      </>
+    );
+  }
+
+  const state = parsePurchaseState(
+    sp,
+    options.templates.map((x) => x.id),
+    methods,
+    ctx.lastTemplateId,
+  );
+  const backHref =
+    state.step === 1 ? portalHref : `/portal/buy/${studentId}${purchaseQuery({ ...state, step: state.step === 3 ? 2 : 1 })}`;
+
+  // One QR per possible total (each template, with/without membership), rendered here on the server.
+  const qrByAmount: Record<string, string | null> = {};
+  if (payment.promptpay_id) {
+    const totals = new Set<number>();
+    for (const tpl of options.templates) {
+      for (const withMembership of options.membership_required ? [true] : [false, true]) {
+        totals.add(previewTotal(tpl.price, options.membership_price, withMembership, options.vat).total);
       }
-      await Promise.all(
-        [...totals].map(async (total) => {
-          qrByAmount[amountKey(total)] = await promptPayQrDataUrl(payment.promptpay_id!, total);
-        }),
-      );
     }
-    body = <PurchaseForm options={options} qrByAmount={qrByAmount} />;
+    await Promise.all(
+      [...totals].map(async (total) => {
+        qrByAmount[amountKey(total)] = await promptPayQrDataUrl(payment.promptpay_id!, total);
+      }),
+    );
   }
 
   return (
-    <div className="mx-auto w-full max-w-xl">
-      <Link
-        href="/portal"
-        className="mb-2 inline-flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft className="size-4" aria-hidden /> {t("back")}
-      </Link>
-      <PageHeader title={t("title")} description={t("description")} />
-      <Card className="mb-4">
-        <CardContent className="flex flex-wrap items-baseline justify-between gap-2">
-          <div className="min-w-0">
-            <p className="text-xs text-muted-foreground">{t("student")}</p>
-            <p className="font-semibold">
-              {student.name}
-              {student.nickname ? <span className="font-normal text-muted-foreground"> ({student.nickname})</span> : null}
-            </p>
-            <p className="text-xs text-muted-foreground tabular-nums">{student.code}</p>
-          </div>
-          <p className="text-sm text-muted-foreground">
-            {student.membership_expires_on
-              ? t("membershipUntil", { date: formatThaiDate(student.membership_expires_on) })
-              : t("noMembership")}
-          </p>
-        </CardContent>
-      </Card>
-      {body}
-    </div>
+    <>
+      <FocusHeader title={t("title")} backHref={backHref} />
+      <PurchaseForm
+        options={options}
+        qrByAmount={qrByAmount}
+        state={state}
+        lastTemplateId={ctx.lastTemplateId}
+        canChangeStudent={ctx.studentCount > 1}
+      />
+    </>
   );
 }

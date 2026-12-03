@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { CalendarPlus, Check } from "lucide-react";
+import { CalendarPlus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,7 +16,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { useRunAction } from "@/features/admin/use-run-action";
-import { cn } from "@/lib/utils";
+import { ChoiceChip } from "@/components/ui/choice-chip";
 import { bookTrial } from "../actions";
 import type { SessionSlot } from "../queries";
 import { sessionDate, sessionTime } from "../shared";
@@ -72,33 +72,24 @@ export function BookTrialDialog({
           <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>
             {t("description", { branch: branchName })}
-            {currentSessionId ? <span className="mt-1 block text-destructive">{t("rebookWarning")}</span> : null}
+            {currentSessionId ? <span className="mt-1 block font-semibold text-primary">{t("rebookWarning")}</span> : null}
           </DialogDescription>
         </DialogHeader>
         {sessions.length === 0 ? (
-          <p className="rounded-xl bg-muted p-4 text-sm text-muted-foreground">{t("noSessions")}</p>
+          <p className="rounded-md bg-muted p-4 text-label text-muted-foreground">{t("noSessions")}</p>
         ) : (
           <div className="grid max-h-[50vh] gap-4 overflow-y-auto pr-1">
             {[...byDate.entries()].map(([date, slots]) => (
               <div key={date} className="grid gap-2">
-                <p className="text-sm font-semibold">{sessionDate(date)}</p>
-                <div className="flex flex-wrap gap-2">
+                <p className="text-label font-semibold">{sessionDate(date)}</p>
+                <div role="radiogroup" aria-label={sessionDate(date)} className="flex flex-wrap gap-2">
                   {slots.map((s) => {
                     const active = picked === s.id;
                     return (
-                      <button
-                        key={s.id}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => setPicked(s.id)}
-                        className={cn(
-                          "min-h-12 rounded-full border px-5 text-base font-medium transition-colors",
-                          active ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:bg-accent hover:text-accent-foreground",
-                        )}
-                      >
+                      <ChoiceChip key={s.id} role="radio" selected={active} onClick={() => setPicked(s.id)}>
                         {sessionTime(s)}
-                        {s.id === currentSessionId ? <span className="ml-2 text-xs">({t("current")})</span> : null}
-                      </button>
+                        {s.id === currentSessionId ? <span className="text-help">({t("current")})</span> : null}
+                      </ChoiceChip>
                     );
                   })}
                 </div>
@@ -108,7 +99,7 @@ export function BookTrialDialog({
         )}
         <DialogFooter>
           <Button size="lg" disabled={pending || !picked || picked === currentSessionId} onClick={submit}>
-            <Check /> {pending ? t("saving") : t("confirm")}
+            {pending ? t("saving") : t("confirm")}
           </Button>
         </DialogFooter>
       </DialogContent>

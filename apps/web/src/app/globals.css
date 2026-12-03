@@ -1,17 +1,45 @@
 @import "tailwindcss";
 @import "@fontsource/ibm-plex-sans-thai/400.css";
+@import "@fontsource/ibm-plex-sans-thai/500.css";
 @import "@fontsource/ibm-plex-sans-thai/600.css";
 @import "@fontsource/mitr/500.css";
 @import "@fontsource/mitr/600.css";
 
-/* Theme tokens: Friendly Dojang (Figma page 07, board 4). shadcn/ui names, Tailwind v4 */
+/* Light theme only: shadcn's `dark:` styles need a .dark class (never set) instead of following the OS dark mode. */
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Theme tokens: Redesign UX/UI · Dojang Ledger (Figma page 09, "Redesign · Design board").
+ * shadcn/ui names kept so existing components keep working; Figma variable names in the comments.
+ */
 @theme inline {
   --font-sans: "IBM Plex Sans Thai", system-ui, sans-serif;
   --font-heading: "Mitr", "IBM Plex Sans Thai", system-ui, sans-serif;
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+
+  /* Type scale from the design board. Body 15–16 px, nothing under 13 px. */
+  --text-display: 2.5rem; /* Mitr 40 · key numbers ("เหลือ 6 ครั้ง") */
+  --text-display--line-height: 1.1;
+  --text-title: 1.75rem; /* Mitr 28 · desktop page title */
+  --text-title--line-height: 1.35;
+  --text-title-sm: 1.625rem; /* Mitr 26 · mobile page title */
+  --text-title-sm--line-height: 1.35;
+  /* not "--text-card": text-card would clash with the --color-card colour and render white */
+  --text-card-title: 1.0625rem; /* Plex SemiBold 17 · card title */
+  --text-card-title--line-height: 1.5;
+  --text-body: 1rem; /* Plex Regular 16 · content */
+  --text-body--line-height: 1.5;
+  --text-label: 0.9375rem; /* Plex 15 · labels, nav, secondary content */
+  --text-label--line-height: 1.5;
+  --text-meta: 0.875rem; /* Plex 14 · meta lines */
+  --text-meta--line-height: 1.5;
+  --text-help: 0.8125rem; /* Plex 13 · helper text, status pills (minimum) */
+  --text-help--line-height: 1.4;
+
+  --radius-sm: calc(var(--radius) - 4px); /* 10 · button M */
+  --radius-md: calc(var(--radius) - 2px); /* 12 · field */
+  --radius-lg: var(--radius); /* 14 · button L */
+  --radius-xl: calc(var(--radius) + 6px); /* 20 · card */
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -20,10 +48,13 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-press: var(--primary-press);
+  --color-primary-soft: var(--primary-soft);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-subtle-foreground: var(--subtle-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
@@ -34,34 +65,43 @@
   --color-warning-foreground: var(--warning-foreground);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
+  --color-gold: var(--gold);
+  --color-gold-soft: var(--gold-soft);
+  --color-gold-foreground: var(--gold-foreground);
+  --color-dojang: var(--dojang);
 }
 
 :root {
-  /* contrast on white: primary 6.5:1, foreground 15:1, muted-foreground 5.9:1, input border 3.1:1 */
-  --radius: 1rem;
-  --background: #ffffff;
-  --foreground: #2a2223;
-  --card: #ffffff;
-  --card-foreground: #2a2223;
+  --radius: 0.875rem;
+  --background: #fbf7f5; /* bg · กระดาษ */
+  --foreground: #231f20; /* ink · หมึก */
+  --card: #ffffff; /* surface */
+  --card-foreground: #231f20;
   --popover: #ffffff;
-  --popover-foreground: #2a2223;
-  --primary: #b3261e;
-  --primary-foreground: #ffffff;
-  --secondary: #fff5f4;
-  --secondary-foreground: #2a2223;
-  --muted: #fff5f4;
-  --muted-foreground: #6e6263;
-  --accent: #fde7e5;
-  --accent-foreground: #8c1d18;
-  /* errors are darker than the brand red and always carry an icon + text */
-  --destructive: #8c1d18;
-  --border: #f0dcda;
-  --input: #a38e8c;
+  --popover-foreground: #231f20;
+  --primary: #b3261e; /* primary · แดง Panipak: one main action per page, errors */
+  --primary-foreground: #ffffff; /* on-primary */
+  --primary-press: #8b1a1f; /* primary-press */
+  --primary-soft: #fbe9e7; /* primary-soft */
+  --secondary: #f4eeeb; /* sunken · Quiet button */
+  --secondary-foreground: #231f20;
+  --muted: #f4eeeb; /* sunken */
+  --muted-foreground: #5e5455; /* ink-2 · หมึกรอง */
+  --subtle-foreground: #776c6d; /* ink-3 */
+  --accent: #f4eeeb; /* sunken · hover and active nav */
+  --accent-foreground: #231f20;
+  --destructive: #8b1a1f; /* primary-press: errors always carry an icon + text */
+  --border: #e6dbd7; /* line */
+  --input: #8c807e; /* field box border: 3:1 or more on white, paper and sunken (WCAG 1.4.11). Darker than Figma's line on purpose (sheet คำถาม Story ข้อ 100) */
   --ring: #b3261e;
-  --warning: #fff4e0;
-  --warning-foreground: #7a4a00;
-  --success: #e7f4ec;
-  --success-foreground: #1e6b3a;
+  --warning: #fff1d6; /* warn-soft */
+  --warning-foreground: #8a5300; /* warn · อำพัน: waiting for review, running out */
+  --success: #e3f3e8; /* ok-soft */
+  --success-foreground: #1e7a44; /* ok · เขียว: confirmed, active */
+  --gold: #f2c14e; /* gold · ทอง: belts, progress to exam, kiosk */
+  --gold-soft: #fff4d6; /* gold-soft */
+  --gold-foreground: #6b4e00; /* gold-ink */
+  --dojang: #1a1617; /* ดำโรงฝึก · kiosk background */
 }
 
 @layer base {
@@ -70,13 +110,22 @@
   }
   body {
     @apply bg-background text-foreground font-sans;
+    line-height: 1.5;
   }
   h1,
   h2,
   h3,
-  [data-slot="card-title"],
   [data-slot="dialog-title"] {
     font-family: var(--font-heading);
     font-weight: 500;
   }
+}
+
+/*
+ * Focus pages (purchase steps, assessment, sell package) replace the mobile app bar and tab bar with their own
+ * back header. A page opts in by rendering <FocusHeader> (data-focus-page); this hides [data-app-chrome="mobile"]
+ * without a client round trip, so there is no flash of the tab bar.
+ */
+body:has([data-focus-page]) [data-app-chrome="mobile"] {
+  display: none;
 }

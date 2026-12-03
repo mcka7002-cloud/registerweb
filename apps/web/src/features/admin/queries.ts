@@ -38,6 +38,32 @@ export async function listBranches(): Promise<BranchRow[]> {
   });
 }
 
+/** One branch with its receipt / VAT / payment settings and when the settings were last saved (D7). */
+export async function getBranch(id: string): Promise<(BranchRow & { updated_at: string | null }) | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("branches")
+    .select("id, code, name, address, tax_id, branch_settings(vat_enabled, vat_inclusive, vat_rate, promptpay_id, bank_account, updated_at)")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) console.error("[getBranch]", error);
+  if (!data) return null;
+  const s = Array.isArray(data.branch_settings) ? data.branch_settings[0] : data.branch_settings;
+  return {
+    id: data.id,
+    code: data.code,
+    name: data.name,
+    address: data.address,
+    tax_id: data.tax_id,
+    vat_enabled: s?.vat_enabled ?? false,
+    vat_inclusive: s?.vat_inclusive ?? true,
+    vat_rate: Number(s?.vat_rate ?? 7),
+    promptpay_id: s?.promptpay_id ?? null,
+    bank_account: s?.bank_account ?? null,
+    updated_at: s?.updated_at ?? null,
+  };
+}
+
 export async function listBranchOptions(): Promise<{ id: string; code: string; name: string }[]> {
   const supabase = await createClient();
   const { data, error } = await supabase.from("branches").select("id, code, name").order("code");

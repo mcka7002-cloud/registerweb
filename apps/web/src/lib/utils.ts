@@ -1,5 +1,15 @@
 import { clsx, type ClassValue } from "clsx";
-import { twMerge } from "tailwind-merge";
+import { extendTailwindMerge } from "tailwind-merge";
+
+/**
+ * The type scale in globals.css (`text-title`, `text-meta`, …) are font sizes. Without this, tailwind-merge reads
+ * them as text colours and `cn("text-title", "text-muted-foreground")` silently drops the size.
+ */
+export const TYPE_SCALE = ["display", "title", "title-sm", "card-title", "body", "label", "meta", "help"] as const;
+
+const twMerge = extendTailwindMerge({
+  extend: { classGroups: { "font-size": [{ text: [...TYPE_SCALE] }] } },
+});
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));

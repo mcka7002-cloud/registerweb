@@ -13,6 +13,8 @@ export interface SessionRow {
   id: string;
   branch_id: string;
   branch: string;
+  /** branch name only, e.g. "สาขาหลัก" */
+  branchName: string;
   class_date: string;
   starts_at: string;
   ends_at: string;
@@ -67,6 +69,7 @@ export async function listSessions(me: Me, today: string, days = 7): Promise<Ses
       id: s.id,
       branch_id: s.branch_id,
       branch: b ? `${b.code} · ${b.name}` : "",
+      branchName: b?.name ?? "",
       class_date: s.class_date,
       starts_at: s.starts_at,
       ends_at: s.ends_at,
@@ -208,6 +211,7 @@ export async function getRoster(sessionId: string): Promise<Roster | null> {
       id: s.id,
       branch_id: s.branch_id,
       branch: b ? `${b.code} · ${b.name}` : "",
+      branchName: b?.name ?? "",
       class_date: s.class_date,
       starts_at: s.starts_at,
       ends_at: s.ends_at,

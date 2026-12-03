@@ -1,10 +1,10 @@
 import { getTranslations } from "next-intl/server";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { StatusPill } from "@/components/ui/status-pill";
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { BranchPicker } from "@/features/admin/components/branch-picker";
+import { DataTable, TD, TH } from "@/features/admin/components/data-table";
 import {
   AddScheduleDialog,
   GenerateSessionsButton,
@@ -12,8 +12,9 @@ import {
 } from "@/features/admin/components/schedule-controls";
 import { listBranchOptions, listSchedules, upcomingSessionSummary } from "@/features/admin/queries";
 import { requireRole } from "@/lib/auth";
-import { formatThaiDate, todayInBangkok } from "@/lib/utils";
+import { cn, formatThaiDate, todayInBangkok } from "@/lib/utils";
 
+/** ตารางเรียน: weekly classes per branch and "สร้างคลาส 4 สัปดาห์ข้างหน้า" (the D5 look; not drawn in Figma). */
 export default async function SchedulePage({ searchParams }: { searchParams: Promise<{ branch?: string }> }) {
   await requireRole("admin");
   const t = await getTranslations("admin.schedule");
@@ -39,54 +40,54 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
         description={t("description")}
         actions={<BranchPicker branches={branches} value={branchId} label={t("branch")} />}
       />
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-muted-foreground">
-          {t("upcoming", { count: summary.count })}
-          {summary.lastDate ? ` ${t("upcomingUntil", { date: formatThaiDate(summary.lastDate) })}` : null}
-        </p>
-        <div className="flex flex-wrap gap-2">
-          <AddScheduleDialog branchId={branchId} />
-          <GenerateSessionsButton branchId={branchId} />
-        </div>
-      </div>
-      {schedules.length === 0 ? (
-        <EmptyState title={t("empty")} />
-      ) : (
-        <Card className="py-2">
-          <CardContent className="px-2">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t("weekday")}</TableHead>
-                  <TableHead>{t("time")}</TableHead>
-                  <TableHead>{t("capacity")}</TableHead>
-                  <TableHead>{t("status")}</TableHead>
-                  <TableHead />
+      <div className="grid gap-6">
+        <section className="flex flex-col gap-4 rounded-2xl border bg-card p-6 md:flex-row md:items-center">
+          <p className="flex-1 text-label text-muted-foreground">
+            {t("upcoming", { count: summary.count })}
+            {summary.lastDate ? ` ${t("upcomingUntil", { date: formatThaiDate(summary.lastDate) })}` : null}
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <AddScheduleDialog branchId={branchId} />
+            <GenerateSessionsButton branchId={branchId} />
+          </div>
+        </section>
+        {schedules.length === 0 ? (
+          <EmptyState title={t("empty")} />
+        ) : (
+          <DataTable>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead className={TH}>{t("weekday")}</TableHead>
+                <TableHead className={TH}>{t("time")}</TableHead>
+                <TableHead className={cn(TH, "text-right")}>{t("capacity")}</TableHead>
+                <TableHead className={TH}>{t("status")}</TableHead>
+                <TableHead className={TH}>
+                  <span className="sr-only">{t("disable")}</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {schedules.map((s) => (
+                <TableRow key={s.id}>
+                  <TableCell className={cn(TD, "font-medium")}>{t(`days.${s.weekday}`)}</TableCell>
+                  <TableCell className={cn(TD, "tabular-nums")}>
+                    {s.starts_at.slice(0, 5)}–{s.ends_at.slice(0, 5)}
+                  </TableCell>
+                  <TableCell className={cn(TD, "text-right tabular-nums text-muted-foreground")}>
+                    {s.capacity ?? t("unlimited")}
+                  </TableCell>
+                  <TableCell className={TD}>
+                    <StatusPill tone={s.is_active ? "ok" : "neutral"}>{s.is_active ? t("active") : t("inactive")}</StatusPill>
+                  </TableCell>
+                  <TableCell className={cn(TD, "text-right")}>
+                    <ToggleScheduleButton id={s.id} isActive={s.is_active} />
+                  </TableCell>
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {schedules.map((s) => (
-                  <TableRow key={s.id} className={s.is_active ? undefined : "text-muted-foreground"}>
-                    <TableCell className="font-medium">{t(`days.${s.weekday}`)}</TableCell>
-                    <TableCell>
-                      {s.starts_at.slice(0, 5)}–{s.ends_at.slice(0, 5)}
-                    </TableCell>
-                    <TableCell>{s.capacity ?? t("unlimited")}</TableCell>
-                    <TableCell>
-                      <Badge variant={s.is_active ? "secondary" : "outline"}>
-                        {s.is_active ? t("active") : t("inactive")}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <ToggleScheduleButton id={s.id} isActive={s.is_active} />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      )}
+              ))}
+            </TableBody>
+          </DataTable>
+        )}
+      </div>
     </>
   );
 }
