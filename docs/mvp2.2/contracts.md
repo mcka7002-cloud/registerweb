@@ -10,7 +10,7 @@ Thai text through next-intl; no business rule re-implemented in TypeScript; desi
 
 Integration branch: `task/mvp2.2`. Each sub-agent first runs `git merge --no-edit task/mvp2.2`.
 
-**Not started yet.** The owner approves a detailed build plan before any code is written.
+Build plan, approved on 2026-12-04: [2026-12-04-mvp2.2-safe-go-live.md](../superpowers/plans/2026-12-04-mvp2.2-safe-go-live.md).
 
 ## What was found (2026-12-04, `main` at f13c2b3)
 
@@ -73,12 +73,12 @@ invoice (#27), PDPA request page and automatic deletion (#57), VAT per item (onl
 
 ### Schema changes
 - `branches`: `legal_name text`, `tax_branch_code text` with `check (tax_branch_code ~ '^[0-9]{5}$')` (`00000` = head office).
-- `documents`: `seller_name`, `seller_branch`, `seller_branch_code`, `seller_address`, `seller_tax_id` (text). Existing rows
-  are filled from their branch. New trigger `documents_locked`: an issued document may change only its void columns and
+- `documents`: `seller_name`, `seller_branch`, `seller_branch_code`, `seller_address`, `seller_tax_id` (text) and
+  `paid_on date not null` (the day the money was received: transfer date for slips, today at the counter). `paid_on` lives on
+  the receipt because parents cannot read `payments`. Existing rows are filled from their branch and the Bangkok date of
+  their payment. New trigger `documents_locked`: an issued document may change only its void columns and
   `status`; anything else raises `DOCUMENT_LOCKED`.
-- `orders.transferred_on date` (slip orders). `payments.paid_on date not null` (the day the money was received): transfer
-  date for slips, today at the counter. Existing rows: Bangkok date of `paid_at`. `payments.paid_at` keeps its meaning
-  (when staff confirmed).
+- `orders.transferred_on date` (slip orders). `payments.paid_at` keeps its meaning (when staff confirmed).
 - `registrations`: `health_consent boolean not null default false`, `consent_version text`.
 - `students.health_consent_at timestamptz`.
 - `consent_log`: `id`, `registration_id`, `student_id`, `kind` (`pdpa` / `health` / `publish`), `granted boolean`,
@@ -107,6 +107,7 @@ logs itself (checked on Postgres 16: a direct update logged 1 row, the same upda
   - `entity_id` is a uuid: the row's `id`, or `branch_id` (branch_settings) or `profile_id` (teachers, profile_branches).
     `belt_ranks` and `uniform_sizes` have no uuid key: `entity_id` stays null and the key goes in `data.key`.
   - `branch_id`: the row's own `branch_id`; for `branches` its `id`; otherwise null (all branches).
+  - `profiles`: `full_name`, `email` and `line_user_id` are logged as `true`, without values; `role` keeps both values.
 - **Not covered:** changes made in the Supabase SQL Editor run as the database owner and are not logged. Who may open the
   Supabase project is checked in #73.
 - **Guard test:** `mvp2_2_test.sql` lists the directly writable tables from `pg_policies` and fails if one has neither the
@@ -117,13 +118,13 @@ logs itself (checked on Postgres 16: a direct update logged 1 row, the same upda
 | Function | Who | Does | Returns | Error codes |
 |---|---|---|---|---|
 | `update_student(p_student, p_fields)` (changed) | staff of branch | Logs `{"changes": {field: [old, new]}}` for fields that really changed; `medical_notes`, `emergency_name`, `emergency_phone` are logged as `true` without values. A new health note needs `health_consent_at` | `{}` | existing + `HEALTH_CONSENT_REQUIRED` |
-| `request_package_purchase(…, p_transferred_on date)` (changed) | linked parent | Stores the transfer date; not in the future, not older than 30 days | existing | existing + `BAD_TRANSFER_DATE` |
-| `review_order(p_order, p_approve, p_reason, p_transferred_on date default null)` (changed) | staff of branch | Null keeps the parent's date (or the day the slip was sent, for orders from before this round). A corrected date is logged with the old one | existing | existing + `BAD_TRANSFER_DATE` |
-| `_fulfill_order` (changed, internal) | — | Sets `payments.paid_on`; membership start, renewal and the package's `paid_on` / `must_start_by` count from it (Spec v1: from the day of payment); copies the seller details to the document | existing | — |
+| `request_package_purchase(…, p_transferred_on date default null)` (changed) | linked parent | Stores the transfer date; null = today, so the web version that is live during a deploy keeps working; not in the future, not older than 30 days | existing | existing + `BAD_TRANSFER_DATE` |
+| `review_order(p_order, p_approve, p_reason, p_transferred_on date default null)` (changed) | staff of branch | Null keeps the parent's date (or the day the slip was sent, for orders from before this round). A corrected date is checked against the day the slip was sent (up to 30 days before it, never in the future) and logged with the old one | existing | existing + `BAD_TRANSFER_DATE` |
+| `_fulfill_order` (changed, internal) | — | Sets `documents.paid_on`; membership start, renewal and the package's `paid_on` / `must_start_by` count from it (Spec v1: from the day of payment); copies the seller details to the document | existing | — |
 | `review_void_document` (changed) | admin | Approving needs a different person from `void_requested_by`. Rejecting one's own request is allowed | existing | existing + `SAME_PERSON` |
 | `approve_registration` (changed) | staff of branch | Copies the health consent to `students.health_consent_at`, fills `consent_log.student_id` | existing | existing + `HEALTH_CONSENT_REQUIRED` |
-| `set_consent(p_student uuid, p_kind text, p_granted boolean, p_version text, p_note text)` | linked parent; staff of branch for a paper form (`p_note` required) | Kinds `health` and `publish`. Writes `consent_log` and the student's current state. Turning health off clears `medical_notes` | `{}` | `FORBIDDEN`, `BAD_INPUT`, `REASON_REQUIRED` |
-| `sales_month(p_month date, p_branch uuid, p_log boolean)` | admin | Receipts paid in the month (`payments.paid_on`) plus older receipts cancelled in it; null branch = all. `p_log` writes `export_sales` to `audit_logs` | rows, see below | `FORBIDDEN`, `BAD_INPUT` |
+| `set_consent(p_student uuid, p_kind text, p_granted boolean, p_version text, p_note text)` | linked parent; staff of branch for a paper form (`p_note` required) | Kinds `health` and `publish`. Writes `consent_log` and the student's current state. Turning health off clears `medical_notes`, also in the `payload` of the child's registration | `{}` | `FORBIDDEN`, `BAD_INPUT`, `REASON_REQUIRED` |
+| `sales_month(p_month date, p_branch uuid, p_log boolean)` | admin | Receipts paid in the month (`documents.paid_on`) plus older receipts cancelled in it; null branch = all. `p_log` writes `export_sales` to `audit_logs` | rows, see below | `FORBIDDEN`, `BAD_INPUT` |
 | `log_app_error(p_place text, p_code text, p_digest text)` | `anon`, `authenticated` | Cuts each text to 80 characters; does nothing above 100 rows an hour; never raises | — | — |
 | `app_health()` | `anon`, `authenticated` | `ok` = fewer than 5 errors in the last hour and `nightly_job` ran in the last 26 hours | `{ok, errors_1h, nightly_ok}` | — |
 | `nightly_job` (changed) | cron | Also writes `job_runs` | — | — |
@@ -137,6 +138,8 @@ the `pdpa`, `health` and `publish` rows of `consent_log`. Old function signature
 - App: every caller goes through `features/payments/actions.ts`, `features/control/actions.ts` and
   `features/students/actions.ts`; each workstream updates the one it owns, after `database.types.ts` is regenerated.
 - Docs: `docs/mvp2/demo-th.md` step 7.2 has one admin ask and approve; it now needs the second admin.
+- Test panel: `features/devtools` finds only `docs/mvp<number>/`; its folder pattern must accept `mvp2.2`, and it gets the
+  user `admin2@demo.test`.
 
 ### Monthly sales file
 UTF-8 with BOM, one row per receipt, ordered by branch and receipt number. Thai headers: วันที่ชำระ, วันที่ออก, เลขที่, สาขา,
@@ -175,7 +178,7 @@ integration branch.
   profile_branches) get a Thai label and show "เดิม → ใหม่"; the rest show the table name and the number of changed fields.
 - `/admin/branches/[id]`: legal name and Revenue Department branch code (Figma 09, D7). The existing tax-ID warning also
   covers these two when VAT is on. A missing value warns; it does not block a sale.
-- Receipt: seller from the document, never from `branches`. Shows วันที่ชำระ (`payments.paid_on`) and วันที่ออก.
+- Receipt: seller from the document, never from `branches`. Shows วันที่ชำระ (`documents.paid_on`) and วันที่ออก.
 - `/admin/queue` and the receipt page: the requester sees the reason instead of an approve button.
 
 ### WS2 notes
@@ -190,7 +193,7 @@ integration branch.
   `docs/privacy/consent-<version>-th.md` (the lead adds it) so an old consent can always be read.
 - Registration form: a third consent box for health data, shown with the health note. Optional; required only when the note
   has text. Button text "เพิ่มนักเรียน" (B-012).
-- Portal receipt list: วันที่ชำระ comes from `payments.paid_on`.
+- Portal receipt list: วันที่ชำระ comes from `documents.paid_on`.
 - Portal: "ความยินยอม" section per child with the health and publish switches, date and version, confirm before turning off.
 - Staff: registration and student pages show each consent with date and version; "บันทึกความยินยอมจากเอกสาร" records a paper form.
 - `/privacy`: all data items in B-120, periods, full list of rights including complaint to the PDPC, ages 10–19, contact.
