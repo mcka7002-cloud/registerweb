@@ -1,13 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { submitRegistration } from "./actions";
 
-const { insert, single } = vi.hoisted(() => {
+const { insert, single, reportError } = vi.hoisted(() => {
   const single = vi.fn();
-  return { single, insert: vi.fn<(row: unknown) => unknown>(() => ({ select: () => ({ single }) })) };
+  return { single, reportError: vi.fn(async () => {}), insert: vi.fn<(row: unknown) => unknown>(() => ({ select: () => ({ single }) })) };
 });
 vi.mock("@/lib/auth", () => ({ requireRole: async () => ({ id: "a0000000-0000-0000-0000-000000000005" }) }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ from: () => ({ insert }) }) }));
 vi.mock("@/lib/files/store", () => ({ putFile: vi.fn() }));
+vi.mock("@/lib/report-error", () => ({ reportError }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 function formData(extra: Record<string, string>): FormData {
@@ -65,5 +66,12 @@ describe("submitRegistration: health consent", () => {
     single.mockResolvedValue({ data: null, error: { message: "HEALTH_CONSENT_REQUIRED", code: "P0001" } });
     const res = await submitRegistration(null, formData({}));
     expect(res).toEqual({ ok: false, code: "INVALID_INPUT", fields: ["health_consent"] });
+    expect(reportError).not.toHaveBeenCalled();
+  });
+
+  it("reports any other database error, so the alert sees that nobody can register", async () => {
+    single.mockResolvedValue({ data: null, error: { message: "permission denied", code: "42501" } });
+    expect(await submitRegistration(null, formData({}))).toEqual({ ok: false, code: "UNKNOWN" });
+    expect(reportError).toHaveBeenCalledExactlyOnceWith("registrations:insert", "42501");
   });
 });

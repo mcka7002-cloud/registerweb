@@ -192,6 +192,28 @@ select pg_temp.check((select paid_on = pg_temp.today() - 40 from public.document
 select pg_temp.check(not exists (select 1 from public.audit_logs where action = 'approve_slip' and entity_id = :'ord1' and data ? 'transferred_on'),
   'ไม่ได้แก้วันที่โอน: ประวัติไม่มีคู่วันที่');
 
+-- เปิดหรือปิด VAT ระหว่างที่สลิปรอตรวจ: อัตราบนใบเสร็จต้องตรงกับยอดที่คิดตอนส่ง
+update public.branch_settings set vat_enabled = false where branch_id = 'b0000000-0000-0000-0000-000000000001';
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000005');
+set local role authenticated;
+select (public.request_package_purchase(:'sid2', :'tpl', false, 'transfer', 'a0000000-0000-0000-0000-000000000005/s4.jpg', pg_temp.today()) ->> 'order_id') as ord4 \gset
+reset role;
+update public.branch_settings set vat_enabled = true where branch_id = 'b0000000-0000-0000-0000-000000000001';
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000003');
+set local role authenticated;
+select public.review_order(:'ord4', true, null);
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000005');
+select (public.request_package_purchase(:'sid2', :'tpl', false, 'transfer', 'a0000000-0000-0000-0000-000000000005/s5.jpg', pg_temp.today()) ->> 'order_id') as ord5 \gset
+reset role;
+update public.branch_settings set vat_enabled = false where branch_id = 'b0000000-0000-0000-0000-000000000001';
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000003');
+set local role authenticated;
+select public.review_order(:'ord5', true, null);
+reset role;
+update public.branch_settings set vat_enabled = true where branch_id = 'b0000000-0000-0000-0000-000000000001';
+select pg_temp.check((select vat_rate = 0 and vat_amount = 0 from public.documents where order_id = :'ord4'), 'ส่งตอนปิด VAT ยืนยันตอนเปิด: ใบเสร็จไม่มี VAT');
+select pg_temp.check((select vat_rate = 7 and vat_amount > 0 from public.documents where order_id = :'ord5'), 'ส่งตอนเปิด VAT ยืนยันตอนปิด: ใบเสร็จยังเป็น VAT 7%');
+
 -- ============================================================
 -- B-117 ยกเลิกใบเสร็จต้องให้แอดมินอีกคนอนุมัติ
 -- ============================================================
@@ -342,6 +364,29 @@ select public.update_student(:'sid5', '{"medical_notes":"แพ้นม"}');
 select pg_temp.check((select medical_notes = 'แพ้นม' and health_consent_at is not null from public.students where id = :'sid5')
   and (select given_by = auth.uid() and note = 'แบบฟอร์มกระดาษ 4 ธ.ค.' from public.consent_log where student_id = :'sid5' and registration_id is null)
   and (select count(*) = 4 from public.consent_log where student_id = :'sid5'), 'บันทึกความยินยอมจากเอกสาร แล้วใส่ข้อควรระวังได้');
+reset role;
+
+-- ใบสมัครที่ไม่รับ: ไม่เก็บข้อควรระวัง (ผู้ปกครองไม่มีหน้าให้ถอน)
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000005');
+set local role authenticated;
+select pg_temp.apply('d0000000-0000-0000-0000-000000000013', 'ลมชัก', true);
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000003');
+select public.reject_registration('d0000000-0000-0000-0000-000000000013', 'วันเกิดผิด ส่งใหม่');
+select pg_temp.check((select status = 'rejected' and not payload ? 'medical_notes' and payload ->> 'first_name' = 'ภู'
+  from public.registrations where id = 'd0000000-0000-0000-0000-000000000013'), 'ไม่รับใบสมัคร: ลบข้อควรระวัง ข้อมูลอื่นอยู่ครบ');
+reset role;
+-- ใบสมัครที่ส่งก่อนมีช่องยินยอมข้อมูลสุขภาพ: ครูล้างข้อความแล้วอนุมัติ ใบสมัครต้องไม่เก็บข้อความไว้
+update public.registrations set payload = payload || '{"medical_notes":"หอบหืด"}', health_consent = false, status = 'pending' where id = 'd0000000-0000-0000-0000-000000000013';
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000003');
+set local role authenticated;
+select (public.approve_registration('d0000000-0000-0000-0000-000000000013', '{"medical_notes":""}') ->> 'student_id') as sid6 \gset
+select pg_temp.check((select medical_notes is null from public.students where id = :'sid6')
+  and (select not payload ? 'medical_notes' from public.registrations where id = 'd0000000-0000-0000-0000-000000000013'), 'อนุมัติใบสมัครที่ไม่มีความยินยอมสุขภาพ: ไม่เหลือข้อความในใบสมัคร');
+
+-- อีเมลในบัญชีใช้จับคู่ผู้ปกครองกับนักเรียน (link_parent): เจ้าของบัญชีแก้เองไม่ได้
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000007');
+select pg_temp.check(pg_temp.err($q$update public.profiles set email = 'yaai@example.com' where id = auth.uid()$q$) = 'FORBIDDEN', 'ผู้ใช้เปลี่ยนอีเมลในบัญชีตัวเองเป็นของคนอื่นไม่ได้');
+select pg_temp.check(pg_temp.err($q$update public.profiles set full_name = 'คุณพ่อ ใหม่' where id = auth.uid()$q$) = 'NO ERROR', 'ผู้ใช้ยังแก้ชื่อตัวเองได้');
 reset role;
 
 -- ============================================================

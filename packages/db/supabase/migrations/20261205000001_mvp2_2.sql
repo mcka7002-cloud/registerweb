@@ -141,6 +141,20 @@ begin
 end $$;
 create trigger documents_locked before update on public.documents for each row execute function public.documents_locked();
 
+-- อัตรา VAT ตอนคิดยอด: สลิปอาจรอตรวจข้ามวันที่แอดมินเปิดหรือปิด VAT และใบเสร็จที่ออกแล้วแก้ไม่ได้
+alter table public.orders
+  add column vat_rate numeric(5,2),                             -- null = รายการก่อนมีช่องนี้
+  add column vat_inclusive boolean;
+create function public.orders_vat() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  select case when vat_enabled then vat_rate else 0 end, vat_inclusive into new.vat_rate, new.vat_inclusive
+    from public.branch_settings where branch_id = new.branch_id;
+  return new;
+end $$;
+create trigger orders_vat before insert on public.orders for each row execute function public.orders_vat();
+revoke execute on function public.orders_vat() from public, anon, authenticated;
+
 create or replace function public._fulfill_order(p_order uuid) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
@@ -204,8 +218,8 @@ begin
       vat_inclusive, vat_amount, total, issued_by, paid_on,
       seller_name, seller_branch, seller_branch_code, seller_address, seller_tax_id)
   values (o.branch_id, 'receipt', v_doc_no, o.id, v_customer, o.subtotal,
-          case when coalesce(bs.vat_enabled, false) then bs.vat_rate else 0 end,
-          coalesce(bs.vat_inclusive, true), o.vat_amount, o.total, auth.uid(), v_paid,
+          coalesce(o.vat_rate, case when o.vat_amount > 0 then bs.vat_rate else 0 end),
+          coalesce(o.vat_inclusive, bs.vat_inclusive, true), o.vat_amount, o.total, auth.uid(), v_paid,
           b.legal_name, b.name, b.tax_branch_code, b.address, b.tax_id)
   returning id into v_doc;
 
@@ -451,6 +465,28 @@ begin
 end $$;
 create trigger registrations_consent_log after insert on public.registrations for each row execute function public.registrations_consent_log();
 
+-- ใบสมัครที่ไม่รับไม่มีนักเรียน ผู้ปกครองจึงถอนความยินยอมเองไม่ได้: ลบข้อควรระวังทันทีที่ไม่รับ
+create or replace function public.reject_registration(p_registration uuid, p_reason text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare r public.registrations%rowtype;
+begin
+  select * into r from public.registrations where id = p_registration for update;
+  if r.id is null or not (public.is_staff() and public.has_branch(r.branch_id)) then
+    raise exception 'FORBIDDEN';
+  end if;
+  if r.status not in ('pending', 'trial_booked') then raise exception 'NOT_PENDING'; end if;
+  if coalesce(trim(p_reason), '') = '' then raise exception 'REASON_REQUIRED'; end if;
+
+  update public.registrations
+     set status = 'rejected', reject_reason = trim(p_reason), reviewed_by = auth.uid(), reviewed_at = now(),
+         payload = payload - 'medical_notes'
+   where id = r.id;
+  insert into public.audit_logs (branch_id, actor_id, action, entity, entity_id, data)
+    values (r.branch_id, auth.uid(), 'reject', 'registrations', r.id, jsonb_build_object('reason', trim(p_reason)));
+  return '{}'::jsonb;
+end $$;
+update public.registrations set payload = payload - 'medical_notes' where status = 'rejected' and payload ? 'medical_notes';
+
 create or replace function public.approve_registration(p_registration uuid, p_student jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
@@ -516,7 +552,8 @@ begin
   end loop;
 
   update public.registrations
-     set status = 'approved', reviewed_by = auth.uid(), reviewed_at = now(), student_id = v_student
+     set status = 'approved', reviewed_by = auth.uid(), reviewed_at = now(), student_id = v_student,
+         payload = case when r.health_consent then payload else payload - 'medical_notes' end
    where id = r.id;
   update public.consent_log set student_id = v_student where registration_id = r.id and student_id is null;
 
@@ -564,6 +601,22 @@ end $$;
 revoke execute on function public.consent_log_locked(), public.registrations_health(), public.registrations_consent_log() from public, anon, authenticated;
 revoke execute on function public.set_consent(uuid, text, boolean, text, text) from public, anon;
 grant execute on function public.set_consent(uuid, text, boolean, text, text) to authenticated;
+
+-- ============================================================
+-- 6.1 อีเมลใน profiles มาจากบัญชี Google (handle_new_user) และ link_parent ใช้จับคู่ผู้ปกครองกับนักเรียน
+--     เดิมเจ้าของบัญชีแก้เองผ่าน API ได้ จึงใส่อีเมลของครอบครัวอื่นแล้วถูกเชื่อมกับลูกเขาได้
+-- ============================================================
+create or replace function public.protect_own_role() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  if new.id = auth.uid() and (new.role is distinct from old.role or new.email is distinct from old.email) then
+    raise exception 'FORBIDDEN';
+  end if;
+  return new;
+end $$;
+drop trigger profiles_protect_own_role on public.profiles;
+create trigger profiles_protect_own_role before update of role, email on public.profiles
+  for each row execute function public.protect_own_role();
 
 -- ============================================================
 -- 7. S-010 บันทึกข้อผิดพลาดของแอป + ตรวจสุขภาพระบบ (/api/health อ่านจาก app_health)

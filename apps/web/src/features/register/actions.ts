@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/auth";
 import type { Json } from "@/lib/database.types";
 import { putFile } from "@/lib/files/store";
+import { reportError } from "@/lib/report-error";
 import { createClient } from "@/lib/supabase/server";
 import { CONSENT_VERSION } from "./consent";
 import {
@@ -100,6 +101,7 @@ export async function submitRegistration(_prev: RegisterResult | null, formData:
   if (error?.message === "HEALTH_CONSENT_REQUIRED") return { ok: false, code: "INVALID_INPUT", fields: ["health_consent"] };
   if (error || !data) {
     console.error("[submitRegistration] insert failed", error);
+    await reportError("registrations:insert", error?.code || "UNKNOWN");
     return { ok: false, code: "UNKNOWN" };
   }
 

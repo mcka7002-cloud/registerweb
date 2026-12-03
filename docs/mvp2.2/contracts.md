@@ -78,9 +78,13 @@ invoice (#27), PDPA request page and automatic deletion (#57), VAT per item (onl
   the receipt because parents cannot read `payments`. Existing rows are filled from their branch and the Bangkok date of
   their payment. New trigger `documents_locked`: an issued document may change only its void columns and
   `status`; anything else raises `DOCUMENT_LOCKED`.
+- `orders.vat_rate`, `orders.vat_inclusive`: the branch's VAT when the amounts were worked out (trigger `orders_vat`). The receipt
+  takes them from the order, so switching VAT while a slip waits cannot print a rate that does not match the amount.
 - `orders.transferred_on date` (slip orders). `payments.paid_at` keeps its meaning (when staff confirmed).
 - `registrations`: `health_consent boolean not null default false`, `consent_version text`.
 - `students.health_consent_at timestamptz`.
+- `profiles.email`: the account holder can no longer change it (trigger `protect_own_role`), because `link_parent` finds the
+  parent by it. Found in the review of this round; the hole is older.
 - `consent_log`: `id`, `registration_id`, `student_id`, `kind` (`pdpa` / `health` / `publish`), `granted boolean`,
   `version text`, `note text`, `given_by uuid`, `created_at`. No delete, no update except filling an empty `student_id`.
   Read: the linked parent and staff of the branch. No direct writes.
@@ -122,7 +126,8 @@ logs itself (checked on Postgres 16: a direct update logged 1 row, the same upda
 | `review_order(p_order, p_approve, p_reason, p_transferred_on date default null)` (changed) | staff of branch | Null keeps the parent's date (or the day the slip was sent, for orders from before this round). A corrected date may not be later than the day the slip was sent, nor more than 30 days before it, and is logged with the old one | existing | existing + `BAD_TRANSFER_DATE` |
 | `_fulfill_order` (changed, internal) | — | Sets `documents.paid_on`; membership start, renewal and the package's `paid_on` / `must_start_by` count from it (Spec v1: from the day of payment); copies the seller details to the document | existing | — |
 | `review_void_document` (changed) | admin | Approving needs a different person from `void_requested_by`. Rejecting one's own request is allowed | existing | existing + `SAME_PERSON` |
-| `approve_registration` (changed) | staff of branch | Copies the health consent to `students.health_consent_at`, fills `consent_log.student_id` | existing | existing + `HEALTH_CONSENT_REQUIRED` |
+| `reject_registration` (changed) | staff of branch | Also deletes the health note from the application: without a student the parent has no page to withdraw on | existing | existing |
+| `approve_registration` (changed) | staff of branch | Copies the health consent to `students.health_consent_at`, fills `consent_log.student_id`. Without the consent the note is deleted from the application too | existing | existing + `HEALTH_CONSENT_REQUIRED` |
 | `set_consent(p_student uuid, p_kind text, p_granted boolean, p_version text, p_note text)` | linked parent; staff of branch for a paper form (`p_note` required) | Kinds `health` and `publish`. Writes `consent_log` and the student's current state. Turning health off clears `medical_notes`, also in the `payload` of the child's registration | `{}` | `FORBIDDEN`, `BAD_INPUT`, `REASON_REQUIRED` |
 | `sales_month(p_month date, p_branch uuid, p_log boolean)` | admin | Receipts paid in the month (`documents.paid_on`) plus older receipts cancelled in it; null branch = all. `p_log` writes `export_sales` to `audit_logs` | rows, see below | `FORBIDDEN`, `BAD_INPUT` |
 | `log_app_error(p_place text, p_code text, p_digest text)` | `anon`, `authenticated` | Cuts each text to 80 characters; does nothing above 100 rows an hour; never raises | — | — |
@@ -203,7 +208,8 @@ integration branch.
   the staff roster page. Never added to a kiosk query.
 
 ### Lead notes (#90)
-- `lib/report-error.ts` calls `log_app_error`; used by `callRpc` for `UNKNOWN` and by `onRequestError` in
+- `lib/report-error.ts` calls `log_app_error`; used by `callRpc` for `UNKNOWN`, by `putFile` and the registration insert when
+  they fail, and by `onRequestError` in
   `src/instrumentation.ts`. First prove on a preview build that OpenNext runs `onRequestError`; if it does not, report from
   an `app/error.tsx` boundary instead (the app has none today).
 - `/api/health` is public (add it to the signed-out paths in `lib/supabase/middleware.ts`), returns only `{ok}` with 200 or

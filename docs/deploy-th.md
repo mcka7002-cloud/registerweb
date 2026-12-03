@@ -161,6 +161,7 @@ pg_restore --list db.dump | less
 
 - [ ] Actions → **Prod DB backup** ผ่านทุกคืน · R2 มีไฟล์ล่าสุด
 - [ ] Actions → **Prod health check** ไม่มีรอบไหนแดง (ตรวจทุก 30 นาที) · ถ้าแดงที่ข้อ "App errors and nightly job" ดูว่าอะไรเสียด้วย SQL Editor: `select * from public.app_errors order by created_at desc limit 20;` และ `select * from public.job_runs;`
+  - ช่อง `place` ปกติเป็นชื่อหน้า (`/staff/payments`) `rpc:ชื่อฟังก์ชัน` `files:…` หรือ `registrations:insert` · ถ้าเป็นข้อความอื่นแปลว่ามีคนยิงเล่นจากภายนอก (ฟังก์ชันนี้เรียกได้โดยไม่ต้องเข้าสู่ระบบ เก็บไม่เกิน 100 แถวต่อชั่วโมง) ลบได้ด้วย `delete from public.app_errors where place = '…';` แล้ว `/api/health` จะกลับเป็นปกติ
 - [ ] SQL Editor: `select status, start_time from cron.job_run_details order by start_time desc limit 7;` ต้องเป็น `succeeded` ทุกคืน
 - [ ] Supabase → Reports: ขนาดฐานข้อมูล (เกณฑ์ข้อ 9) · Cloudflare → R2: ขนาดไฟล์
 - [ ] อีเมลแจ้งเตือนจาก Supabase / Cloudflare / GitHub (Dependabot, security)

@@ -859,14 +859,14 @@ isOneToOne: false
                   ]
                 },"orders": {
                   Row: {
-                    "account_id": string | null,"branch_id": string,"created_at": string,"created_by": string,"discount": number,"id": string,"pay_method": Database["public"]['Enums']["payment_method"] | null,"promotion_id": string | null,"reject_reason": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"slip_path": string | null,"status": Database["public"]['Enums']["order_status"],"subtotal": number,"total": number,"transferred_on": string | null,"vat_amount": number
+                    "account_id": string | null,"branch_id": string,"created_at": string,"created_by": string,"discount": number,"id": string,"pay_method": Database["public"]['Enums']["payment_method"] | null,"promotion_id": string | null,"reject_reason": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"slip_path": string | null,"status": Database["public"]['Enums']["order_status"],"subtotal": number,"total": number,"transferred_on": string | null,"vat_amount": number,"vat_inclusive": boolean | null,"vat_rate": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "account_id"?: string | null,"branch_id": string,"created_at"?: string,"created_by": string,"discount"?: number,"id"?: string,"pay_method"?: Database["public"]['Enums']["payment_method"] | null,"promotion_id"?: string | null,"reject_reason"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"slip_path"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"subtotal"?: number,"total"?: number,"transferred_on"?: string | null,"vat_amount"?: number
+                    "account_id"?: string | null,"branch_id": string,"created_at"?: string,"created_by": string,"discount"?: number,"id"?: string,"pay_method"?: Database["public"]['Enums']["payment_method"] | null,"promotion_id"?: string | null,"reject_reason"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"slip_path"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"subtotal"?: number,"total"?: number,"transferred_on"?: string | null,"vat_amount"?: number,"vat_inclusive"?: boolean | null,"vat_rate"?: number | null
                   }
                   Update: {
-                    "account_id"?: string | null,"branch_id"?: string,"created_at"?: string,"created_by"?: string,"discount"?: number,"id"?: string,"pay_method"?: Database["public"]['Enums']["payment_method"] | null,"promotion_id"?: string | null,"reject_reason"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"slip_path"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"subtotal"?: number,"total"?: number,"transferred_on"?: string | null,"vat_amount"?: number
+                    "account_id"?: string | null,"branch_id"?: string,"created_at"?: string,"created_by"?: string,"discount"?: number,"id"?: string,"pay_method"?: Database["public"]['Enums']["payment_method"] | null,"promotion_id"?: string | null,"reject_reason"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"slip_path"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"subtotal"?: number,"total"?: number,"transferred_on"?: string | null,"vat_amount"?: number,"vat_inclusive"?: boolean | null,"vat_rate"?: number | null
                   }
                   Relationships: [
                     {
@@ -1648,17 +1648,8 @@ isOneToOne: false
               "net": number,"total": number,"vat": number
             }[]
                            },
-"dearmor":
-{ Args: { "": string }; Returns: string
-                           },
 "exam_eligible":
 { Args: { "s": string }; Returns: boolean
-                           },
-"gen_random_uuid":
-{ Args: Record<PropertyKey, never>; Returns: string
-                           },
-"gen_salt":
-{ Args: { "": string }; Returns: string
                            },
 "generate_class_sessions":
 { Args: { "p_branch": string,"p_from": string,"p_to": string }; Returns: Json
@@ -1701,9 +1692,6 @@ isOneToOne: false
                            },
 "owns_student":
 { Args: { "s": string }; Returns: boolean
-                           },
-"pgp_armor_headers":
-{ Args: { "": string }; Returns: Record<string, unknown>[]
                            },
 "purchase_options":
 { Args: { "p_student": string }; Returns: Json
