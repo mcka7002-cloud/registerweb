@@ -44,8 +44,8 @@ insert into public.profile_branches values
 -- ============================================================
 select pg_temp.check((select bool_and(has_function_privilege('authenticated', f, 'execute') and not has_function_privilege('anon', f, 'execute'))
   from unnest(array['public.purchase_options(uuid)',
-    'public.request_package_purchase(uuid,uuid,boolean,public.payment_method,text)',
-    'public.review_order(uuid,boolean,text)']) f), 'RPC ใหม่ grant ให้ authenticated เท่านั้น');
+    'public.request_package_purchase(uuid,uuid,boolean,public.payment_method,text,date)',
+    'public.review_order(uuid,boolean,text,date)']) f), 'RPC ใหม่ grant ให้ authenticated เท่านั้น');
 select pg_temp.check(not has_function_privilege('authenticated', 'public._fulfill_order(uuid)', 'execute')
   and not has_function_privilege('authenticated',
     'public._create_package_order(uuid,uuid,boolean,public.order_status,public.payment_method,text)', 'execute'),

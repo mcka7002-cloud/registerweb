@@ -106,4 +106,90 @@ select public.update_student(:'sid', '{"nickname":"ใหม่"}');
 reset role;
 select pg_temp.check((select count(*) = 1 from public.audit_logs where action = 'update' and entity_id = :'sid'), 'ไม่มีอะไรเปลี่ยน ไม่มีประวัติ');
 
+-- ============================================================
+-- B-116 ใบเสร็จเก็บข้อมูลผู้ขาย · B-119 วันที่รับเงินจริง
+-- ============================================================
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000003');
+set local role authenticated;
+select (public.sell_package(:'sid', :'tpl', true, 'cash') ->> 'document_id') as doc1 \gset
+reset role;
+select pg_temp.check((select paid_on = pg_temp.today() from public.documents where id = :'doc1'), 'ขายหน้าร้าน: วันที่ชำระ = วันนี้');
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000001');
+set local role authenticated;
+update public.branches set name = 'สาขาใหม่', address = '2 ถนนใหม่', tax_id = '0105500000002', legal_name = 'บริษัท ทดสอบ จำกัด',
+  tax_branch_code = '00001' where id = 'b0000000-0000-0000-0000-000000000001';
+select pg_temp.check(pg_temp.err($q$update public.branches set tax_branch_code = '1' where code = 'BKK'$q$) like '%check%', 'รหัสสาขาสรรพากรต้องมี 5 หลัก');
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000003');
+select (public.sell_package(:'sid', :'tpl', false, 'cash') ->> 'document_id') as doc2 \gset
+reset role;
+select pg_temp.check((select seller_branch = 'สาขาหลัก' and seller_address = '1 ถนนเดิม' and seller_tax_id = '0105500000001'
+  and seller_name is null and seller_branch_code is null from public.documents where id = :'doc1'), 'แก้สาขาแล้ว ใบเสร็จเก่าไม่เปลี่ยน');
+select pg_temp.check((select seller_branch = 'สาขาใหม่' and seller_address = '2 ถนนใหม่' and seller_tax_id = '0105500000002'
+  and seller_name = 'บริษัท ทดสอบ จำกัด' and seller_branch_code = '00001' from public.documents where id = :'doc2'), 'ใบเสร็จใหม่ใช้ข้อมูลผู้ขายใหม่');
+select pg_temp.check(pg_temp.err(format('update public.documents set total = 1 where id = %L', :'doc1')) = 'DOCUMENT_LOCKED'
+  and pg_temp.err(format('update public.documents set seller_name = %L where id = %L', 'x', :'doc1')) = 'DOCUMENT_LOCKED',
+  'แก้ยอดหรือผู้ขายบนใบเสร็จไม่ได้');
+
+-- วันที่โอนที่ผู้ปกครองส่ง
+insert into public.registrations (id, branch_id, account_id, payload, pdpa_consent) values
+  ('d0000000-0000-0000-0000-000000000002', 'b0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000005',
+   '{"first_name":"ฟ้า","last_name":"ใจดี","first_name_en":"Fah","last_name_en":"Jaidee","birth_date":"2018-01-01"}', true);
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000003');
+set local role authenticated;
+select (public.approve_registration('d0000000-0000-0000-0000-000000000002', '{}') ->> 'student_id') as sid2 \gset
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000005');
+select pg_temp.check(pg_temp.err(format('select public.request_package_purchase(%L, %L, true, %L, %L, %L)', :'sid2', :'tpl', 'transfer',
+    'a0000000-0000-0000-0000-000000000005/s1.jpg', pg_temp.today() + 1)) = 'BAD_TRANSFER_DATE'
+  and pg_temp.err(format('select public.request_package_purchase(%L, %L, true, %L, %L, %L)', :'sid2', :'tpl', 'transfer',
+    'a0000000-0000-0000-0000-000000000005/s1.jpg', pg_temp.today() - 31)) = 'BAD_TRANSFER_DATE', 'วันที่โอนพรุ่งนี้ หรือเกิน 30 วัน ไม่รับ');
+select (public.request_package_purchase(:'sid2', :'tpl', true, 'transfer', 'a0000000-0000-0000-0000-000000000005/s1.jpg',
+  pg_temp.today() - 30) ->> 'order_id') as ord1 \gset
+reset role;
+select pg_temp.check((select transferred_on = pg_temp.today() - 30 from public.orders where id = :'ord1'), 'วันที่โอน 30 วันก่อน รับได้');
+-- โอนสิ้นเดือนก่อน ยืนยันเดือนนี้ (ตั้งวันตรง ๆ: วันที่ 31 ของเดือนจะห่างเกิน 30 วัน)
+update public.orders set transferred_on = date_trunc('month', pg_temp.today())::date - 1 where id = :'ord1';
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000003');
+set local role authenticated;
+select public.review_order(:'ord1', true, null) as ok1 \gset
+reset role;
+select pg_temp.check((select d.paid_on = date_trunc('month', pg_temp.today())::date - 1 and d.doc_no like 'RC-BKK-' || extract(year from pg_temp.today()) || '-%'
+  and (d.issued_at at time zone 'Asia/Bangkok')::date = pg_temp.today() from public.documents d where d.order_id = :'ord1'),
+  'สลิปโอนสิ้นเดือนก่อน: วันที่ชำระเดือนก่อน เลขและวันที่ออกใบเสร็จเป็นวันนี้');
+select pg_temp.check((select paid_on = date_trunc('month', pg_temp.today())::date - 1 and must_start_by = (paid_on + interval '1 year')::date
+  from public.student_packages where student_id = :'sid2')
+  and (select starts_on = date_trunc('month', pg_temp.today())::date - 1 from public.memberships where student_id = :'sid2'),
+  'แพ็กเกจและสมาชิกนับจากวันที่โอน');
+
+-- สลิปที่ส่งก่อนมีช่องวันที่โอน
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000005');
+set local role authenticated;
+select (public.request_package_purchase(:'sid2', :'tpl', false, 'transfer', 'a0000000-0000-0000-0000-000000000005/s2.jpg') ->> 'order_id') as ord2 \gset
+reset role;
+select pg_temp.check((select transferred_on = pg_temp.today() from public.orders where id = :'ord2'), 'ไม่ส่งวันที่โอน (เว็บรุ่นเดิม) = วันนี้');
+update public.orders set transferred_on = null, created_at = now() - interval '5 days' where id = :'ord2';
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000003');
+set local role authenticated;
+select public.review_order(:'ord2', true, null);
+reset role;
+select pg_temp.check((select paid_on = pg_temp.today() - 5 from public.documents where order_id = :'ord2'), 'สลิปเก่าที่ไม่มีวันที่โอน: ใช้วันที่ส่งสลิป');
+
+-- ครูแก้วันที่โอนตามสลิป
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000005');
+set local role authenticated;
+select (public.request_package_purchase(:'sid2', :'tpl', false, 'transfer', 'a0000000-0000-0000-0000-000000000005/s3.jpg', pg_temp.today()) ->> 'order_id') as ord3 \gset
+reset role;
+update public.orders set created_at = now() - interval '35 days', transferred_on = pg_temp.today() - 36 where id = :'ord3';
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000003');
+set local role authenticated;
+select pg_temp.check(pg_temp.err(format('select public.review_order(%L, true, null, %L)', :'ord3', pg_temp.today() - 34)) = 'BAD_TRANSFER_DATE'
+  and pg_temp.err(format('select public.review_order(%L, true, null, %L)', :'ord3', pg_temp.today() - 66)) = 'BAD_TRANSFER_DATE',
+  'ครูแก้วันที่โอน: หลังวันที่ส่งสลิป หรือก่อนเกิน 30 วัน ไม่รับ');
+select public.review_order(:'ord3', true, null, pg_temp.today() - 40);
+reset role;
+select pg_temp.check((select paid_on = pg_temp.today() - 40 from public.documents where order_id = :'ord3')
+  and (select data -> 'transferred_on' = jsonb_build_array(pg_temp.today() - 36, pg_temp.today() - 40) and data ->> 'paid_on' = (pg_temp.today() - 40)::text
+       from public.audit_logs where action = 'approve_slip' and entity_id = :'ord3'), 'ครูแก้วันที่โอน: ใช้วันที่แก้ ประวัติมีทั้งสองวัน');
+select pg_temp.check(not exists (select 1 from public.audit_logs where action = 'approve_slip' and entity_id = :'ord1' and data ? 'transferred_on'),
+  'ไม่ได้แก้วันที่โอน: ประวัติไม่มีคู่วันที่');
+
 rollback;
