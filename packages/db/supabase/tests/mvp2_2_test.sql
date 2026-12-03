@@ -88,4 +88,22 @@ select pg_temp.check((select count(*) = 0 from pg_policies p
     and not exists (select 1 from pg_trigger g where g.tgrelid = format('public.%I', p.tablename)::regclass and g.tgname = 'audit_direct_write')),
   'ทุกตารางที่เขียนตรงได้มีประวัติ (เพิ่มตารางใหม่ต้องใส่ trigger audit_direct_write)');
 
+-- ============================================================
+-- B-115 แก้ข้อมูลนักเรียน: ค่าเดิมคู่ค่าใหม่
+-- ============================================================
+insert into public.registrations (id, branch_id, account_id, payload, pdpa_consent) values
+  ('d0000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000005',
+   '{"first_name":"ต้น","last_name":"ใจดี","first_name_en":"Ton","last_name_en":"Jaidee","nickname":"เดิม","birth_date":"2017-05-01"}', true);
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000003');
+set local role authenticated;
+select (public.approve_registration('d0000000-0000-0000-0000-000000000001', '{}') ->> 'student_id') as sid \gset
+select public.update_student(:'sid', '{"nickname":"ใหม่","emergency_phone":"0811111111","first_name":"ต้น"}');
+reset role;
+select pg_temp.check((select data = '{"changes":{"nickname":["เดิม","ใหม่"],"emergency_phone":true}}' from public.audit_logs
+  where action = 'update' and entity_id = :'sid'), 'แก้นักเรียน: ค่าเดิมคู่ค่าใหม่ ไม่เก็บเบอร์ฉุกเฉิน ไม่บันทึกช่องที่ไม่เปลี่ยน');
+set local role authenticated;
+select public.update_student(:'sid', '{"nickname":"ใหม่"}');
+reset role;
+select pg_temp.check((select count(*) = 1 from public.audit_logs where action = 'update' and entity_id = :'sid'), 'ไม่มีอะไรเปลี่ยน ไม่มีประวัติ');
+
 rollback;
