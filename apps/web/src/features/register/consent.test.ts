@@ -1,5 +1,8 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { consentStates, type ConsentLogRow } from "./consent";
+import register from "../../../messages/th/register.json";
+import { CONSENT_VERSION, consentStates, type ConsentLogRow } from "./consent";
 
 const row = (id: number, kind: string, granted: boolean, extra: Partial<ConsentLogRow> = {}): ConsentLogRow => ({
   id,
@@ -47,5 +50,14 @@ describe("consentStates", () => {
 
   it("keeps the source that staff typed for a paper form", () => {
     expect(state("health", [row(1, "health", true, { registration_id: null, note: "แบบฟอร์มกระดาษ" })])?.note).toBe("แบบฟอร์มกระดาษ");
+  });
+});
+
+describe("the archive of consent texts", () => {
+  it("holds every text of the current version, word for word", () => {
+    const file = path.resolve(__dirname, `../../../../../docs/privacy/consent-${CONSENT_VERSION}-th.md`);
+    const archive = readFileSync(file, "utf8");
+    const { pdpaTitle, pdpa, healthTitle, health, publishTitle, publish } = register.fields;
+    for (const text of [pdpaTitle, pdpa, healthTitle, health, publishTitle, publish]) expect(archive).toContain(text);
   });
 });

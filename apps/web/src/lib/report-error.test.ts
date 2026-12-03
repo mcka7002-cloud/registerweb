@@ -26,7 +26,7 @@ describe("reportError", () => {
   });
 
   it("sends the cleaned place, the code and the digest to log_app_error", async () => {
-    const fetchMock = vi.fn(async (_url: unknown, _init?: RequestInit) => new Response(null, { status: 204 }));
+    const fetchMock = vi.fn<typeof fetch>(async () => new Response(null, { status: 204 }));
     vi.stubGlobal("fetch", fetchMock);
     await reportError("/portal?invite=secret", "RENDER", "123");
     const [url, init] = fetchMock.mock.calls[0]!;
