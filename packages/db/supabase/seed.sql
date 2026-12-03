@@ -1,13 +1,13 @@
 -- Seed สำหรับ local dev + demo เท่านั้น (supabase db reset รันไฟล์นี้หลัง migrations)
 -- ผู้ใช้ทดสอบ (local เท่านั้น) รหัสผ่านเดียวกันทุกคน: Demo#2026
---   admin@demo.test · manager@demo.test · teacher@demo.test · parent@demo.test · kiosk@demo.test
+--   admin@demo.test · admin2@demo.test (อนุมัติยกเลิกใบเสร็จที่ admin ขอ) · manager@demo.test · teacher@demo.test · parent@demo.test · kiosk@demo.test
 --   newparent@demo.test (ผู้ปกครองที่ยังไม่มีนักเรียนในบัญชี: หน้า M1b)
 -- ห้ามใช้ไฟล์นี้กับฐานข้อมูล production
 
 -- ---------- สาขา ----------
 -- เลขผู้เสียภาษีเดโม 0999999999999 ไม่ใช่เลขจริง (ให้ใบเสร็จเดโมครบทุกช่อง)
-insert into public.branches (id, code, name, address, tax_id) values
-  ('11111111-0000-0000-0000-000000000001', 'BKK', 'สาขาหลัก', 'กรุงเทพมหานคร', '0999999999999');
+insert into public.branches (id, code, name, address, tax_id, legal_name, tax_branch_code) values
+  ('11111111-0000-0000-0000-000000000001', 'BKK', 'สาขาหลัก', 'กรุงเทพมหานคร', '0999999999999', 'บริษัท ตัวอย่าง จำกัด', '00000');
 -- ช่องทางชำระเงินเดโม: เลขพร้อมเพย์ 0000000000 ไม่ใช่บัญชีจริง ห้ามโอนเงินจริง
 insert into public.branch_settings (branch_id, vat_enabled, vat_inclusive, vat_rate, promptpay_id, bank_account) values
   ('11111111-0000-0000-0000-000000000001', true, true, 7, '0000000000', 'บัญชีเดโม (ไม่ใช่บัญชีจริง) ธนาคารตัวอย่าง 000-0-00000-0');
@@ -33,7 +33,8 @@ select '00000000-0000-0000-0000-000000000000', u.id, 'authenticated', 'authentic
     ('22222222-0000-0000-0000-000000000003'::uuid, 'teacher@demo.test', 'ครูสมชาย ทดสอบ'),
     ('22222222-0000-0000-0000-000000000004'::uuid, 'parent@demo.test', 'คุณแม่ ทดสอบ'),
     ('22222222-0000-0000-0000-000000000005'::uuid, 'kiosk@demo.test', 'เครื่องเช็คชื่อ สาขาหลัก'),
-    ('22222222-0000-0000-0000-000000000006'::uuid, 'newparent@demo.test', 'คุณพ่อ บัญชีใหม่')
+    ('22222222-0000-0000-0000-000000000006'::uuid, 'newparent@demo.test', 'คุณพ่อ บัญชีใหม่'),
+    ('22222222-0000-0000-0000-000000000007'::uuid, 'admin2@demo.test', 'ผู้ดูแลคนที่สอง ทดสอบ')
   ) as u(id, email, full_name);
 
 insert into auth.identities (id, user_id, provider_id, provider, identity_data, last_sign_in_at, created_at, updated_at)
@@ -41,7 +42,7 @@ select gen_random_uuid(), u.id, u.id::text, 'email',
        jsonb_build_object('sub', u.id::text, 'email', u.email, 'email_verified', true), now(), now(), now()
   from auth.users u where u.email like '%@demo.test';
 
-update public.profiles set role = 'admin' where id = '22222222-0000-0000-0000-000000000001';
+update public.profiles set role = 'admin' where id in ('22222222-0000-0000-0000-000000000001', '22222222-0000-0000-0000-000000000007');
 update public.profiles set role = 'branch_manager' where id = '22222222-0000-0000-0000-000000000002';
 update public.profiles set role = 'teacher' where id = '22222222-0000-0000-0000-000000000003';
 update public.profiles set role = 'kiosk' where id = '22222222-0000-0000-0000-000000000005';
@@ -135,6 +136,63 @@ select set_config('request.jwt.claim.sub', '22222222-0000-0000-0000-000000000003
 select public.review_order(
   (select o.id from public.orders o where o.slip_path = '22222222-0000-0000-0000-000000000004/demo-slip-rejected.png'),
   false, 'ยอดไม่ตรง: โอนมา 1,000.00 บาท ยังขาด 800.00 บาท กรุณาโอนส่วนที่ขาดแล้วส่งสลิปใหม่');
+
+select set_config('request.jwt.claims', '', false);
+select set_config('request.jwt.claim.sub', '', false);
+
+-- ---------- MVP2.2: มะลิ (มีข้อควรระวัง + ยินยอมข้อมูลสุขภาพ) · สลิปโอนสิ้นเดือนก่อน · ใบเสร็จเดือนก่อนที่ยกเลิกเดือนนี้ ----------
+insert into public.registrations (id, branch_id, account_id, payload, pdpa_consent, publish_consent, health_consent, consent_version, created_at) values
+  ('33333333-0000-0000-0000-000000000004', '11111111-0000-0000-0000-000000000001', '22222222-0000-0000-0000-000000000004',
+   '{"first_name":"ด.ญ.มะลิ","last_name":"ทดสอบ","first_name_en":"Mali","last_name_en":"Thodsob","nickname":"มะลิ",
+     "birth_date":"2016-02-10","gender":"female","height_cm":133,"medical_notes":"หอบหืด พกยาพ่นในกระเป๋าสีแดง",
+     "guardians":[{"full_name":"คุณแม่ ทดสอบ","relation":"แม่","phones":["0812345678"]}]}', true, false, true, '2026-12', now() - interval '45 days');
+
+select set_config('request.jwt.claims', '{"sub":"22222222-0000-0000-0000-000000000003","role":"authenticated"}', false);
+select set_config('request.jwt.claim.sub', '22222222-0000-0000-0000-000000000003', false);
+select public.approve_registration('33333333-0000-0000-0000-000000000004', '{}');
+select public.sell_package(
+  (select student_id from public.registrations where id = '33333333-0000-0000-0000-000000000004'),
+  (select id from public.package_templates where sessions is null and is_active order by sort_order limit 1), true, 'transfer');
+select public.book_sessions(
+  (select sp.id from public.student_packages sp join public.registrations r on r.student_id = sp.student_id
+    where r.id = '33333333-0000-0000-0000-000000000004' limit 1),
+  (select array_agg(id) from (select id from public.class_sessions
+                               where branch_id = '11111111-0000-0000-0000-000000000001'
+                                 and class_date >= (now() at time zone 'Asia/Bangkok')::date
+                               order by class_date, starts_at limit 4) s));
+
+-- ผู้ปกครองส่งสลิปเมื่อเดือนก่อน (ตั้งวันที่ส่งและวันที่โอนย้อนหลัง) → ครูยืนยัน → ผู้จัดการขอยกเลิก → admin อนุมัติวันนี้
+select set_config('request.jwt.claims', '{"sub":"22222222-0000-0000-0000-000000000004","role":"authenticated"}', false);
+select set_config('request.jwt.claim.sub', '22222222-0000-0000-0000-000000000004', false);
+select public.request_package_purchase(
+  (select student_id from public.registrations where id = '33333333-0000-0000-0000-000000000004'),
+  (select id from public.package_templates where name = '4 ครั้ง / 30 วัน'),
+  false, 'transfer', '22222222-0000-0000-0000-000000000004/demo-slip-last-month.png');
+update public.orders set created_at = date_trunc('month', now() at time zone 'Asia/Bangkok') at time zone 'Asia/Bangkok' - interval '9 days',
+       transferred_on = (date_trunc('month', now() at time zone 'Asia/Bangkok') - interval '10 days')::date
+ where slip_path = '22222222-0000-0000-0000-000000000004/demo-slip-last-month.png';
+select set_config('request.jwt.claims', '{"sub":"22222222-0000-0000-0000-000000000003","role":"authenticated"}', false);
+select set_config('request.jwt.claim.sub', '22222222-0000-0000-0000-000000000003', false);
+select public.review_order((select id from public.orders where slip_path = '22222222-0000-0000-0000-000000000004/demo-slip-last-month.png'), true, null);
+select set_config('request.jwt.claims', '{"sub":"22222222-0000-0000-0000-000000000002","role":"authenticated"}', false);
+select set_config('request.jwt.claim.sub', '22222222-0000-0000-0000-000000000002', false);
+select public.request_void_document((select d.id from public.documents d join public.orders o on o.id = d.order_id
+  where o.slip_path = '22222222-0000-0000-0000-000000000004/demo-slip-last-month.png'), 'ผู้ปกครองซื้อซ้ำ');
+select set_config('request.jwt.claims', '{"sub":"22222222-0000-0000-0000-000000000001","role":"authenticated"}', false);
+select set_config('request.jwt.claim.sub', '22222222-0000-0000-0000-000000000001', false);
+select public.review_void_document((select d.id from public.documents d join public.orders o on o.id = d.order_id
+  where o.slip_path = '22222222-0000-0000-0000-000000000004/demo-slip-last-month.png'), true, null);
+
+-- สลิปที่ยังรอตรวจ: โอนวันสุดท้ายของเดือนก่อน
+select set_config('request.jwt.claims', '{"sub":"22222222-0000-0000-0000-000000000004","role":"authenticated"}', false);
+select set_config('request.jwt.claim.sub', '22222222-0000-0000-0000-000000000004', false);
+select public.request_package_purchase(
+  (select student_id from public.registrations where id = '33333333-0000-0000-0000-000000000004'),
+  (select id from public.package_templates where name = '4 ครั้ง / 30 วัน'),
+  false, 'promptpay', '22222222-0000-0000-0000-000000000004/demo-slip-month-end.png');
+update public.orders set created_at = date_trunc('month', now() at time zone 'Asia/Bangkok') at time zone 'Asia/Bangkok' - interval '2 hours',
+       transferred_on = (date_trunc('month', now() at time zone 'Asia/Bangkok') - interval '1 day')::date
+ where slip_path = '22222222-0000-0000-0000-000000000004/demo-slip-month-end.png';
 
 select set_config('request.jwt.claims', '', false);
 select set_config('request.jwt.claim.sub', '', false);

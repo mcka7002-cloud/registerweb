@@ -4,6 +4,7 @@ import {
   CalendarCheck,
   ClipboardList,
   CreditCard,
+  FileSpreadsheet,
   History,
   Import,
   Package,
@@ -35,6 +36,7 @@ export type NavKey =
   | "packages"
   | "users"
   | "queue"
+  | "sales"
   | "audit";
 
 export type CountKey = "registrations" | "payments";
@@ -73,6 +75,7 @@ const ADMIN: NavGroup = {
     { href: "/admin/packages", key: "packages", icon: Package },
     { href: "/admin/users", key: "users", icon: User },
     { href: "/admin/queue", key: "queue", icon: ClipboardList },
+    { href: "/admin/sales", key: "sales", icon: FileSpreadsheet },
     IMPORT,
     { href: "/admin/audit", key: "audit", icon: History },
   ],

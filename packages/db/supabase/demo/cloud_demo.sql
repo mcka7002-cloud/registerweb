@@ -1,11 +1,11 @@
--- RegisterWeb MVP1 + MVP2: demo data for a CLOUD project (Supabase SQL Editor)
+-- RegisterWeb MVP1 + MVP2 + MVP2.2: demo data for a CLOUD project (Supabase SQL Editor)
 --
 -- Safe for cloud: creates NO login accounts and stores NO passwords. It attaches demo data to real
 -- Google accounts that have already signed in to the app once (so their `profiles` row exists).
 --
 -- How to run
 --   1. Each person signs in to the deployed app with Google once: admin, teacher, parent (and kiosk if used).
---   2. Edit the four emails in the DECLARE block below.
+--   2. Edit the emails in the DECLARE block below.
 --   3. Paste this whole file into Supabase → SQL Editor → Run. It runs as one transaction: all or nothing.
 --   4. Safe to run again: branch, settings, roles and schedule are upserted; demo students are created only
 --      once (marked with payload "demo_tag": "mvp1").
@@ -23,6 +23,10 @@
 --     teacher set as the teacher of every class from today on (so manual check-in works for them)
 --   * Redesign 09 (every run): two classes today, 15:30–16:30 and 17:00–18:00, with the teacher, so the iPad
 --     check-in screen has a current class and a second class on any weekday (K1, K1c)
+--   * MVP2.2 (once, "demo_tag": "mvp2.2"): student มะลิ with a health note and consent, a receipt paid last month and
+--     cancelled today, and a slip transferred on the last day of last month that waits for review. A second admin,
+--     if you fill in the email (the app needs two admins to cancel a receipt that an admin asked to cancel).
+--     The branch gets the sample legal name "บริษัท ตัวอย่าง จำกัด" and branch code 00000 when they are empty.
 --   * Not set on purpose: the branch tax id. Fill in the school's real one in Admin → สาขา (the page shows a
 --     red note until it is set). Never put someone else's number here.
 --
@@ -33,6 +37,7 @@ do $$
 declare
   -- ===== EDIT THESE =====
   admin_email   text := 'admin@example.com';
+  admin2_email  text := null;               -- second admin, e.g. 'admin2@example.com', or leave null
   teacher_email text := 'teacher@example.com';
   parent_email  text := 'parent@example.com';
   kiosk_email   text := null;               -- e.g. 'kiosk@example.com', or leave null
@@ -43,6 +48,7 @@ declare
   -- ======================
 
   v_admin   uuid;
+  v_admin2  uuid;
   v_teacher uuid;
   v_parent  uuid;
   v_kiosk   uuid;
@@ -52,6 +58,10 @@ declare
   v_reg_b   uuid := gen_random_uuid();
   v_reg_c   uuid := gen_random_uuid();
   v_reg_d   uuid := gen_random_uuid();
+  v_reg_e   uuid := gen_random_uuid();
+  v_month   date := date_trunc('month', (now() at time zone 'Asia/Bangkok'))::date;
+  v_order   uuid;
+  v_doc     uuid;
   v_student uuid;
   v_package uuid;
   v_sale    jsonb;
@@ -65,6 +75,10 @@ begin
     select id into v_kiosk from public.profiles where lower(email) = lower(kiosk_email);
     if v_kiosk is null then v_missing := v_missing || kiosk_email; end if;
   end if;
+  if admin2_email is not null then
+    select id into v_admin2 from public.profiles where lower(email) = lower(admin2_email);
+    if v_admin2 is null then v_missing := v_missing || admin2_email; end if;
+  end if;
   if v_admin   is null then v_missing := v_missing || admin_email;   end if;
   if v_teacher is null then v_missing := v_missing || teacher_email; end if;
   if v_parent  is null then v_missing := v_missing || parent_email;  end if;
@@ -75,6 +89,9 @@ begin
   if v_parent in (v_admin, v_teacher) or v_parent = v_kiosk then
     raise exception 'The parent email must be a different account from admin, teacher and kiosk.';
   end if;
+  if v_admin2 in (v_admin, v_teacher, v_parent) or v_admin2 = v_kiosk then
+    raise exception 'The second admin must be a different account from the others.';
+  end if;
   if v_teacher = v_admin then
     raise exception 'Use a different account for the teacher than for the admin (the admin already sees everything).';
   end if;
@@ -84,6 +101,8 @@ begin
     values ('BKK', 'สาขาหลัก', 'กรุงเทพมหานคร')
   on conflict (code) do update set name = excluded.name
   returning id into v_branch;
+  update public.branches set legal_name = coalesce(legal_name, 'บริษัท ตัวอย่าง จำกัด'), tax_branch_code = coalesce(tax_branch_code, '00000')
+   where id = v_branch;
 
   insert into public.branch_settings (branch_id, vat_enabled, vat_inclusive, vat_rate, promptpay_id, bank_account)
     values (v_branch, true, true, 7, promptpay_id, bank_account)
@@ -101,7 +120,7 @@ begin
                       where cs.branch_id = v_branch and cs.weekday = s.weekday and cs.starts_at = s.starts_at);
 
   -- ---------- 3. roles and branch links ----------
-  update public.profiles set role = 'admin'   where id = v_admin;
+  update public.profiles set role = 'admin'   where id in (v_admin, v_admin2);
   update public.profiles set role = 'teacher' where id = v_teacher;
   if v_kiosk is not null then
     update public.profiles set role = 'kiosk' where id = v_kiosk;
@@ -201,6 +220,50 @@ begin
   perform public.set_session_teachers(s.id, array[v_teacher], false)
      from public.class_sessions s where s.branch_id = v_branch and not s.cancelled and s.class_date = v_today;
   raise notice 'Classes today: 15:30 and 17:00';
+
+  -- ---------- 8. MVP2.2: health note with consent, a cancelled receipt of last month, a month-end slip (once) ----------
+  if exists (select 1 from public.registrations where payload->>'demo_tag' = 'mvp2.2') then
+    raise notice 'MVP2.2 demo data already exists; skipped.';
+  else
+    insert into public.registrations (id, branch_id, account_id, payload, pdpa_consent, publish_consent, health_consent, consent_version, created_at) values
+      (v_reg_e, v_branch, v_parent,
+       '{"demo_tag":"mvp2.2","first_name":"ด.ญ.มะลิ","last_name":"ใจดี","first_name_en":"Mali","last_name_en":"Jaidee",
+         "nickname":"มะลิ","birth_date":"2016-02-10","gender":"female","height_cm":133,"medical_notes":"หอบหืด พกยาพ่นในกระเป๋าสีแดง",
+         "guardians":[{"full_name":"ผู้ปกครองตัวอย่าง","relation":"แม่","phones":["0800000001"]}]}',
+       true, false, true, '2026-12', now() - interval '45 days');
+    perform set_config('request.jwt.claims', json_build_object('sub', v_teacher, 'role', 'authenticated')::text, true);
+    perform set_config('request.jwt.claim.sub', v_teacher::text, true);
+    v_student := (public.approve_registration(v_reg_e, '{}'::jsonb) ->> 'student_id')::uuid;
+    perform public.sell_package(v_student,
+      (select id from public.package_templates where sessions is null and is_active order by sort_order limit 1), true, 'transfer');
+    select id into v_package from public.student_packages where student_id = v_student order by created_at desc limit 1;
+    perform public.book_sessions(v_package,
+      (select array_agg(id) from (select id from public.class_sessions
+                                   where branch_id = v_branch and not cancelled and class_date >= v_today
+                                   order by class_date, starts_at limit 4) s));
+
+    -- paid last month, cancelled today (the manager's part is done by the teacher here)
+    perform set_config('request.jwt.claims', json_build_object('sub', v_parent, 'role', 'authenticated')::text, true);
+    perform set_config('request.jwt.claim.sub', v_parent::text, true);
+    v_order := (public.request_package_purchase(v_student, (select id from public.package_templates where name = '4 ครั้ง / 30 วัน' and is_active limit 1),
+      false, 'transfer', v_parent || '/demo-slip-last-month.png') ->> 'order_id')::uuid;
+    update public.orders set created_at = (v_month - 9)::timestamp at time zone 'Asia/Bangkok', transferred_on = v_month - 10 where id = v_order;
+    perform set_config('request.jwt.claims', json_build_object('sub', v_teacher, 'role', 'authenticated')::text, true);
+    perform set_config('request.jwt.claim.sub', v_teacher::text, true);
+    v_doc := (public.review_order(v_order, true, null) ->> 'document_id')::uuid;
+    perform public.request_void_document(v_doc, 'ผู้ปกครองซื้อซ้ำ');
+    perform set_config('request.jwt.claims', json_build_object('sub', v_admin, 'role', 'authenticated')::text, true);
+    perform set_config('request.jwt.claim.sub', v_admin::text, true);
+    perform public.review_void_document(v_doc, true, null);
+
+    -- transferred on the last day of last month, still waiting for review
+    perform set_config('request.jwt.claims', json_build_object('sub', v_parent, 'role', 'authenticated')::text, true);
+    perform set_config('request.jwt.claim.sub', v_parent::text, true);
+    v_order := (public.request_package_purchase(v_student, (select id from public.package_templates where name = '4 ครั้ง / 30 วัน' and is_active limit 1),
+      false, 'promptpay', v_parent || '/demo-slip-month-end.png') ->> 'order_id')::uuid;
+    update public.orders set created_at = v_month::timestamp at time zone 'Asia/Bangkok' - interval '2 hours', transferred_on = v_month - 1 where id = v_order;
+    raise notice 'มะลิ: health note, a cancelled receipt of last month and a month-end slip';
+  end if;
 
   perform set_config('request.jwt.claims', '', true);
   perform set_config('request.jwt.claim.sub', '', true);

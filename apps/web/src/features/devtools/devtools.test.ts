@@ -5,7 +5,7 @@ import messages from "./messages.th.json";
 import { pageFor } from "./pages";
 import { DEV_USERS, openHref, SIGNED_IN_USERS } from "./roles";
 import { SETUPS } from "./setups";
-import { inlineParts, parseDemoScript, usersFor } from "./steps";
+import { demoFolders, inlineParts, parseDemoScript, usersFor } from "./steps";
 
 const script = (doc: string) =>
   parseDemoScript(doc, readFileSync(path.resolve(__dirname, "../../../../../docs", doc, "demo-th.md"), "utf8"));
@@ -36,6 +36,15 @@ describe("demo scripts", () => {
     const without = [...mvp1.steps, ...mvp2.steps].filter((s) => s.users.length === 0).map((s) => s.id);
     expect(without).toEqual(["mvp2-11"]);
     expect(usersFor("ใครก็ไม่รู้")).toEqual([]);
+  });
+
+  it("opens the second admin for a step that needs another admin", () => {
+    expect(usersFor("admin คนที่ 2")).toEqual(["admin2"]);
+    expect(usersFor("admin")).toEqual(["admin"]);
+  });
+
+  it("finds the demo scripts of every round, oldest first", () => {
+    expect(demoFolders(["redesign-09", "mvp10", "mvp2.2", "adr", "mvp2", "mvp1", "mvp2.x"])).toEqual(["mvp1", "mvp2", "mvp2.2", "mvp10"]);
   });
 
   it("splits bold and code, and keeps only the text of links", () => {
