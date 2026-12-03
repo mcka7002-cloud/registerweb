@@ -1,6 +1,7 @@
 import { addDays } from "@registerweb/domain";
 import type { Me, Role } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { careFor, type Care, type CareSource } from "./care";
 
 const one = <T>(v: T | T[] | null | undefined): T | null => (Array.isArray(v) ? (v[0] ?? null) : (v ?? null));
 
@@ -103,6 +104,8 @@ export interface RosterStudent {
   nickname: string | null;
   beltRankId: number;
   belt: string | null;
+  /** Health note and whom to call; null without a note or without the parent's consent. */
+  care: Care | null;
 }
 
 export interface RosterRow {
@@ -118,9 +121,11 @@ export interface Roster {
   checkedIn: number;
 }
 
-const STUDENT_COLS = "id, code, first_name, last_name, nickname, belt_rank_id, belt_ranks(name_th)";
+// Staff roster only. The health columns stay on the server: the page gets `care`, which is empty without the consent.
+const STUDENT_COLS =
+  "id, code, first_name, last_name, nickname, belt_rank_id, belt_ranks(name_th), medical_notes, health_consent_at, emergency_name, emergency_phone, guardians(full_name, phones, sort_order)";
 
-type StudentEmbed = {
+type StudentEmbed = CareSource & {
   id: string;
   code: string;
   first_name: string;
@@ -137,9 +142,13 @@ const toStudent = (s: StudentEmbed): RosterStudent => ({
   nickname: s.nickname,
   beltRankId: s.belt_rank_id,
   belt: one(s.belt_ranks)?.name_th ?? null,
+  care: careFor(s),
 });
 
-/** One session with its bookings (not cancelled) and every check-in (voided ones too), grouped per student. */
+/**
+ * One session with its bookings (not cancelled) and every check-in (voided ones too), grouped per student.
+ * For staff pages: it carries health notes, so no kiosk or parent page may use it.
+ */
 export async function getRoster(sessionId: string): Promise<Roster | null> {
   const supabase = await createClient();
   const { data: s, error } = await supabase

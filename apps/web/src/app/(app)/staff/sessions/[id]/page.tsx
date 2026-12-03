@@ -23,8 +23,11 @@ export default async function RosterPage({ params }: { params: Promise<{ id: str
   const { id } = await params;
   const [t, tt] = await Promise.all([getTranslations("attendance.roster"), getTranslations("attendance.today")]);
   const roster = UUID.test(id) ? await getRoster(id) : null;
+  // Class times are readable by everyone who is signed in, the children are not: without this, a class of another branch
+  // opens as an empty list.
+  const inBranch = roster != null && (me.role === "admin" || me.branchIds.includes(roster.session.branch_id));
 
-  if (!roster) {
+  if (!roster || !inBranch) {
     return (
       <>
         <PageHeader title={t("title")} />
