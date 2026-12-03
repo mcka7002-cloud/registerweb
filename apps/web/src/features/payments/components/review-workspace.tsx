@@ -64,7 +64,7 @@ export function ReviewWorkspace({
   }
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
+    <div className="grid items-start gap-6 lg:grid-cols-[clamp(240px,34%,340px)_minmax(0,1fr)]">
       <section aria-label={t("queue.label")} className="grid gap-2.5">
         {confirmed ? (
           <ConfirmedNote confirmed={confirmed} onDismiss={() => setConfirmed(null)} />
@@ -191,6 +191,11 @@ function Row({ label, children, strong = false }: { label: React.ReactNode; chil
   );
 }
 
+/**
+ * The card lays itself out by its own width (`@xl` = 576 px), because between lg and wide screens the sidebar and the
+ * queue leave it narrower than it is on a tablet. Below `@xl`: slip above the details, buttons stacked, as on phones.
+ * From `@xl`: side by side, where the details keep 252 px and the slip gives way (300 px from D1e at 1366 up).
+ */
 function OrderDetail({
   order,
   schoolName,
@@ -254,7 +259,7 @@ function OrderDetail({
       : i.description;
 
   return (
-    <article aria-label={name} className="flex min-w-0 flex-col rounded-xl border bg-card">
+    <article aria-label={name} className="@container flex min-w-0 flex-col rounded-xl border bg-card">
       <div className="grid gap-6 p-5 pb-0 sm:p-7 sm:pb-0">
         <header className="flex items-start gap-4">
           <div className="grid min-w-0 flex-1 gap-0.5">
@@ -266,11 +271,11 @@ function OrderDetail({
           <StatusPill tone="warn">{t("detail.pending")}</StatusPill>
         </header>
 
-        <div className="flex flex-col gap-8 md:flex-row md:items-start">
-          <SlipImage url={order.slipUrl} className="md:w-[300px] md:shrink-0" />
+        <div className="flex min-w-0 flex-col gap-8 @xl:flex-row @xl:items-start">
+          <SlipImage url={order.slipUrl} className="@xl:w-[300px] @xl:min-w-0" />
 
           {mode === "review" ? (
-            <div className="grid min-w-0 flex-1 content-start gap-4">
+            <div className="grid min-w-0 flex-1 content-start gap-4 @xl:min-w-63">
               <div className="grid">
                 <p className="text-meta font-semibold text-muted-foreground">{t("detail.items")}</p>
                 {order.items.map((i, idx) => (
@@ -285,9 +290,9 @@ function OrderDetail({
                   </>
                 ) : null}
                 <div className="my-0.5 border-t" />
-                <div className="flex items-start gap-3 py-[7px]">
-                  <span className="min-w-0 flex-1 text-label font-semibold">{t("detail.total")}</span>
-                  <span className="shrink-0 font-heading text-2xl font-medium tabular-nums">{t("detail.totalAmount", { amount })}</span>
+                <div className="flex flex-wrap items-start gap-x-3 py-[7px]">
+                  <span className="text-label font-semibold">{t("detail.total")}</span>
+                  <span className="ml-auto font-heading text-2xl font-medium tabular-nums">{t("detail.totalAmount", { amount })}</span>
                 </div>
               </div>
 
@@ -334,7 +339,7 @@ function OrderDetail({
               </div>
             </div>
           ) : (
-            <div className="grid min-w-0 flex-1 content-start gap-3.5">
+            <div className="grid min-w-0 flex-1 content-start gap-3.5 @xl:min-w-63">
               <h3 className="font-heading text-xl font-medium">{t("rejectPanel.title")}</h3>
               <p className="text-meta text-muted-foreground">{t("rejectPanel.hint")}</p>
               <div className="flex flex-wrap gap-2" role="group" aria-label={t("rejectPanel.title")}>
@@ -370,8 +375,8 @@ function OrderDetail({
         </div>
       </div>
 
-      <footer className="z-10 mt-6 rounded-b-xl bg-card px-5 pb-5 sm:px-7 sm:pb-7 lg:sticky lg:bottom-0">
-        <div className="flex flex-col gap-3 border-t pt-6 sm:flex-row sm:items-center">
+      <footer className="z-10 mt-6 rounded-b-xl bg-card px-5 pb-5 sm:px-7 sm:pb-7 lg:@xl:sticky lg:@xl:bottom-0">
+        <div className="flex flex-col gap-3 border-t pt-6 @xl:flex-row @xl:items-center">
           {mode === "review" ? (
             <>
               <p className="min-w-0 flex-1 text-meta text-muted-foreground">{ready ? t("checklist.ready") : t("checklist.hint")}</p>
