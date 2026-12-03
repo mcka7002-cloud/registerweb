@@ -7,7 +7,7 @@ import { BrandLogo } from "@/components/brand";
 // Public page (see isPublicPath in lib/supabase/middleware.ts): parents read it before they sign in.
 const SECTIONS = ["purposes", "data", "processors", "transfer", "retention", "rights", "children", "contact"] as const;
 const WITH_BODY = new Set<(typeof SECTIONS)[number]>(["processors", "transfer", "retention", "rights", "children", "contact"]);
-const WITH_ITEMS = new Set<(typeof SECTIONS)[number]>(["purposes", "data", "processors", "rights"]);
+const WITH_ITEMS = new Set<(typeof SECTIONS)[number]>(["purposes", "data", "processors", "retention", "rights"]);
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("privacy");

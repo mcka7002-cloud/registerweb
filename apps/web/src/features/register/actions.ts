@@ -5,6 +5,7 @@ import { requireRole } from "@/lib/auth";
 import type { Json } from "@/lib/database.types";
 import { putFile } from "@/lib/files/store";
 import { createClient } from "@/lib/supabase/server";
+import { CONSENT_VERSION } from "./consent";
 import {
   PHOTO_MAX_BYTES,
   PHOTO_TYPES,
@@ -15,6 +16,8 @@ import {
 } from "./schema";
 
 const KEYS = Object.keys(registrationSchema.shape) as (keyof typeof registrationSchema.shape)[];
+/** A box that is not ticked sends nothing, so it stays undefined; every other missing field counts as empty text. */
+const CHECKBOXES = new Set<string>(["pdpa_consent", "health_consent", "publish_consent"]);
 
 /** Inserts a pending registration for the signed-in account (RLS policy `registrations_insert`). */
 export async function submitRegistration(_prev: RegisterResult | null, formData: FormData): Promise<RegisterResult> {
@@ -24,7 +27,7 @@ export async function submitRegistration(_prev: RegisterResult | null, formData:
   for (const key of KEYS) {
     const value = formData.get(key);
     if (typeof value === "string") raw[key] = value;
-    else if (key !== "publish_consent" && key !== "pdpa_consent") raw[key] = "";
+    else if (!CHECKBOXES.has(key)) raw[key] = "";
   }
 
   // An empty file input arrives as a File with size 0: treat it as "no photo".
@@ -85,12 +88,16 @@ export async function submitRegistration(_prev: RegisterResult | null, formData:
       account_id: me.id,
       payload,
       pdpa_consent: true,
+      health_consent: f.health_consent === "on",
       publish_consent: f.publish_consent === "on",
+      consent_version: CONSENT_VERSION,
       status: "pending",
     })
     .select("id")
     .single();
 
+  // The database has the same rule (trigger `registrations_health`).
+  if (error?.message === "HEALTH_CONSENT_REQUIRED") return { ok: false, code: "INVALID_INPUT", fields: ["health_consent"] };
   if (error || !data) {
     console.error("[submitRegistration] insert failed", error);
     return { ok: false, code: "UNKNOWN" };
