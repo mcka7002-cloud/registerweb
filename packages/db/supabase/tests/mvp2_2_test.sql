@@ -261,4 +261,87 @@ select pg_temp.check((select data = jsonb_build_object('month', to_char(pg_temp.
   and branch_id = 'b0000000-0000-0000-0000-000000000002' and actor_id = auth.uid() from public.audit_logs where action = 'export_sales'), 'ดาวน์โหลดมีประวัติ');
 reset role;
 
+-- ============================================================
+-- B-120 ความยินยอม
+-- ============================================================
+insert into auth.users (id, email, raw_user_meta_data) values ('a0000000-0000-0000-0000-000000000008', 'kiosk@demo.test', '{"full_name":"เครื่องเช็คชื่อ"}');
+update public.profiles set role = 'kiosk' where id = 'a0000000-0000-0000-0000-000000000008';
+insert into public.profile_branches (profile_id, branch_id) values ('a0000000-0000-0000-0000-000000000008', 'b0000000-0000-0000-0000-000000000001');
+create function pg_temp.apply(p_id text, p_note text, p_health boolean) returns void language sql as $$
+  insert into public.registrations (id, branch_id, account_id, payload, pdpa_consent, publish_consent, health_consent, consent_version)
+  values (p_id::uuid, 'b0000000-0000-0000-0000-000000000001', auth.uid(),
+    jsonb_build_object('first_name', 'ภู', 'last_name', 'ผา', 'first_name_en', 'Phu', 'last_name_en', 'Pha', 'birth_date', '2016-06-01', 'medical_notes', p_note),
+    true, true, p_health, '2026-12') $$;
+grant execute on function pg_temp.apply(text, text, boolean) to authenticated;
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000005');
+set local role authenticated;
+select pg_temp.check(pg_temp.err($q$select pg_temp.apply('d0000000-0000-0000-0000-000000000011', 'หอบหืด', false)$q$) = 'HEALTH_CONSENT_REQUIRED',
+  'สมัครพร้อมข้อควรระวัง แต่ไม่ยินยอมข้อมูลสุขภาพ ไม่รับ');
+select pg_temp.apply('d0000000-0000-0000-0000-000000000011', 'หอบหืด', true);
+select pg_temp.apply('d0000000-0000-0000-0000-000000000012', '   ', false);
+select pg_temp.check((select payload ->> 'medical_notes' is null from public.registrations where id = 'd0000000-0000-0000-0000-000000000012'),
+  'ข้อควรระวังมีแต่ช่องว่าง: รับ และไม่เก็บ');
+select pg_temp.check((select array_agg(kind || ':' || granted || ':' || version order by kind) = array['health:true:2026-12', 'pdpa:true:2026-12', 'publish:true:2026-12']
+  and bool_and(given_by = auth.uid() and student_id is null) from public.consent_log where registration_id = 'd0000000-0000-0000-0000-000000000011'),
+  'สมัคร: ประวัติความยินยอม 3 เรื่อง พร้อมรุ่นข้อความ');
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000007');
+select pg_temp.check((select count(*) = 0 from public.consent_log where registration_id = 'd0000000-0000-0000-0000-000000000011'), 'ผู้ปกครองคนอื่นไม่เห็นความยินยอม');
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000003');
+select pg_temp.check(pg_temp.err($q$select public.approve_registration('d0000000-0000-0000-0000-000000000012', '{"medical_notes":"แพ้นม"}')$q$) = 'HEALTH_CONSENT_REQUIRED',
+  'ครูเติมข้อควรระวังตอนอนุมัติ โดยไม่มีความยินยอม ไม่ได้');
+select (public.approve_registration('d0000000-0000-0000-0000-000000000011', '{}') ->> 'student_id') as sid4 \gset
+select (public.approve_registration('d0000000-0000-0000-0000-000000000012', '{}') ->> 'student_id') as sid5 \gset
+reset role;
+select pg_temp.check((select s.medical_notes = 'หอบหืด' and s.health_consent_at = r.created_at from public.students s join public.registrations r on r.student_id = s.id where s.id = :'sid4')
+  and (select bool_and(student_id = :'sid4') and count(*) = 3 from public.consent_log where registration_id = 'd0000000-0000-0000-0000-000000000011')
+  and (select health_consent_at is null and medical_notes is null from public.students where id = :'sid5'), 'อนุมัติ: ความยินยอมตามไปที่นักเรียน');
+select pg_temp.check(pg_temp.err('update public.consent_log set granted = false') <> 'NO ERROR' and pg_temp.err('delete from public.consent_log') <> 'NO ERROR',
+  'ประวัติความยินยอมแก้และลบไม่ได้');
+
+-- ครูแก้ข้อควรระวัง
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000003');
+set local role authenticated;
+select pg_temp.check(pg_temp.err(format('select public.update_student(%L, %L)', :'sid5', '{"medical_notes":"แพ้นม"}')) = 'HEALTH_CONSENT_REQUIRED',
+  'ครูใส่ข้อควรระวัง โดยไม่มีความยินยอม ไม่ได้');
+select public.update_student(:'sid5', '{"medical_notes":"","nickname":"ผา"}');
+select public.update_student(:'sid4', '{"medical_notes":"หอบหืด พกยาพ่น"}');
+reset role;
+select pg_temp.check((select medical_notes = 'หอบหืด พกยาพ่น' from public.students where id = :'sid4')
+  and (select data = '{"changes":{"medical_notes":true}}' from public.audit_logs where entity_id = :'sid4' and action = 'update'),
+  'มีความยินยอม: แก้ข้อควรระวังได้ ประวัติไม่เก็บข้อความ');
+
+-- สิทธิ์และค่าที่รับ
+set local role authenticated;
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000007');
+select pg_temp.check(pg_temp.err(format($q$select public.set_consent(%L, 'health', false, '2026-12', null)$q$, :'sid4')) = 'FORBIDDEN', 'ผู้ปกครองคนอื่นเปลี่ยนความยินยอมไม่ได้');
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000004');
+select pg_temp.check(pg_temp.err(format($q$select public.set_consent(%L, 'health', false, '2026-12', 'x')$q$, :'sid4')) = 'FORBIDDEN', 'ครูสาขาอื่นเปลี่ยนความยินยอมไม่ได้');
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000008');
+select pg_temp.check(pg_temp.err(format($q$select public.set_consent(%L, 'health', false, '2026-12', 'x')$q$, :'sid4')) = 'FORBIDDEN', 'เครื่องเช็คชื่อเปลี่ยนความยินยอมไม่ได้');
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000005');
+select pg_temp.check(pg_temp.err(format($q$select public.set_consent(%L, 'pdpa', false, '2026-12', null)$q$, :'sid4')) = 'BAD_INPUT'
+  and pg_temp.err(format($q$select public.set_consent(%L, 'health', true, ' ', null)$q$, :'sid4')) = 'BAD_INPUT', 'เรื่องที่ไม่รู้จัก หรือไม่มีรุ่นข้อความ BAD_INPUT');
+
+-- ผู้ปกครองถอน
+select public.set_consent(:'sid4', 'health', false, '2026-12', null);
+select public.set_consent(:'sid4', 'publish', false, '2026-12', null);
+reset role;
+select pg_temp.check((select medical_notes is null and health_consent_at is null and not publish_consent from public.students where id = :'sid4')
+  and (select not payload ? 'medical_notes' from public.registrations where id = 'd0000000-0000-0000-0000-000000000011')
+  and (select count(*) = 2 and bool_and(not granted and given_by = 'a0000000-0000-0000-0000-000000000005') from public.consent_log where student_id = :'sid4' and registration_id is null),
+  'ถอนความยินยอม: ลบข้อความจากนักเรียนและใบสมัคร มีประวัติ');
+select pg_temp.check((select data = '{"kind":"health","granted":false,"by":"parent"}' from public.audit_logs where action = 'set_consent' and entity_id = :'sid4' and data ->> 'kind' = 'health'),
+  'ถอนความยินยอม: อยู่ในประวัติการแก้ไข');
+
+-- เจ้าหน้าที่บันทึกจากเอกสาร
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000003');
+set local role authenticated;
+select pg_temp.check(pg_temp.err(format($q$select public.set_consent(%L, 'health', true, '2026-12', '  ')$q$, :'sid5')) = 'REASON_REQUIRED', 'เจ้าหน้าที่บันทึกแทนต้องใส่หมายเหตุ');
+select public.set_consent(:'sid5', 'health', true, '2026-12', 'แบบฟอร์มกระดาษ 4 ธ.ค.');
+select public.update_student(:'sid5', '{"medical_notes":"แพ้นม"}');
+select pg_temp.check((select medical_notes = 'แพ้นม' and health_consent_at is not null from public.students where id = :'sid5')
+  and (select given_by = auth.uid() and note = 'แบบฟอร์มกระดาษ 4 ธ.ค.' from public.consent_log where student_id = :'sid5' and registration_id is null)
+  and (select count(*) = 4 from public.consent_log where student_id = :'sid5'), 'บันทึกความยินยอมจากเอกสาร แล้วใส่ข้อควรระวังได้');
+reset role;
+
 rollback;

@@ -69,6 +69,12 @@ begin
   if v_old.id is null or not (public.is_staff() and public.has_branch(v_old.branch_id)) then
     raise exception 'FORBIDDEN';
   end if;
+  -- B-120: ใส่หรือเปลี่ยนข้อควรระวังได้เมื่อผู้ปกครองยินยอมข้อมูลสุขภาพแล้ว (ลบออกได้เสมอ)
+  if f ? 'medical_notes' and v_old.health_consent_at is null
+     and nullif(btrim(coalesce(f ->> 'medical_notes', '')), '') is distinct from v_old.medical_notes
+     and nullif(btrim(coalesce(f ->> 'medical_notes', '')), '') is not null then
+    raise exception 'HEALTH_CONSENT_REQUIRED';
+  end if;
 
   update public.students set
     nickname       = case when f ? 'nickname' then nullif(f ->> 'nickname', '') else nickname end,
@@ -79,7 +85,7 @@ begin
     height_cm      = case when f ? 'height_cm' then nullif(f ->> 'height_cm', '')::numeric else height_cm end,
     weight_kg      = case when f ? 'weight_kg' then nullif(f ->> 'weight_kg', '')::numeric else weight_kg end,
     uniform_size   = case when f ? 'uniform_size' then nullif(f ->> 'uniform_size', '') else uniform_size end,
-    medical_notes  = case when f ? 'medical_notes' then nullif(f ->> 'medical_notes', '') else medical_notes end,
+    medical_notes  = case when f ? 'medical_notes' then nullif(btrim(coalesce(f ->> 'medical_notes', '')), '') else medical_notes end,
     emergency_name = case when f ? 'emergency_name' then nullif(f ->> 'emergency_name', '') else emergency_name end,
     emergency_phone = case when f ? 'emergency_phone' then nullif(f ->> 'emergency_phone', '') else emergency_phone end
   where id = p_student
@@ -384,3 +390,177 @@ begin
 end $$;
 revoke execute on function public.sales_month(date, uuid, boolean) from public, anon;
 grant execute on function public.sales_month(date, uuid, boolean) to authenticated;
+
+-- ============================================================
+-- 6. B-120 ความยินยอม: ข้อมูลสุขภาพแยกช่อง · เก็บรุ่นข้อความ · ผู้ปกครองถอนได้
+-- ============================================================
+alter table public.registrations
+  add column health_consent boolean not null default false,
+  add column consent_version text;                              -- null = ส่งก่อนเริ่มเก็บรุ่นข้อความ
+alter table public.students add column health_consent_at timestamptz;
+
+create table public.consent_log (
+  id bigint generated always as identity primary key,
+  registration_id uuid references public.registrations(id),
+  student_id uuid references public.students(id),               -- เติมตอนอนุมัติใบสมัคร
+  kind text not null check (kind in ('pdpa', 'health', 'publish')),
+  granted boolean not null,
+  version text,
+  note text,                                                    -- เจ้าหน้าที่บันทึกแทนจากเอกสาร
+  given_by uuid references public.profiles(id),
+  created_at timestamptz not null default now(),
+  check (registration_id is not null or student_id is not null)
+);
+create index on public.consent_log (student_id);
+create index on public.consent_log (registration_id);
+alter table public.consent_log enable row level security;
+create policy consent_log_read on public.consent_log for select to authenticated using (
+  public.owns_student(student_id) or public.staff_sees_student(student_id)
+  or exists (select 1 from public.registrations r where r.id = registration_id
+              and (r.account_id = auth.uid() or (public.is_staff() and public.has_branch(r.branch_id)))));
+
+create function public.consent_log_locked() returns trigger language plpgsql set search_path = public as $$
+begin
+  if old.student_id is null and to_jsonb(new) - 'student_id' = to_jsonb(old) - 'student_id' then return new; end if;
+  raise exception 'consent_log cannot be changed; add a new row';
+end $$;
+create trigger consent_log_no_update before update on public.consent_log for each row execute function public.consent_log_locked();
+create trigger consent_log_no_delete before delete on public.consent_log for each row execute function public.forbid_delete();
+
+-- ใบสมัครเขียนตรงจากแอป: ตรวจและบันทึกความยินยอมใน trigger
+create function public.registrations_health() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if nullif(btrim(coalesce(new.payload ->> 'medical_notes', '')), '') is null then
+    if new.payload ? 'medical_notes' then new.payload := new.payload || '{"medical_notes": null}'; end if;
+  elsif not new.health_consent then
+    raise exception 'HEALTH_CONSENT_REQUIRED';
+  end if;
+  return new;
+end $$;
+create trigger registrations_health before insert on public.registrations for each row execute function public.registrations_health();
+
+create function public.registrations_consent_log() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.consent_log (registration_id, kind, granted, version, given_by)
+  values (new.id, 'pdpa', new.pdpa_consent, new.consent_version, new.account_id),
+         (new.id, 'health', new.health_consent, new.consent_version, new.account_id),
+         (new.id, 'publish', new.publish_consent, new.consent_version, new.account_id);
+  return null;
+end $$;
+create trigger registrations_consent_log after insert on public.registrations for each row execute function public.registrations_consent_log();
+
+create or replace function public.approve_registration(p_registration uuid, p_student jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  r public.registrations%rowtype;
+  src jsonb;
+  v_no int;
+  v_code text;
+  v_student uuid;
+  v_photo text;
+  v_notes text;
+  g jsonb;
+  i int := 0;
+begin
+  select * into r from public.registrations where id = p_registration for update;
+  if r.id is null or not (public.is_staff() and public.has_branch(r.branch_id)) then
+    raise exception 'FORBIDDEN';
+  end if;
+  if r.status not in ('pending', 'trial_booked') then raise exception 'NOT_PENDING'; end if;
+
+  src := coalesce(r.payload, '{}'::jsonb) || coalesce(p_student, '{}'::jsonb);
+  if coalesce(src ->> 'first_name', '') = '' or coalesce(src ->> 'last_name', '') = ''
+     or coalesce(src ->> 'first_name_en', '') = '' or coalesce(src ->> 'last_name_en', '') = ''
+     or coalesce(src ->> 'birth_date', '') = '' then
+    raise exception 'FIELDS_REQUIRED';
+  end if;
+
+  v_notes := nullif(btrim(coalesce(src ->> 'medical_notes', '')), '');
+  if v_notes is not null and not r.health_consent then raise exception 'HEALTH_CONSENT_REQUIRED'; end if;
+
+  v_photo := nullif(r.payload ->> 'photo_path', '');
+  if v_photo is not null and (r.account_id is null or v_photo not like r.account_id::text || '/%') then
+    v_photo := null;
+  end if;
+
+  insert into public.student_code_sequences (branch_id) values (r.branch_id) on conflict do nothing;
+  loop
+    update public.student_code_sequences set last_no = last_no + 1 where branch_id = r.branch_id returning last_no into v_no;
+    v_code := 'S' || lpad(v_no::text, 5, '0');
+    exit when not exists (select 1 from public.students where code = v_code);
+  end loop;
+
+  insert into public.students (branch_id, code, first_name, last_name, first_name_en, last_name_en, nickname,
+      birth_date, gender, height_cm, weight_kg, uniform_size, medical_notes, emergency_name, emergency_phone,
+      publish_consent, pdpa_consent_at, photo_path, health_consent_at)
+  values (r.branch_id, v_code, src ->> 'first_name', src ->> 'last_name', src ->> 'first_name_en', src ->> 'last_name_en',
+      nullif(src ->> 'nickname', ''), (src ->> 'birth_date')::date, nullif(src ->> 'gender', ''),
+      nullif(src ->> 'height_cm', '')::numeric, nullif(src ->> 'weight_kg', '')::numeric,
+      nullif(src ->> 'uniform_size', ''), v_notes,
+      nullif(src ->> 'emergency_name', ''), nullif(src ->> 'emergency_phone', ''),
+      r.publish_consent, r.created_at, v_photo, case when r.health_consent then r.created_at end)
+  returning id into v_student;
+
+  if r.account_id is not null then
+    insert into public.student_accounts (student_id, account_id) values (v_student, r.account_id);
+  end if;
+
+  for g in select * from jsonb_array_elements(coalesce(src -> 'guardians', '[]'::jsonb)) loop
+    i := i + 1;
+    exit when i > 2;
+    insert into public.guardians (student_id, full_name, nickname, relation, phones, sort_order)
+    values (v_student, g ->> 'full_name', nullif(g ->> 'nickname', ''), g ->> 'relation',
+            array(select jsonb_array_elements_text(coalesce(g -> 'phones', '[]'::jsonb))), i);
+  end loop;
+
+  update public.registrations
+     set status = 'approved', reviewed_by = auth.uid(), reviewed_at = now(), student_id = v_student
+   where id = r.id;
+  update public.consent_log set student_id = v_student where registration_id = r.id and student_id is null;
+
+  insert into public.audit_logs (branch_id, actor_id, action, entity, entity_id, data)
+    values (r.branch_id, auth.uid(), 'approve', 'registrations', r.id,
+            jsonb_build_object('student_id', v_student, 'code', v_code));
+  return jsonb_build_object('student_id', v_student, 'code', v_code);
+end $$;
+
+-- ผู้ปกครองเปลี่ยนความยินยอมของลูก · เจ้าหน้าที่บันทึกแทนจากเอกสาร (ต้องมีหมายเหตุ)
+-- ถอนข้อมูลสุขภาพ = ลบข้อควรระวังจากนักเรียนและจากใบสมัครเดิม
+create function public.set_consent(p_student uuid, p_kind text, p_granted boolean, p_version text, p_note text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  v_branch uuid;
+  v_owner boolean := public.owns_student(p_student);
+  v_note text := nullif(btrim(coalesce(p_note, '')), '');
+begin
+  if not v_owner and not public.staff_sees_student(p_student) then raise exception 'FORBIDDEN'; end if;
+  if p_kind is null or p_kind not in ('health', 'publish') or p_granted is null or btrim(coalesce(p_version, '')) = '' then
+    raise exception 'BAD_INPUT';
+  end if;
+  if not v_owner and v_note is null then raise exception 'REASON_REQUIRED'; end if;
+
+  if p_kind = 'health' then
+    update public.students
+       set health_consent_at = case when p_granted then now() end,
+           medical_notes = case when p_granted then medical_notes end
+     where id = p_student returning branch_id into v_branch;
+    if not p_granted then
+      update public.registrations set payload = payload - 'medical_notes' where student_id = p_student and payload ? 'medical_notes';
+    end if;
+  else
+    update public.students set publish_consent = p_granted where id = p_student returning branch_id into v_branch;
+  end if;
+
+  insert into public.consent_log (student_id, kind, granted, version, note, given_by)
+    values (p_student, p_kind, p_granted, btrim(p_version), v_note, auth.uid());
+  insert into public.audit_logs (branch_id, actor_id, action, entity, entity_id, data)
+    values (v_branch, auth.uid(), 'set_consent', 'students', p_student,
+            jsonb_build_object('kind', p_kind, 'granted', p_granted, 'by', case when v_owner then 'parent' else 'staff' end)
+            || case when v_note is null then '{}'::jsonb else jsonb_build_object('note', v_note) end);
+  return '{}'::jsonb;
+end $$;
+revoke execute on function public.consent_log_locked(), public.registrations_health(), public.registrations_consent_log() from public, anon, authenticated;
+revoke execute on function public.set_consent(uuid, text, boolean, text, text) from public, anon;
+grant execute on function public.set_consent(uuid, text, boolean, text, text) to authenticated;
