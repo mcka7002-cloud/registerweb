@@ -10,7 +10,8 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { DataTable, TD, TH } from "@/features/admin/components/data-table";
 import { listBranchOptions } from "@/features/admin/queries";
-import { AUDIT_ACTIONS, AUDIT_ENTITIES, auditHref, parseAuditFilters } from "@/features/control/audit";
+import { AUDIT_ACTIONS, auditHref, parseAuditFilters } from "@/features/control/audit";
+import { actionText } from "@/features/control/audit-text";
 import { AuditDetails } from "@/features/control/components/audit-details";
 import { formatThaiDateTime } from "@/features/control/format";
 import { listAuditLogs } from "@/features/control/queries";
@@ -21,7 +22,7 @@ import { cn } from "@/lib/utils";
 const SELECT_CLASS =
   "h-12 w-full rounded-md border border-input bg-card px-3.5 text-body text-foreground outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30";
 
-/** ประวัติการแก้ไข: who did what, when and why (the D5 look; not drawn in Figma). */
+/** ประวัติการแก้ไข (Figma A1): who did what, when and why, with old and new values of settings and student edits. */
 export default async function AuditPage({
   searchParams,
 }: {
@@ -30,15 +31,12 @@ export default async function AuditPage({
   await requireRole("admin");
   const filters = parseAuditFilters(await searchParams);
   const badRange = filters.from > filters.to;
-  const [t, branches, result] = await Promise.all([
+  const [t, tRoot, branches, { rows, hasNext, names }] = await Promise.all([
     getTranslations("control.audit"),
+    getTranslations(),
     listBranchOptions(),
-    badRange ? Promise.resolve({ rows: [], hasNext: false }) : listAuditLogs(filters),
+    badRange ? { rows: [], hasNext: false, names: new Map<string, string>() } : listAuditLogs(filters),
   ]);
-  const actionLabel = (a: string) =>
-    (AUDIT_ACTIONS as readonly string[]).includes(a) ? t(`actions.${a as (typeof AUDIT_ACTIONS)[number]}`) : a;
-  const entityLabel = (e: string) =>
-    (AUDIT_ENTITIES as readonly string[]).includes(e) ? t(`entities.${e as (typeof AUDIT_ENTITIES)[number]}`) : e;
 
   return (
     <>
@@ -91,7 +89,7 @@ export default async function AuditPage({
         </p>
       ) : null}
 
-      {result.rows.length === 0 ? (
+      {rows.length === 0 ? (
         <EmptyState title={t("empty")} description={t("emptyHint")} />
       ) : (
         <DataTable>
@@ -101,22 +99,20 @@ export default async function AuditPage({
               <TableHead className={TH}>{t("branch")}</TableHead>
               <TableHead className={TH}>{t("who")}</TableHead>
               <TableHead className={TH}>{t("action")}</TableHead>
-              <TableHead className={TH}>{t("entity")}</TableHead>
               <TableHead className={TH}>{t("details")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {result.rows.map((r) => (
+            {rows.map((r) => (
               <TableRow key={r.id} className="align-top">
                 <TableCell className={cn(TD, "tabular-nums text-muted-foreground")}>{formatThaiDateTime(r.created_at)}</TableCell>
-                <TableCell className={cn(TD, "text-muted-foreground")}>{r.branch ?? t("noBranch")}</TableCell>
+                <TableCell className={cn(TD, "text-muted-foreground")}>{r.branch ?? t("allBranches")}</TableCell>
                 <TableCell className={TD}>{r.actor ?? (r.actor_id ? t("unknownUser") : t("system"))}</TableCell>
                 <TableCell className={TD}>
-                  <StatusPill tone="neutral">{actionLabel(r.action)}</StatusPill>
+                  <StatusPill tone="neutral">{actionText(tRoot, r.action, r.entity)}</StatusPill>
                 </TableCell>
-                <TableCell className={cn(TD, "text-muted-foreground")}>{entityLabel(r.entity)}</TableCell>
                 <TableCell className={cn(TD, "min-w-56 whitespace-normal")}>
-                  <AuditDetails data={r.data} />
+                  <AuditDetails row={r} names={names} />
                 </TableCell>
               </TableRow>
             ))}
@@ -124,7 +120,7 @@ export default async function AuditPage({
         </DataTable>
       )}
 
-      {filters.page > 1 || result.hasNext ? (
+      {filters.page > 1 || hasNext ? (
         <nav className="mt-6 flex items-center justify-between gap-2">
           {filters.page > 1 ? (
             <Button asChild variant="outline">
@@ -136,7 +132,7 @@ export default async function AuditPage({
             <span />
           )}
           <span className="text-meta text-muted-foreground">{t("page", { page: filters.page })}</span>
-          {result.hasNext ? (
+          {hasNext ? (
             <Button asChild variant="outline">
               <Link href={auditHref(filters, filters.page + 1)}>
                 {t("next")} <ChevronRight />

@@ -1,6 +1,8 @@
 import type { Role } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { AUDIT_PAGE_SIZE, bangkokRange, type AuditFilters } from "./audit";
+import { auditChanges } from "./audit-changes";
+import type { AuditNames } from "./audit-text";
 
 const one = <T>(v: T | T[] | null | undefined): T | null => (Array.isArray(v) ? (v[0] ?? null) : (v ?? null));
 
@@ -13,6 +15,45 @@ async function profileNames(ids: (string | null | undefined)[]): Promise<Map<str
   return new Map((data ?? []).map((p) => [p.id, p.full_name]));
 }
 
+async function branchNames(ids: string[]): Promise<Map<string, string>> {
+  const unique = [...new Set(ids)];
+  if (unique.length === 0) return new Map();
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("branches").select("id, name").in("id", unique);
+  if (error) console.error("[branchNames]", error);
+  return new Map((data ?? []).map((b) => [b.id, b.name]));
+}
+
+/** Columns that say which row was changed: the history of an update holds only the row's id and the changed columns. */
+const SUBJECT_COLUMNS: Record<string, string> = {
+  profiles: "full_name",
+  package_templates: "name",
+  price_settings: "key",
+  class_schedules: "weekday, starts_at",
+  students: "first_name, last_name",
+};
+
+type SubjectRow = { action: string; entity: string; entity_id: string | null; data: Record<string, unknown> | null };
+const hasSubject = (r: SubjectRow): r is SubjectRow & { entity_id: string } =>
+  r.entity_id !== null && r.entity in SUBJECT_COLUMNS && (r.action === "set_consent" || (!!r.data && "changes" in r.data));
+
+async function listSubjects(rows: SubjectRow[]): Promise<Map<string, Record<string, unknown>>> {
+  const wanted = rows.filter(hasSubject);
+  const supabase = await createClient();
+  const found = await Promise.all(
+    [...new Set(wanted.map((r) => r.entity))].map(async (table) => {
+      const ids = [...new Set(wanted.filter((r) => r.entity === table).map((r) => r.entity_id))];
+      const { data, error } = await supabase
+        .from(table as "profiles")
+        .select(`id, ${SUBJECT_COLUMNS[table]}`)
+        .in("id", ids);
+      if (error) console.error("[listSubjects]", table, error);
+      return (data ?? []) as unknown as ({ id: string } & Record<string, unknown>)[];
+    }),
+  );
+  return new Map(found.flat().map(({ id, ...columns }) => [id, columns]));
+}
+
 export interface AuditRow {
   id: number;
   created_at: string;
@@ -22,16 +63,21 @@ export interface AuditRow {
   action: string;
   entity: string;
   data: Record<string, unknown> | null;
+  /** Columns naming the changed row (whose role, which package) as it is today; null when `data` says it already. */
+  subject: Record<string, unknown> | null;
 }
 
-/** One page of `audit_logs` (admin only through RLS), newest first; `hasNext` when another page exists. */
-export async function listAuditLogs(f: AuditFilters): Promise<{ rows: AuditRow[]; hasNext: boolean }> {
+/**
+ * One page of `audit_logs` (admin only through RLS), newest first; `hasNext` when another page exists. `names` holds the
+ * names of the branches and people whose ids are inside `data`.
+ */
+export async function listAuditLogs(f: AuditFilters): Promise<{ rows: AuditRow[]; hasNext: boolean; names: AuditNames }> {
   const supabase = await createClient();
   const { gte, lt } = bangkokRange(f.from, f.to);
   const offset = (f.page - 1) * AUDIT_PAGE_SIZE;
   let q = supabase
     .from("audit_logs")
-    .select("id, created_at, branch_id, actor_id, action, entity, data, branches(code, name)")
+    .select("id, created_at, branch_id, actor_id, action, entity, entity_id, data, branches(name)")
     .gte("created_at", gte)
     .lt("created_at", lt)
     .order("created_at", { ascending: false })
@@ -42,23 +88,35 @@ export async function listAuditLogs(f: AuditFilters): Promise<{ rows: AuditRow[]
   const { data, error } = await q;
   if (error) console.error("[listAuditLogs]", error);
   const rows = data ?? [];
-  const page = rows.slice(0, AUDIT_PAGE_SIZE);
-  const names = await profileNames(page.map((r) => r.actor_id));
+  const page = rows.slice(0, AUDIT_PAGE_SIZE).map((r) => ({
+    ...r,
+    data: r.data && typeof r.data === "object" && !Array.isArray(r.data) ? (r.data as Record<string, unknown>) : null,
+  }));
+  const idsIn = (field: string) =>
+    page
+      .flatMap((r) => auditChanges(r.data))
+      .filter((c) => c.field === field)
+      .flatMap((c) => [c.from, c.to])
+      .filter((v): v is string => typeof v === "string");
+  const [people, branches, subjects] = await Promise.all([
+    profileNames([...page.map((r) => r.actor_id), ...idsIn("profile_id")]),
+    branchNames(idsIn("branch_id")),
+    listSubjects(page),
+  ]);
   return {
     hasNext: rows.length > AUDIT_PAGE_SIZE,
-    rows: page.map((r) => {
-      const b = one(r.branches);
-      return {
-        id: r.id,
-        created_at: r.created_at,
-        branch: b ? b.name : null,
-        actor_id: r.actor_id,
-        actor: r.actor_id ? (names.get(r.actor_id) ?? null) : null,
-        action: r.action,
-        entity: r.entity,
-        data: r.data && typeof r.data === "object" && !Array.isArray(r.data) ? (r.data as Record<string, unknown>) : null,
-      };
-    }),
+    names: new Map([...people, ...branches]),
+    rows: page.map((r) => ({
+      id: r.id,
+      created_at: r.created_at,
+      branch: one(r.branches)?.name ?? null,
+      actor_id: r.actor_id,
+      actor: r.actor_id ? (people.get(r.actor_id) ?? null) : null,
+      action: r.action,
+      entity: r.entity,
+      data: r.data,
+      subject: hasSubject(r) ? (subjects.get(r.entity_id) ?? null) : null,
+    })),
   };
 }
 

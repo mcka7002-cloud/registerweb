@@ -12,11 +12,11 @@
     "reset": "ล้างตัวกรอง",
     "time": "เวลา",
     "who": "ผู้ทำรายการ",
-    "entity": "ข้อมูลที่เกี่ยวข้อง",
     "details": "รายละเอียด",
     "noBranch": "–",
     "system": "ระบบ",
     "unknownUser": "ไม่ทราบชื่อ",
+    "unknownBranch": "ไม่ทราบสาขา",
     "empty": "ไม่มีรายการในช่วงนี้",
     "emptyHint": "ลองเปลี่ยนช่วงวันที่ สาขา หรือรายการ",
     "prev": "ก่อนหน้า",
@@ -43,18 +43,116 @@
       "reject_void": "ไม่อนุมัติการยกเลิกใบเสร็จ",
       "void_document": "ยกเลิกใบเสร็จ",
       "import_students": "นำเข้านักเรียน",
-      "link_parent": "เชื่อมบัญชีผู้ปกครอง"
+      "link_parent": "เชื่อมบัญชีผู้ปกครอง",
+      "create_setting": "เพิ่มการตั้งค่า",
+      "update_setting": "แก้ไขการตั้งค่า",
+      "delete_setting": "ลบการตั้งค่า",
+      "set_consent": "เปลี่ยนความยินยอม",
+      "export_sales": "ดาวน์โหลดยอดขาย"
     },
-    "entities": {
-      "attendances": "การเช็คชื่อ",
-      "registrations": "ใบสมัคร",
-      "students": "นักเรียน",
+    "otherAction": "รายการอื่น",
+    "settingActions": {
+      "create": "เพิ่ม{table}",
+      "update": "แก้ไข{table}",
+      "delete": "ลบ{table}"
+    },
+    "tables": {
+      "belt_ranks": "ระดับสาย",
+      "branch_settings": "ข้อมูลสาขา",
+      "branches": "ข้อมูลสาขา",
+      "class_schedules": "ตารางเรียน",
       "class_sessions": "คลาส",
-      "orders": "รายการซื้อ",
-      "student_packages": "แพ็กเกจของนักเรียน",
-      "bookings": "การจอง",
-      "documents": "ใบเสร็จ"
+      "competition_results": "ผลการแข่งขัน",
+      "competitions": "การแข่งขัน",
+      "exam_rounds": "รอบสอบเลื่อนสาย",
+      "exam_topics": "หัวข้อสอบ",
+      "holidays": "วันหยุด",
+      "package_templates": "แพ็กเกจ",
+      "payroll_runs": "รอบจ่ายเงินครู",
+      "posts": "ข่าวสาร",
+      "price_settings": "ค่าสมาชิก",
+      "product_variants": "ขนาดและราคาสินค้า",
+      "products": "สินค้า",
+      "profile_branches": "สาขาของผู้ใช้",
+      "profiles": "ผู้ใช้",
+      "promotions": "โปรโมชัน",
+      "review_queue": "รายการรอตรวจ",
+      "teacher_days": "วันทำงานของครู",
+      "teachers": "ข้อมูลการจ้างครู",
+      "transactions": "รายรับรายจ่าย",
+      "uniform_sizes": "ไซซ์ชุด"
     },
+    "columns": {
+      "branches": {
+        "name": "ชื่อสาขา",
+        "legal_name": "ชื่อผู้ประกอบการ",
+        "tax_id": "เลขประจำตัวผู้เสียภาษี",
+        "tax_branch_code": "รหัสสาขาตามกรมสรรพากร",
+        "address": "ที่อยู่",
+        "code": "รหัสสาขา",
+        "open_hours": "เวลาเปิดทำการ"
+      },
+      "branch_settings": {
+        "branch_id": "สาขา",
+        "vat_enabled": "คิด VAT",
+        "vat_inclusive": "ราคารวม VAT แล้ว",
+        "vat_rate": "อัตรา VAT",
+        "promptpay_id": "เลขพร้อมเพย์",
+        "bank_account": "บัญชีธนาคาร"
+      },
+      "package_templates": {
+        "name": "ชื่อแพ็กเกจ",
+        "price": "ราคา",
+        "sessions": "จำนวนครั้ง",
+        "duration_days": "อายุ (วัน)",
+        "makeup_allowed": "ชดเชยได้ (ครั้ง)",
+        "branch_id": "ใช้กับ",
+        "is_active": "เปิดขาย",
+        "sort_order": "ลำดับที่แสดง"
+      },
+      "price_settings": {
+        "key": "รายการ",
+        "amount": "ราคา",
+        "branch_id": "ใช้กับ"
+      },
+      "class_schedules": {
+        "branch_id": "สาขา",
+        "weekday": "วัน",
+        "starts_at": "เวลาเริ่ม",
+        "ends_at": "เวลาสิ้นสุด",
+        "capacity": "รับได้ (คน)",
+        "is_active": "เปิดใช้"
+      },
+      "profiles": {
+        "full_name": "ชื่อ",
+        "email": "อีเมล",
+        "role": "สิทธิ์",
+        "locale": "ภาษา",
+        "line_user_id": "บัญชี LINE",
+        "notify_channels": "ช่องทางแจ้งเตือน"
+      },
+      "profile_branches": {
+        "profile_id": "ผู้ใช้",
+        "branch_id": "สาขา"
+      },
+      "students": {
+        "nickname": "ชื่อเล่น",
+        "first_name": "ชื่อ",
+        "last_name": "นามสกุล",
+        "first_name_en": "ชื่อ (อังกฤษ)",
+        "last_name_en": "นามสกุล (อังกฤษ)",
+        "height_cm": "ส่วนสูง (ซม.)",
+        "weight_kg": "น้ำหนัก (กก.)",
+        "uniform_size": "ไซซ์ชุด",
+        "medical_notes": "ข้อควรระวังสุขภาพ",
+        "emergency_name": "ผู้ติดต่อฉุกเฉิน",
+        "emergency_phone": "เบอร์ติดต่อฉุกเฉิน"
+      }
+    },
+    "change": "{from} → {to}",
+    "hiddenChange": "แก้ไข{field}",
+    "moreColumns": "อีก {count} ช่อง",
+    "columnCount": "ข้อมูล {count} ช่อง",
     "fields": {
       "reason": "เหตุผล",
       "request_reason": "เหตุผลที่ขอ",
@@ -74,7 +172,13 @@
       "with_membership": "รวมค่าสมาชิก",
       "teachers": "จำนวนครู",
       "requested_by": "ผู้ขอ",
-      "packages": "แพ็กเกจที่ยกเลิก"
+      "packages": "แพ็กเกจที่ยกเลิก",
+      "transferred_on": "วันที่โอน",
+      "paid_on": "วันที่ชำระ",
+      "kind": "เรื่อง",
+      "granted": "ความยินยอม",
+      "by": "โดย",
+      "month": "เดือน"
     },
     "values": {
       "yes": "ใช่",
@@ -88,7 +192,25 @@
       "scan": "สแกนบัตร",
       "manual": "ครูเช็คชื่อแทน",
       "online": "ออนไลน์",
-      "offline_sync": "ออฟไลน์"
+      "offline_sync": "ออฟไลน์",
+      "none": "ไม่มี",
+      "unlimited": "ไม่จำกัด",
+      "time": "{time} น.",
+      "thai": "ไทย",
+      "english": "อังกฤษ",
+      "health": "ข้อมูลสุขภาพ",
+      "publish": "เผยแพร่ชื่อและรูป",
+      "granted": "ยินยอม",
+      "withdrawn": "ไม่ยินยอม",
+      "staff": "เจ้าหน้าที่ (จากเอกสาร)",
+      "receipts": "{count} ใบเสร็จ",
+      "membership_new": "ค่าสมาชิก (สมัครใหม่)",
+      "membership_renewal": "ค่าสมาชิก (ต่ออายุ)",
+      "exam_color": "ค่าสอบสายสี",
+      "exam_black": "ค่าสอบสายดำ",
+      "exam_photo": "ค่ารูปถ่ายสอบ",
+      "card_replacement": "ค่าทำบัตรใหม่",
+      "otherPrice": "ราคาอื่น"
     }
   },
   "void": {
