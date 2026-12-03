@@ -246,7 +246,7 @@ export default async function StudentPage({
             {packages.length === 0 ? (
               <p className="text-label text-muted-foreground">{t("detail.noPackages")}</p>
             ) : (
-              <div className="overflow-x-auto rounded-2xl border">
+              <div className="relative overflow-x-auto rounded-2xl border">
                 <table className="w-full min-w-[620px] text-label">
                   <thead className="bg-muted text-left text-meta font-semibold text-muted-foreground">
                     <tr>

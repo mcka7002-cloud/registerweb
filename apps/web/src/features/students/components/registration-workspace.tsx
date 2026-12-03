@@ -195,11 +195,7 @@ async function RegistrationDetail({ id }: { id: string }) {
       </div>
 
       {open && trial ? (
-        // The trial booking row wraps; otherwise it pushes the whole card wider than the page (laptop widths).
-        <section
-          className="grid grid-cols-[minmax(0,1fr)] gap-3 border-t pt-6 [&>div]:grid-cols-[minmax(0,1fr)] [&>div>div]:flex-wrap"
-          aria-labelledby={`trial-${reg.id}`}
-        >
+        <section className="grid grid-cols-[minmax(0,1fr)] gap-3 border-t pt-6" aria-labelledby={`trial-${reg.id}`}>
           <h3 id={`trial-${reg.id}`} className="text-card-title font-semibold">
             {tt("book.inlineTitle")}
           </h3>
