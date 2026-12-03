@@ -164,7 +164,7 @@ the migration, types, the empty `accounting` namespace, all error codes in `comm
 | **Lead** (#90 and shared) | `packages/db/**`, `apps/web/src/lib/**`, `src/components/**`, `src/i18n/**`, `src/features/devtools/**`, `messages/th/common.json`, `src/instrumentation.ts` (new), `src/app/api/health/route.ts` (new), `.github/workflows/health.yml`, `docs/**` |
 | **WS1 control** (#81 #85 #86) | `features/control/**`, `features/admin/**`, `features/sales/**`, `(app)/admin/{audit,queue,branches}/**`, `(app)/receipts/**`, `messages/th/{control,admin,receipt,sales}.json` |
 | **WS2 money** (#86 takings, #87) | `features/payments/**`, `features/accounting/**` (new), `(app)/admin/sales/**` (new), `(app)/portal/buy/**`, `(app)/staff/payments/**`, `messages/th/{payments,cashier,accounting}.json` |
-| **WS3 consent and care** (#74 #88 #89, B-012) | `features/register/**`, `features/portal/**`, `features/students/**`, `features/attendance/**`, `(app)/register/**`, `(app)/portal/page.tsx`, `app/privacy/**`, `(app)/staff/{registrations,students,sessions}/**`, `messages/th/{register,portal,privacy,students,attendance}.json` |
+| **WS3 consent and care** (#74 #88 #89, B-012) | `features/register/**`, `features/portal/**`, `features/students/**`, `features/attendance/**`, `(app)/register/**`, `(app)/portal/page.tsx`, `(app)/portal/history/**`, `app/privacy/**`, `(app)/staff/{registrations,students,sessions}/**`, `messages/th/{register,portal,privacy,students,attendance}.json` |
 
 The three workstreams touch no common file and run at the same time, after the lead's part is merged into the
 integration branch.
