@@ -7,6 +7,7 @@ import { requireRole } from "@/lib/auth";
 import { callRpc, type RpcResult } from "@/lib/rpc";
 import { createClient } from "@/lib/supabase/server";
 import { todayInBangkok } from "@/lib/utils";
+import { taxBranchCodeProblem } from "./tax-id";
 import { INVALID_INPUT, writeResult } from "./write-result";
 
 const uuid = z.guid();
@@ -23,6 +24,8 @@ const branchSchema = z.object({
   name: z.string().trim().min(1),
   address: optText,
   tax_id: optText,
+  legal_name: optText,
+  tax_branch_code: optText.refine((v) => taxBranchCodeProblem(v) === null),
   vat_enabled: z.boolean(),
   vat_inclusive: z.boolean(),
   vat_rate: z.number().min(0).max(100),
