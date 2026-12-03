@@ -85,7 +85,8 @@ const updateSchema = z.object({
     height_cm: num,
     weight_kg: num,
     uniform_size: text,
-    medical_notes: text,
+    /** Left out when the parent has not consented to health data: the stored note stays as it is. */
+    medical_notes: text.optional(),
     emergency_name: text,
     emergency_phone: text,
   }),
