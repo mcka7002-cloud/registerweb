@@ -2,8 +2,8 @@ import { getTranslations } from "next-intl/server";
 import { CalendarDays } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
-import { formatThaiDateTime, hhmm } from "@/features/portal/format";
-import { formatThaiDate } from "@/lib/utils";
+import { hhmm } from "@/features/portal/format";
+import { formatThaiDate, formatThaiDateTimeText } from "@/lib/utils";
 import type { MyRegistration, RegistrationStatus } from "../queries";
 
 const TONE: Record<RegistrationStatus, StatusTone> = {
@@ -28,7 +28,7 @@ export async function MyRegistrations({ items }: { items: MyRegistration[] }) {
               <StatusPill tone={TONE[r.status]}>{t(`status.${r.status}`)}</StatusPill>
             </div>
             <p className="text-meta text-muted-foreground">
-              {[r.branchName, t("mine.submittedOn", { date: formatThaiDateTime(r.createdAt) })].filter(Boolean).join(" · ")}
+              {[r.branchName, t("mine.submittedOn", { date: formatThaiDateTimeText(r.createdAt) })].filter(Boolean).join(" · ")}
             </p>
             {r.trial ? (
               <p className="mt-1 flex items-start gap-2 rounded-md bg-muted px-3 py-2 text-meta">

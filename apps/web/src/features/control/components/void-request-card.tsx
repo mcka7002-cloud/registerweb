@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { Check, CircleAlert } from "lucide-react";
-import { formatThaiDateTime } from "../format";
+import { formatThaiDateTimeText } from "@/lib/utils";
 import type { VoidInfo } from "../queries";
 
 /**
@@ -15,7 +15,7 @@ export async function VoidRequestCard({ info, used }: { info: VoidInfo; used: nu
     getTranslations("control.audit"),
   ]);
   const name = info.requestedBy ?? tAudit("unknownUser");
-  const when = formatThaiDateTime(info.requestedAt);
+  const when = formatThaiDateTimeText(info.requestedAt);
 
   return (
     <aside className="flex w-full flex-col gap-3.5 rounded-2xl border bg-card p-6 lg:w-auto lg:min-w-64 lg:flex-1 print:hidden">

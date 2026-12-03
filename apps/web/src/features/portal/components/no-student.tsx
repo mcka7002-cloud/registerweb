@@ -2,17 +2,16 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { BrandLogo } from "@/components/brand";
 import { Button } from "@/components/ui/button";
-import { HideAppChrome, MascotNote } from "./screen-parts";
+import { HideAppChrome } from "./screen-parts";
 
 /**
  * M1b · เข้าแล้วไม่พบนักเรียน (Figma 219:728): signed in, but no student is linked and nothing is waiting. Full screen
  * like the sign-in page: register (red) and "switch account" (signs out, then back to sign-in).
  */
 export async function NoStudentScreen({ email }: { email: string }) {
-  const [tp, t, ts, tApp] = await Promise.all([
+  const [tp, t, tApp] = await Promise.all([
     getTranslations("portal"),
     getTranslations("portal.noStudent"),
-    getTranslations("portal.signIn"),
     getTranslations("app"),
   ]);
   return (
@@ -25,7 +24,6 @@ export async function NoStudentScreen({ email }: { email: string }) {
           <h1 className="text-[1.875rem] leading-[1.35] text-foreground">{t("title")}</h1>
           <p className="text-body text-muted-foreground">{t("body")}</p>
         </div>
-        <MascotNote title={ts("newTitle")} body={ts("newBody")} />
       </div>
       <div className="min-h-10 flex-1" />
       <div className="flex w-full flex-col gap-3 px-7 pb-10">

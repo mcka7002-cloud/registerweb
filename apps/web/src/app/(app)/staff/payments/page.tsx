@@ -8,7 +8,7 @@ import { getTodayTakings, listRecentRejected } from "@/features/payments/queries
 import { getReviewedToday, listReviewQueue } from "@/features/payments/review-queries";
 import { formatThaiDateTime } from "@/features/students/format";
 import { requireRole, STAFF_ROLES } from "@/lib/auth";
-import { formatBaht, todayInBangkok } from "@/lib/utils";
+import { formatBaht, formatThaiDateTimeText, todayInBangkok } from "@/lib/utils";
 
 const TABS = ["pending", "today", "rejected"] as const;
 type Tab = (typeof TABS)[number];
@@ -40,7 +40,7 @@ export default async function StaffPaymentsPage({ searchParams }: { searchParams
     return {
       ...o,
       when: day === today ? time.format(created) : day === yesterday ? t("queue.yesterday") : shortDate.format(created),
-      sentAt: formatThaiDateTime(o.created_at),
+      sentAt: formatThaiDateTimeText(o.created_at),
     };
   });
 

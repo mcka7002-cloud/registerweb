@@ -5,9 +5,8 @@ import { FocusHeader } from "@/components/focus-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
-import { formatThaiDateTime } from "@/features/portal/format";
 import { HideAppChrome, OkRing } from "@/features/portal/components/screen-parts";
-import { formatBaht } from "@/lib/utils";
+import { formatBaht, formatThaiDateTimeText } from "@/lib/utils";
 import type { PurchaseOptions } from "./queries";
 
 /**
@@ -62,7 +61,7 @@ export async function PurchaseSent({
             {t("amount", { amount: formatBaht(order.total) })}
           </p>
           <p className="text-meta text-muted-foreground">
-            {t("sentAt", { date: formatThaiDateTime(order.created_at) })}
+            {t("sentAt", { date: formatThaiDateTimeText(order.created_at) })}
             {order.method ? ` · ${t("method")} ${t(`methods.${order.method}`)}` : ""}
           </p>
         </Card>

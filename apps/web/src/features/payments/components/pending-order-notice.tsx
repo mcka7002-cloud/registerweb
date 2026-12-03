@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { CircleAlert, Clock } from "lucide-react";
-import { formatThaiDateTime } from "@/features/portal/format";
-import { cn, formatBaht } from "@/lib/utils";
+import { cn, formatBaht, formatThaiDateTimeText } from "@/lib/utils";
 import { splitRejectReason } from "../reject-reason";
 
 /**
@@ -28,7 +27,7 @@ export function OrderNotice({
 }) {
   const t = useTranslations("portal.order");
   const amount = formatBaht(Number(total));
-  const date = formatThaiDateTime(createdAt);
+  const date = formatThaiDateTimeText(createdAt);
   const link = "mt-0.5 inline-flex min-h-11 w-fit items-center text-label font-semibold text-primary underline-offset-4 hover:underline -my-2.5";
 
   if (status === "rejected") {

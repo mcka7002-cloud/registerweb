@@ -9,12 +9,12 @@ import { ReceiptDocument } from "@/features/control/components/receipt-document"
 import { RequestVoidDialog } from "@/features/control/components/request-void-dialog";
 import { VoidRequestCard } from "@/features/control/components/void-request-card";
 import { VoidReviewActions } from "@/features/control/components/void-review-actions";
-import { formatThaiDateTime, formatThaiDay } from "@/features/control/format";
+import { formatThaiDay } from "@/features/control/format";
 import { getVoidInfo } from "@/features/control/queries";
 import { getReceiptPackages, getReceiptPayment } from "@/features/control/receipt";
 import { getReceipt } from "@/features/sales/queries";
 import { requireRole, STAFF_ROLES } from "@/lib/auth";
-import { cn } from "@/lib/utils";
+import { cn, formatThaiDateTimeText } from "@/lib/utils";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -53,7 +53,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
 
   let description: string;
   if (isVoid) {
-    const when = voidInfo?.voidedAt ? formatThaiDateTime(voidInfo.voidedAt) : formatThaiDay(doc.issued_at);
+    const when = voidInfo?.voidedAt ? formatThaiDateTimeText(voidInfo.voidedAt) : formatThaiDay(doc.issued_at);
     const reason = voidInfo?.reason ?? t("dash");
     description = voidInfo?.voidedBy
       ? tv("voidedHint", { when, name: voidInfo.voidedBy, reason })

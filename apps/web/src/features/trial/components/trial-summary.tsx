@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { Badge } from "@/components/ui/badge";
-import { formatThaiDateTime } from "@/features/students/format";
+import { formatThaiDateTimeText } from "@/lib/utils";
 import type { TrialInfo } from "../queries";
 import { SKILLS, sessionDate, sessionTime } from "../shared";
 
@@ -27,7 +27,7 @@ export async function TrialSummary({ info }: { info: TrialInfo }) {
             </Badge>
             {info.attendedAt ? (
               <span className="ml-2 text-xs text-muted-foreground">
-                {t("card.assessedAt")} {formatThaiDateTime(info.attendedAt)}
+                {t("card.assessedAt")} {formatThaiDateTimeText(info.attendedAt)}
               </span>
             ) : null}
           </dd>

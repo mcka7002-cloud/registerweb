@@ -17,7 +17,7 @@ import { requireRole } from "@/lib/auth";
 type SearchParams = Record<string, string | string[] | undefined>;
 
 /**
- * ซื้อแพ็กเกจ / ต่อสมาชิก: three steps (M3–M5) driven by `?step=&package=&renew=&method=`, the sent screen (M5b,
+ * ซื้อแพ็กเกจ / ต่ออายุสมาชิก: three steps (M3–M5) driven by `?step=&package=&renew=&method=`, the sent screen (M5b,
  * `?sent=1`) and the waiting state while a slip is under review.
  */
 export default async function BuyPackagePage({

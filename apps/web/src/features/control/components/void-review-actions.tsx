@@ -94,7 +94,7 @@ export function VoidReviewActions({
           {errorBox}
           <DialogFooter>
             <Button variant="secondary" size="lg" onClick={() => openChange(null)}>
-              {tRoot("actions.cancel")}
+              {tRoot("actions.close")}
             </Button>
             <Button size="lg" disabled={pending || reason.trim() === ""} onClick={() => submit(false)}>
               {t("rejectConfirm")}
@@ -117,7 +117,7 @@ export function VoidReviewActions({
           {errorBox}
           <DialogFooter>
             <Button variant="secondary" size="lg" onClick={() => openChange(null)}>
-              {tRoot("actions.cancel")}
+              {tRoot("actions.close")}
             </Button>
             <Button variant="destructive" size="lg" disabled={pending} onClick={() => submit(true)}>
               {t("approveConfirm")}

@@ -3,8 +3,8 @@ import { getTranslations } from "next-intl/server";
 import { Card } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
 import type { MyRegistration } from "@/features/register/queries";
-import { formatThaiDate } from "@/lib/utils";
-import { formatThaiDateTime, hhmm } from "../format";
+import { formatThaiDate, formatThaiDateTimeText } from "@/lib/utils";
+import { hhmm } from "../format";
 
 /** Applications still waiting for a teacher (pending or trial booked), under the student cards on the home page. */
 export async function WaitingCard({ items }: { items: MyRegistration[] }) {
@@ -22,7 +22,7 @@ export async function WaitingCard({ items }: { items: MyRegistration[] }) {
               </StatusPill>
             </div>
             <p className="text-meta text-muted-foreground">
-              {[r.branchName, t("submitted", { date: formatThaiDateTime(r.createdAt) })].filter(Boolean).join(" · ")}
+              {[r.branchName, t("submitted", { date: formatThaiDateTimeText(r.createdAt) })].filter(Boolean).join(" · ")}
             </p>
             {r.trial ? (
               <p className="flex items-start gap-2 rounded-md bg-muted px-3 py-2 text-meta">
@@ -34,6 +34,8 @@ export async function WaitingCard({ items }: { items: MyRegistration[] }) {
                   })}
                 </span>
               </p>
+            ) : r.status === "pending" ? (
+              <p className="text-meta text-muted-foreground">{tr("fields.trialNote")}</p>
             ) : null}
           </li>
         ))}

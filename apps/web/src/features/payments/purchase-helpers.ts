@@ -56,7 +56,7 @@ export interface SummaryLine {
 }
 
 /**
- * "รายการที่ส่ง" rows: each item at its amount before VAT, so items + VAT = total (M5). With prices that include
+ * "สรุปรายการ" rows: each item at its amount before VAT, so items + VAT = total (M5). With prices that include
  * VAT the last item absorbs the satang left over from rounding, so the rows always add up to the preview.
  */
 export function summaryLines(items: SummaryLine[], vat: VatSettings, preview: VatBreakdown): SummaryLine[] {

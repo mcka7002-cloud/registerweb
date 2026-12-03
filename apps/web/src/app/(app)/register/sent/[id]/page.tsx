@@ -6,7 +6,7 @@ import { FocusHeader } from "@/components/focus-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
-import { formatThaiDateTime } from "@/features/portal/format";
+import { formatThaiDateTimeText } from "@/lib/utils";
 import { HideAppChrome, OkRing } from "@/features/portal/components/screen-parts";
 import { listMyRegistrations } from "@/features/register/queries";
 import { requireRole } from "@/lib/auth";
@@ -27,7 +27,7 @@ export default async function RegistrationSentPage({ params }: { params: Promise
     );
   }
 
-  const date = formatThaiDateTime(r.createdAt);
+  const date = formatThaiDateTimeText(r.createdAt);
   return (
     <div className="flex flex-1 flex-col items-center gap-5 pt-14 pb-2">
       <HideAppChrome />
