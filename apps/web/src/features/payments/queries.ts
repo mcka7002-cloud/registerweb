@@ -4,6 +4,7 @@ import { callRpc } from "@/lib/rpc";
 import { fileUrl } from "@/lib/files/access";
 import { createClient } from "@/lib/supabase/server";
 import { todayInBangkok } from "@/lib/utils";
+import { summarizeTakings, type TakingsSummary } from "./takings";
 
 export type PaymentMethod = Database["public"]["Enums"]["payment_method"];
 
@@ -165,10 +166,10 @@ export interface TodayPayment {
   students: string[];
 }
 
-export interface TodayTakings {
+export interface TodayTakings extends TakingsSummary {
   payments: TodayPayment[];
-  byMethod: { method: PaymentMethod; total: number }[];
-  grandTotal: number;
+  /** Received today, but the receipt has been cancelled since: listed apart and in no total (B-118). */
+  cancelled: TodayPayment[];
 }
 
 /**
@@ -181,13 +182,13 @@ export async function getTodayTakings(): Promise<TodayTakings> {
   const { data, error } = await supabase
     .from("payments")
     .select(
-      "id, amount, method, paid_at, orders(documents(id, doc_no), order_items(description, amount, students(code, first_name, last_name, nickname)))",
+      "id, amount, method, paid_at, orders(documents(id, doc_no, status), order_items(description, amount, students(code, first_name, last_name, nickname)))",
     )
     .gte("paid_at", since)
     .order("paid_at", { ascending: false });
   if (error) console.error("[getTodayTakings]", error);
 
-  const payments: TodayPayment[] = (data ?? []).map((p) => {
+  const rows = (data ?? []).map((p) => {
     const order = one(p.orders);
     const doc = one(order?.documents);
     return {
@@ -198,17 +199,10 @@ export async function getTodayTakings(): Promise<TodayTakings> {
       documentId: doc?.id ?? null,
       docNo: doc?.doc_no ?? null,
       students: studentLabels(mapItems(order?.order_items as ItemRow[] | undefined)),
+      voided: doc?.status === "void",
     };
   });
 
-  const order: PaymentMethod[] = ["cash", "transfer", "promptpay", "slip"];
-  const sums = new Map<PaymentMethod, number>();
-  for (const p of payments) sums.set(p.method, (sums.get(p.method) ?? 0) + p.amount);
-  const byMethod = order
-    .filter((m) => m !== "slip" || sums.has(m))
-    .map((m) => ({ method: m, total: Math.round((sums.get(m) ?? 0) * 100) / 100 }));
-  const grandTotal = Math.round(payments.reduce((s, p) => s + p.amount, 0) * 100) / 100;
-
-  return { payments, byMethod, grandTotal };
+  return { payments: rows.filter((p) => !p.voided), cancelled: rows.filter((p) => p.voided), ...summarizeTakings(rows) };
 }
 

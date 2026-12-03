@@ -1,10 +1,11 @@
 import { getTranslations } from "next-intl/server";
 import { BrandLogo } from "@/components/brand";
 import type { getReceipt } from "@/features/sales/queries";
-import { formatBaht, formatThaiDateTimeText } from "@/lib/utils";
+import { formatBaht, formatThaiDate, formatThaiDateTimeText } from "@/lib/utils";
 import { bahtText } from "../baht-text";
 import { formatThaiDay, formatThaiDayRange } from "../format";
 import type { ReceiptPackages, ReceiptPayment } from "../receipt";
+import { sellerLines } from "../seller";
 
 export type Receipt = NonNullable<Awaited<ReturnType<typeof getReceipt>>>;
 
@@ -15,8 +16,8 @@ export interface ReceiptStamp {
 }
 
 /**
- * The A4 receipt sheet (Figma D6 "Receipt document (A4)"): 794 px wide on paper, wordmark, seller and customer,
- * items, VAT split, total in words, payment lines. A void receipt gets the "ยกเลิกแล้ว" stamp (D6d), in print too.
+ * The A4 receipt sheet (Figma D6, D6e): 794 px wide on paper, wordmark, the seller stored on the receipt, customer,
+ * items, VAT split, total in words, วันที่ชำระ and who received it. A void receipt gets the "ยกเลิกแล้ว" stamp (D6d), in print too.
  */
 export async function ReceiptDocument({
   doc,
@@ -51,10 +52,18 @@ export async function ReceiptDocument({
       : label;
   }
 
+  const seller = sellerLines(doc);
+  const office = seller.branchKind === "head" ? t("headOffice") : seller.branchCode ? t("branchNo", { code: seller.branchCode }) : null;
+  const brandLine = (
+    <>
+      {seller.branch ? t("sellerName", { branch: seller.branch }) : t("brand")}
+      {office ? <span className="whitespace-nowrap"> ({office})</span> : null}
+    </>
+  );
+
   const paidWith = payment.method
     ? t(payment.withSlip ? "paidWithSlip" : "paidWith", { method: t(`methods.${payment.method}`) })
     : null;
-  const paidLine = [paidWith, payment.sentAt ? formatThaiDateTimeText(payment.sentAt) : null].filter(Boolean).join(" · ");
   const receivedLine = payment.receivedBy
     ? payment.confirmedAt
       ? t("receivedAt", { name: payment.receivedBy, when: formatThaiDateTimeText(payment.confirmedAt) })
@@ -77,13 +86,10 @@ export async function ReceiptDocument({
       <section className="grid gap-6 sm:grid-cols-2 sm:gap-8">
         <div className="grid content-start gap-0.5">
           <p className="text-meta text-muted-foreground">{t("seller")}</p>
-          <p className="text-label font-semibold">
-            {doc.branch ? t("sellerName", { branch: doc.branch.name }) : t("brand")}
-          </p>
-          {doc.branch?.address ? <p className="text-meta text-muted-foreground">{doc.branch.address}</p> : null}
-          {doc.branch?.tax_id ? (
-            <p className="text-meta text-muted-foreground">{t("taxId", { taxId: doc.branch.tax_id })}</p>
-          ) : null}
+          <p className="text-label font-semibold">{seller.name ?? brandLine}</p>
+          {seller.name ? <p className="text-meta text-muted-foreground">{brandLine}</p> : null}
+          {seller.address ? <p className="text-meta text-muted-foreground">{seller.address}</p> : null}
+          {seller.taxId ? <p className="text-meta text-muted-foreground">{t("taxId", { taxId: seller.taxId })}</p> : null}
         </div>
         <div className="grid content-start gap-0.5">
           <p className="text-meta text-muted-foreground">{t("customer")}</p>
@@ -159,22 +165,19 @@ export async function ReceiptDocument({
         </dl>
       </div>
 
-      {paidLine || receivedLine ? (
-        <section className="grid gap-6 border-t pt-7 text-meta sm:grid-cols-2 sm:gap-8">
-          {paidLine ? (
-            <div className="grid content-start gap-0.5">
-              <p className="text-muted-foreground">{t("paidBy")}</p>
-              <p>{paidLine}</p>
-            </div>
-          ) : null}
-          {receivedLine ? (
-            <div className="grid content-start gap-0.5">
-              <p className="text-muted-foreground">{t("receivedBy")}</p>
-              <p>{receivedLine}</p>
-            </div>
-          ) : null}
-        </section>
-      ) : null}
+      <section className="grid gap-6 border-t pt-7 text-meta sm:grid-cols-2 sm:gap-8">
+        <div className="grid content-start gap-0.5">
+          <p className="text-muted-foreground">{t("paidBy")}</p>
+          {paidWith ? <p>{paidWith}</p> : null}
+          <p>{t("paidOn", { date: formatThaiDate(doc.paid_on) })}</p>
+        </div>
+        {receivedLine ? (
+          <div className="grid content-start gap-0.5">
+            <p className="text-muted-foreground">{t("receivedBy")}</p>
+            <p>{receivedLine}</p>
+          </div>
+        ) : null}
+      </section>
 
       <p className="text-center text-meta text-muted-foreground">{t("footer")}</p>
 

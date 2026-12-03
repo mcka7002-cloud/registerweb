@@ -11,13 +11,15 @@ import { Card } from "@/components/ui/card";
 import { Segmented } from "@/components/ui/segmented";
 import { StatusPill } from "@/components/ui/status-pill";
 import { ErrorBox, InlineNote } from "@/features/portal/components/screen-parts";
-import { cn, formatBaht, formatThaiDate } from "@/lib/utils";
+import { cn, formatBaht, formatThaiDate, todayInBangkok } from "@/lib/utils";
 import { submitPurchase } from "../actions";
 import { formatPrice, megabytes, purchaseQuery, summaryLines, type PurchaseMethod, type PurchaseState } from "../purchase-helpers";
 import { PromptPayPanel, TransferPanel } from "../purchase-pay";
 import { ChildRow, PurchaseStepper, PurchaseSummary, StepTitle } from "../purchase-ui";
 import type { PurchaseOptions, PurchaseTemplate } from "../queries";
 import { amountKey, previewTotal, SLIP_MAX_BYTES, SLIP_TYPES } from "../shared";
+import { transferDateProblem } from "../transfer-date";
+import { TransferDateField } from "./transfer-date-field";
 import { useErrorText } from "./use-error-text";
 
 /**
@@ -80,8 +82,8 @@ type Failure = { code: string } | null;
 /**
  * Parent purchase in three steps (Figma M3 186:388, M3b 219:747, M4 187:199, M4b 219:828, M5 187:262, M5c 213:689).
  * The step, package, membership and method live in the URL (`purchaseQuery`), so the back header and the browser
- * back button go to the previous step; the picked slip stays in memory. What is submitted is unchanged:
- * `submitPurchase` with student_id, template_id, with_membership, method and the slip.
+ * back button go to the previous step; the picked slip stays in memory. Submits `submitPurchase` with
+ * student_id, template_id, with_membership, method, the day on the slip (M5d, today until changed) and the slip.
  */
 export function PurchaseForm({
   options,
@@ -115,6 +117,9 @@ export function PurchaseForm({
   const [slip, setSlip] = useState<File | null>(null);
   const [slipError, setSlipError] = useState<string | null>(null);
   const [failure, setFailure] = useState<Failure>(null);
+  const [pickedDate, setPickedDate] = useState<string | null>(null);
+  const [showDateError, setShowDateError] = useState(false);
+  const dateRef = useRef<HTMLInputElement>(null);
   const previewRef = useRef<HTMLCanvasElement>(null);
   const [previewReady, setPreviewReady] = useState(false);
 
@@ -156,6 +161,10 @@ export function PurchaseForm({
   const membershipLabel = options.membership_kind === "new" ? t("membershipNew") : t("membershipRenewal");
   const vatNote = vat.enabled ? t("vatIncluded", { rate: vat.rate }) : null;
 
+  const today = todayInBangkok();
+  const transferredOn = pickedDate ?? today;
+  const dateProblem = transferDateProblem(transferredOn, today);
+
   function go(next: Partial<PurchaseState>) {
     const s: PurchaseState = { step, templateId: chosenId, renew, method: payMethod, ...next };
     router.push(`/portal/buy/${student.id}${purchaseQuery(s)}`);
@@ -173,6 +182,11 @@ export function PurchaseForm({
   function submit() {
     if (!template || !slip) return;
     setFailure(null);
+    if (dateProblem) {
+      setShowDateError(true);
+      dateRef.current?.focus();
+      return;
+    }
     startTransition(async () => {
       try {
         const form = new FormData();
@@ -180,6 +194,7 @@ export function PurchaseForm({
         form.set("template_id", template.id);
         form.set("with_membership", withMembership ? "1" : "0");
         form.set("method", payMethod);
+        form.set("transferred_on", transferredOn);
         form.set("slip", await shrinkImage(slip));
         const res = await submitPurchase(form);
         if (!res.ok) {
@@ -414,6 +429,18 @@ export function PurchaseForm({
           </p>
         ) : null}
       </div>
+      <TransferDateField
+        ref={dateRef}
+        id="buy-transfer-date"
+        label={t("transferDate")}
+        hint={t("transferDateHint")}
+        error={showDateError && dateProblem ? t(`transferDateErrors.${dateProblem}`) : undefined}
+        required
+        lastDay={today}
+        value={transferredOn}
+        onValueChange={setPickedDate}
+        onBlur={() => setShowDateError(true)}
+      />
       <PurchaseSummary
         lines={summaryLines(items, vat, preview)}
         vatRate={vat.enabled ? vat.rate : null}

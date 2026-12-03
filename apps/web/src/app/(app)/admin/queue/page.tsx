@@ -11,9 +11,9 @@ import { listVoidRequests } from "@/features/control/queries";
 import { requireRole } from "@/lib/auth";
 import { cn, formatBaht } from "@/lib/utils";
 
-/** คิวตรวจ: receipts waiting for the ผู้ดูแลระบบ to approve or reject ขอยกเลิกใบเสร็จ (same look as D5 tables). */
+/** คิวตรวจ: receipts waiting for another ผู้ดูแลระบบ than the one who asked to approve or reject (same look as D5 tables). */
 export default async function QueuePage() {
-  await requireRole("admin");
+  const me = await requireRole("admin");
   const [t, tAudit, rows] = await Promise.all([
     getTranslations("control.queue"),
     getTranslations("control.audit"),
@@ -75,7 +75,7 @@ export default async function QueuePage() {
                 </TableCell>
                 <TableCell className={cn(TD, "min-w-48 whitespace-normal")}>{r.reason}</TableCell>
                 <TableCell className={TD}>
-                  <VoidReviewActions documentId={r.id} docNo={r.doc_no} />
+                  <VoidReviewActions documentId={r.id} docNo={r.doc_no} ownRequest={r.requested_by_id === me.id} />
                 </TableCell>
               </TableRow>
             ))}

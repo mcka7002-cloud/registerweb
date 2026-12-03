@@ -1,9 +1,9 @@
-import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/page-header";
 import { SegmentedLinks } from "@/components/ui/segmented";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ReviewWorkspace, type QueueOrder } from "@/features/payments/components/review-workspace";
+import { TakingsTable } from "@/features/payments/components/takings-table";
 import { getTodayTakings, listRecentRejected } from "@/features/payments/queries";
 import { getReviewedToday, listReviewQueue } from "@/features/payments/review-queries";
 import { formatThaiDateTime } from "@/features/students/format";
@@ -16,7 +16,7 @@ type Tab = (typeof TABS)[number];
 const time = new Intl.DateTimeFormat("th-TH", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" });
 const shortDate = new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "short", timeZone: "Asia/Bangkok" });
 
-/** D1 · ตรวจการชำระเงิน (with D1b–D1e): today's takings in the header, tabs รอตรวจ / รับเงินวันนี้ / ปฏิเสธล่าสุด. */
+/** D1 · ตรวจการชำระเงิน (with D1b–D1g): today's takings in the header, tabs รอตรวจ / รับเงินวันนี้ / ปฏิเสธล่าสุด. */
 export default async function StaffPaymentsPage({ searchParams }: { searchParams: Promise<{ tab?: string; order?: string }> }) {
   const me = await requireRole(...STAFF_ROLES);
   const { tab: rawTab, order } = await searchParams;
@@ -27,7 +27,7 @@ export default async function StaffPaymentsPage({ searchParams }: { searchParams
     getTranslations("app"),
     listReviewQueue(),
     getTodayTakings(),
-    tab === "pending" ? getReviewedToday() : Promise.resolve({ approved: 0, approvedTotal: 0, rejected: 0 }),
+    tab === "pending" ? getReviewedToday() : Promise.resolve({ approved: 0, approvedTotal: 0, cancelled: 0, rejected: 0 }),
     tab === "rejected" ? listRecentRejected() : Promise.resolve([]),
   ]);
   const seesBranch = me.role !== "teacher";
@@ -41,6 +41,7 @@ export default async function StaffPaymentsPage({ searchParams }: { searchParams
       ...o,
       when: day === today ? time.format(created) : day === yesterday ? t("queue.yesterday") : shortDate.format(created),
       sentAt: formatThaiDateTimeText(o.created_at),
+      sentOn: day,
     };
   });
 
@@ -61,7 +62,7 @@ export default async function StaffPaymentsPage({ searchParams }: { searchParams
         description={t("description")}
         className="mb-6"
         actions={
-          <div className="flex flex-col rounded-lg border bg-card px-4 py-2.5 whitespace-nowrap">
+          <div className="flex flex-col rounded-lg border bg-card px-4 py-2.5 max-sm:w-full sm:whitespace-nowrap">
             <p className="text-meta text-muted-foreground">{t("summary.title")}</p>
             <p className="font-heading text-xl font-medium tabular-nums">{t("summary.amount", { amount: formatBaht(takings.grandTotal) })}</p>
             <p className="text-meta text-muted-foreground">{summaryLine}</p>
@@ -94,36 +95,9 @@ export default async function StaffPaymentsPage({ searchParams }: { searchParams
           {takings.payments.length === 0 ? (
             <p className="rounded-2xl border bg-card p-6 text-center text-label text-muted-foreground">{t("today.empty")}</p>
           ) : (
-            <div className="overflow-hidden rounded-2xl border bg-card">
-              <Table className="text-label">
-                <TableHeader>
-                  <TableRow className="hover:bg-transparent">
-                    <TableHead className="h-auto px-5 py-2.5 text-meta font-semibold text-muted-foreground">{t("today.time")}</TableHead>
-                    <TableHead className="h-auto px-5 py-2.5 text-meta font-semibold text-muted-foreground">{t("today.docNo")}</TableHead>
-                    <TableHead className="h-auto px-5 py-2.5 text-meta font-semibold text-muted-foreground">{t("today.student")}</TableHead>
-                    <TableHead className="h-auto px-5 py-2.5 text-meta font-semibold text-muted-foreground">{t("today.method")}</TableHead>
-                    <TableHead className="h-auto px-5 py-2.5 text-right text-meta font-semibold text-muted-foreground">{t("today.amount")}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {takings.payments.map((p) => (
-                    <TableRow key={p.id}>
-                      <TableCell className="px-5 py-3.5 text-muted-foreground tabular-nums">{time.format(new Date(p.paid_at))}</TableCell>
-                      <TableCell className="px-5 py-3.5">
-                        {p.documentId ? (
-                          <Link href={`/receipts/${p.documentId}`} className="font-semibold text-primary underline-offset-4 hover:underline">
-                            {p.docNo}
-                          </Link>
-                        ) : (
-                          "—"
-                        )}
-                      </TableCell>
-                      <TableCell className="px-5 py-3.5 whitespace-normal">{p.students.join(", ") || "—"}</TableCell>
-                      <TableCell className="px-5 py-3.5 text-muted-foreground">{t(`methods.${p.method}`)}</TableCell>
-                      <TableCell className="px-5 py-3.5 text-right font-medium tabular-nums">{formatBaht(p.amount)}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
+            <TakingsTable
+              payments={takings.payments}
+              footer={
                 <TableFooter className="bg-muted">
                   <TableRow className="hover:bg-transparent">
                     <TableCell colSpan={4} className="px-5 py-3 font-semibold">
@@ -138,9 +112,19 @@ export default async function StaffPaymentsPage({ searchParams }: { searchParams
                     <TableCell className="px-5 py-3 text-right font-heading text-xl font-medium tabular-nums">{formatBaht(takings.grandTotal)}</TableCell>
                   </TableRow>
                 </TableFooter>
-              </Table>
-            </div>
+              }
+            />
           )}
+
+          {takings.cancelledCount > 0 ? (
+            <>
+              <div className="mt-3 flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="text-card-title font-semibold">{t("today.cancelledTitle")}</h2>
+                <p className="text-meta text-muted-foreground">{t("today.cancelledNote", { amount: formatBaht(takings.cancelledTotal) })}</p>
+              </div>
+              <TakingsTable payments={takings.cancelled} cancelled />
+            </>
+          ) : null}
         </section>
       ) : null}
 
