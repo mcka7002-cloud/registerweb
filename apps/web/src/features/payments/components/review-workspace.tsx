@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -11,15 +11,20 @@ import { ChoiceChip } from "@/components/ui/choice-chip";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { StatusPill } from "@/components/ui/status-pill";
-import { cn, formatBaht, formatThaiDate } from "@/lib/utils";
+import { cn, formatBaht, formatThaiDate, todayInBangkok } from "@/lib/utils";
 import { reviewOrder } from "../actions";
 import { joinRejectReason, splitRejectReason } from "../reject-reason";
 import type { ReviewedToday, ReviewQueueOrder } from "../review-queries";
+import { transferDateProblem } from "../transfer-date";
 import { SlipImage } from "./slip-image";
+import { TransferDateField } from "./transfer-date-field";
 import { useErrorText } from "./use-error-text";
 
-/** Queue order plus the two time labels the server formats (so server and client render the same text). */
-export type QueueOrder = ReviewQueueOrder & { when: string; sentAt: string };
+/**
+ * Queue order plus what the server works out from `created_at`: two time labels (so server and client render the same
+ * text) and `sentOn`, the Bangkok day the slip was sent.
+ */
+export type QueueOrder = ReviewQueueOrder & { when: string; sentAt: string; sentOn: string };
 
 interface Confirmed {
   name: string;
@@ -69,7 +74,7 @@ export function ReviewWorkspace({
         {confirmed ? (
           <ConfirmedNote confirmed={confirmed} onDismiss={() => setConfirmed(null)} />
         ) : orders.length > 0 ? (
-          <p className="text-label font-semibold">{t("queue.progress", { done: reviewed.approved + reviewed.rejected, left: orders.length })}</p>
+          <p className="text-label font-semibold">{t("queue.progress", { done: reviewed.approved + reviewed.cancelled + reviewed.rejected, left: orders.length })}</p>
         ) : null}
 
         {orders.length === 0 ? (
@@ -141,6 +146,7 @@ export function ReviewWorkspace({
               approved: reviewed.approved,
               amount: formatBaht(reviewed.approvedTotal),
               rejected: reviewed.rejected,
+              cancelled: reviewed.cancelled,
             })}
           </p>
           <Button asChild variant="outline">
@@ -215,6 +221,11 @@ function OrderDetail({
   const [checks, setChecks] = useState([false, false, false]);
   const [reasons, setReasons] = useState<Reason[]>([]);
   const [detail, setDetail] = useState("");
+  // Orders from before MVP2.2 have no transfer day: the database counts them on the day the slip was sent.
+  const givenDate = order.transferredOn ?? order.sentOn;
+  const [transferDate, setTransferDate] = useState(givenDate);
+  const [showDateError, setShowDateError] = useState(false);
+  const dateRef = useRef<HTMLInputElement>(null);
 
   const amount = formatBaht(order.total);
   const name = orderName(order);
@@ -227,13 +238,21 @@ function OrderDetail({
     detail,
   );
   const preview = splitRejectReason(reasonText);
+  // An unchanged day is not checked or sent: the database keeps what it has.
+  const dateChanged = transferDate !== givenDate;
+  const dateProblem = dateChanged ? transferDateProblem(transferDate, todayInBangkok(), order.sentOn) : null;
   const canReject = reasonText !== "" && (!otherOn || detail.trim() !== "");
 
   function approve() {
+    if (dateProblem) {
+      setShowDateError(true);
+      dateRef.current?.focus();
+      return;
+    }
     startTransition(async () => {
-      const res = await reviewOrder({ order_id: order.id, approve: true });
+      const res = await reviewOrder({ order_id: order.id, approve: true, ...(dateChanged ? { transferred_on: transferDate } : {}) });
       if (!res.ok) {
-        toast.error(errorText(res.code));
+        toast.error(res.code === "BAD_TRANSFER_DATE" ? t("detail.transferDateRefused") : errorText(res.code));
         return;
       }
       onApproved({ name, amount: order.total, docNo: res.data.doc_no ?? null, documentId: res.data.document_id ?? null });
@@ -295,6 +314,22 @@ function OrderDetail({
                   <span className="ml-auto font-heading text-2xl font-medium tabular-nums">{t("detail.totalAmount", { amount })}</span>
                 </div>
               </div>
+
+              <TransferDateField
+                ref={dateRef}
+                id={`transfer-date-${order.id}`}
+                label={t("detail.transferDate")}
+                hint={order.transferredOn ? t("detail.transferDateHint") : t("detail.transferDateMissing")}
+                error={
+                  showDateError && dateProblem
+                    ? t(`detail.transferDateErrors.${dateProblem}`, { date: formatThaiDate(order.sentOn) })
+                    : undefined
+                }
+                lastDay={order.sentOn}
+                value={transferDate}
+                onValueChange={setTransferDate}
+                onBlur={() => setShowDateError(true)}
+              />
 
               <div className="grid gap-2 rounded-lg bg-muted p-4" role="group" aria-label={t("checklist.title", { done: checks.filter(Boolean).length, total: 3 })}>
                 <p className="text-meta font-semibold text-muted-foreground">
