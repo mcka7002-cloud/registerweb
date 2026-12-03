@@ -564,3 +564,80 @@ end $$;
 revoke execute on function public.consent_log_locked(), public.registrations_health(), public.registrations_consent_log() from public, anon, authenticated;
 revoke execute on function public.set_consent(uuid, text, boolean, text, text) from public, anon;
 grant execute on function public.set_consent(uuid, text, boolean, text, text) to authenticated;
+
+-- ============================================================
+-- 7. S-010 บันทึกข้อผิดพลาดของแอป + ตรวจสุขภาพระบบ (/api/health อ่านจาก app_health)
+--    ไม่เก็บชื่อ รหัสคน หรือค่าที่กรอก · anon เรียกได้ เพราะหน้าเข้าสู่ระบบก็ผิดพลาดได้ จึงจำกัด 100 แถวต่อชั่วโมง
+-- ============================================================
+create table public.app_errors (
+  id bigint generated always as identity primary key,
+  place text not null,
+  code text not null,
+  digest text,
+  created_at timestamptz not null default now()
+);
+create index on public.app_errors (created_at);
+create table public.job_runs (
+  job text primary key,
+  ran_at timestamptz not null
+);
+alter table public.app_errors enable row level security;   -- ไม่มี policy: เข้าถึงผ่านฟังก์ชันด้านล่างเท่านั้น
+alter table public.job_runs enable row level security;
+insert into public.job_runs (job, ran_at) values ('nightly', now());   -- โปรเจกต์ใหม่ยังไม่เคยมีงานทุกคืน: ยังไม่ถือว่าเสีย
+
+create function public.log_app_error(p_place text, p_code text, p_digest text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if (select count(*) from public.app_errors where created_at > now() - interval '1 hour') >= 100 then return; end if;
+  insert into public.app_errors (place, code, digest)
+    values (left(coalesce(p_place, ''), 80), left(coalesce(p_code, 'UNKNOWN'), 80), left(p_digest, 80));
+end $$;
+
+create function public.app_health() returns jsonb
+language sql stable security definer set search_path = public as $$
+  with h as (
+    select (select count(*) from public.app_errors where created_at > now() - interval '1 hour') as errors_1h,
+           coalesce((select ran_at > now() - interval '26 hours' from public.job_runs where job = 'nightly'), false) as nightly_ok)
+  select jsonb_build_object('ok', errors_1h < 5 and nightly_ok, 'errors_1h', errors_1h, 'nightly_ok', nightly_ok) from h
+$$;
+revoke execute on function public.log_app_error(text, text, text), public.app_health() from public;
+grant execute on function public.log_app_error(text, text, text), public.app_health() to anon, authenticated;
+
+create or replace function public.nightly_job(p_today date default (now() at time zone 'Asia/Bangkok')::date) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  -- จองแล้วไม่มา = ขาด
+  update public.bookings b set status = 'absent'
+    from public.class_sessions s
+   where s.id = b.class_session_id and b.status = 'booked' and s.class_date < p_today;
+
+  -- แพ็กเกจหมดอายุ (เริ่มแล้วเลยวันหมด หรือไม่เริ่มภายใน 1 ปีนับจากวันจ่าย)
+  update public.student_packages set status = 'expired'
+   where status = 'active' and ((expires_on is not null and expires_on < p_today)
+                                or (starts_on is null and must_start_by < p_today));
+
+  -- สมาชิกหมด = inactive (แพ็กเกจที่เหลือยังใช้ได้)
+  update public.students set status = 'inactive'
+   where status = 'active' and (membership_expires_on is null or membership_expires_on < p_today);
+  update public.students set status = 'active'
+   where status = 'inactive' and membership_expires_on >= p_today and anonymized_at is null;
+
+  -- ขึ้นสถานะสอบได้
+  update public.students st set exam_eligible_at = now()
+   where exam_eligible_at is null and public.exam_eligible(st.id);
+
+  -- แจ้งเตือนสมาชิกใกล้หมด 30 วัน
+  insert into public.notification_outbox (channel, to_profile, to_address, template, payload, dedupe_key)
+  select 'email', p.id, p.email, 'membership_expiring',
+         jsonb_build_object('student_id', st.id, 'expires_on', st.membership_expires_on),
+         'membership_expiring:' || st.id || ':' || p.id || ':' || st.membership_expires_on
+    from public.students st
+    join public.student_accounts sa on sa.student_id = st.id
+    join public.profiles p on p.id = sa.account_id
+   where st.membership_expires_on = p_today + 30
+  on conflict (dedupe_key) do nothing;
+
+  -- S-010: บอก app_health ว่างานทุกคืนทำงานแล้ว และล้างข้อผิดพลาดเก่า
+  delete from public.app_errors where created_at < now() - interval '30 days';
+  insert into public.job_runs (job, ran_at) values ('nightly', now()) on conflict (job) do update set ran_at = excluded.ran_at;
+end $$;

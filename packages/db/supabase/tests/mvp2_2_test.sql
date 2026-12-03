@@ -344,4 +344,38 @@ select pg_temp.check((select medical_notes = 'แพ้นม' and health_consen
   and (select count(*) = 4 from public.consent_log where student_id = :'sid5'), 'บันทึกความยินยอมจากเอกสาร แล้วใส่ข้อควรระวังได้');
 reset role;
 
+-- ============================================================
+-- S-010 บันทึกข้อผิดพลาดและตรวจสุขภาพระบบ
+-- ============================================================
+select pg_temp.check((select array_agg(p.proname::text order by p.proname) = array['app_health', 'log_app_error']
+  from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosecdef and has_function_privilege('anon', p.oid, 'execute')
+   and p.proname in ('audit_direct_write', 'update_student', 'request_package_purchase', 'review_order', 'review_void_document', 'sales_month',
+     'approve_registration', 'set_consent', 'registrations_health', 'registrations_consent_log', 'log_app_error', 'app_health', '_fulfill_order')),
+  'ผู้ที่ยังไม่ล็อกอินเรียกได้เฉพาะ app_health และ log_app_error');
+set local role authenticated;
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000001');
+select pg_temp.check((select count(*) = 0 from public.app_errors) and (select count(*) = 0 from public.job_runs)
+  and pg_temp.err($q$insert into public.app_errors (place, code) values ('x', 'y')$q$) like '%row-level security%', 'app_errors และ job_runs: อ่านเขียนตรงไม่ได้ แม้เป็นแอดมิน');
+set local role anon;
+select pg_temp.check((public.app_health() ->> 'ok')::boolean, 'ระบบใหม่ที่งานทุกคืนยังไม่เคยทำงาน ยังถือว่าปกติ');
+select public.log_app_error('/staff/payments', 'UNKNOWN', null) from generate_series(1, 4);
+select pg_temp.check(public.app_health() = '{"ok": true, "errors_1h": 4, "nightly_ok": true}', 'ผิดพลาด 4 ครั้ง: ยังปกติ');
+select public.log_app_error(repeat('ก', 200), 'UNKNOWN', repeat('x', 200));
+select pg_temp.check(public.app_health() = '{"ok": false, "errors_1h": 5, "nightly_ok": true}', 'ผิดพลาด 5 ครั้งใน 1 ชั่วโมง: แจ้ง');
+reset role;
+select pg_temp.check((select bool_or(length(place) = 80 and length(digest) = 80) and max(length(place)) = 80 from public.app_errors), 'ข้อความถูกตัดที่ 80 ตัวอักษร');
+update public.app_errors set created_at = now() - interval '61 minutes';
+select pg_temp.check((public.app_health() ->> 'ok')::boolean, 'เกิน 1 ชั่วโมงแล้ว: กลับมาปกติ');
+select public.log_app_error('loop', 'UNKNOWN', null) from generate_series(1, 105);
+select pg_temp.check((select count(*) = 100 from public.app_errors where created_at > now() - interval '1 hour'), 'เก็บไม่เกิน 100 แถวต่อชั่วโมง');
+delete from public.app_errors;
+update public.job_runs set ran_at = now() - interval '25 hours';
+select pg_temp.check((public.app_health() ->> 'nightly_ok')::boolean, 'งานทุกคืนทำงาน 25 ชั่วโมงก่อน: ปกติ');
+update public.job_runs set ran_at = now() - interval '27 hours';
+select pg_temp.check(not (public.app_health() ->> 'ok')::boolean and not (public.app_health() ->> 'nightly_ok')::boolean, 'งานทุกคืนขาดไป 27 ชั่วโมง: แจ้ง');
+insert into public.app_errors (place, code, created_at) values ('เก่า', 'UNKNOWN', now() - interval '31 days'), ('ใหม่', 'UNKNOWN', now() - interval '2 days');
+select public.nightly_job();
+select pg_temp.check((public.app_health() ->> 'ok')::boolean, 'งานทุกคืนทำงานแล้ว: กลับมาปกติ');
+select pg_temp.check((select array_agg(place) = array['ใหม่'] from public.app_errors), 'งานทุกคืนลบข้อผิดพลาดที่เก่ากว่า 30 วัน');
+
 rollback;
