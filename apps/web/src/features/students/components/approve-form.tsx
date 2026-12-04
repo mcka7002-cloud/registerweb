@@ -157,7 +157,7 @@ export function ApproveForm({
 
       <fieldset className="grid gap-4">
         <legend className="mb-2 font-semibold">{t("review.guardians")}</legend>
-        {adult && guardians.length === 0 ? <p className="text-label text-muted-foreground">{t("review.adult")}</p> : null}
+        {adult && guardians.length === 0 ? <p className="text-label text-muted-foreground">{t("detail.noGuardiansAdult")}</p> : null}
         {guardians.map((g, i) => (
           <div key={i} className="grid gap-4 rounded-md border p-3 sm:grid-cols-2">
             <div className="flex items-center justify-between sm:col-span-2">

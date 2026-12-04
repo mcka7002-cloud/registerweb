@@ -174,7 +174,7 @@ async function RegistrationDetail({ id }: { id: string }) {
             {t(adult ? "review.contacts" : "review.guardians")}
           </h3>
           {g.length > 0 ? null : adult ? (
-            <p className="py-[7px] text-label">{t("review.adult")}</p>
+            <Row label={t("review.guardians")}>{t("review.noneNeeded")}</Row>
           ) : (
             <Row label={t("review.parentName")}>–</Row>
           )}
