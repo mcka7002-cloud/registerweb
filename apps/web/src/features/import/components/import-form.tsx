@@ -13,7 +13,7 @@ import { DataTable, TD, TH } from "@/features/admin/components/data-table";
 import { cn } from "@/lib/utils";
 import { importStudents, type ImportResult, type ImportRowError } from "../actions";
 import { MAX_IMPORT_ROWS, parseImportCsv, type ImportColumn, type ImportRow } from "../csv";
-import { useImportErrorText } from "./use-import-error-text";
+import { useImportErrorText, useRowErrorText } from "./use-import-error-text";
 
 type State =
   | { step: "pick" }
@@ -165,7 +165,7 @@ function Preview({
   onReset: () => void;
 }) {
   const t = useTranslations("import");
-  const errorText = useImportErrorText();
+  const rowErrorText = useRowErrorText();
   const byRow = new Map<number, ImportRowError[]>();
   for (const e of result.errors) byRow.set(e.row, [...(byRow.get(e.row) ?? []), e]);
   const hasErrors = result.errors.length > 0;
@@ -210,6 +210,8 @@ function Preview({
               <TableHead className={TH}>{t("col.code")}</TableHead>
               <TableHead className={TH}>{t("col.belt")}</TableHead>
               <TableHead className={TH}>{t("col.birthDate")}</TableHead>
+              <TableHead className={TH}>{t("col.exam")}</TableHead>
+              <TableHead className={TH}>{t("col.package")}</TableHead>
               <TableHead className={TH}>{t("col.problems")}</TableHead>
             </TableRow>
           </TableHeader>
@@ -232,6 +234,12 @@ function Preview({
                   </TableCell>
                   <TableCell className={cellClass(bad(no, "belt"))}>{r.belt || t("defaultBelt")}</TableCell>
                   <TableCell className={cellClass(bad(no, "birth_date"))}>{shown(r.birth_date)}</TableCell>
+                  <TableCell className={cn(cellClass(bad(no, "exam_count")), "tabular-nums")}>
+                    {r.exam_count ? t("examTimes", { count: r.exam_count }) : "–"}
+                  </TableCell>
+                  <TableCell className={TD}>
+                    <CarriedOver row={r} bad={(field) => bad(no, field)} />
+                  </TableCell>
                   <TableCell className={cn(TD, "whitespace-normal")}>
                     {errs.length === 0 ? (
                       <StatusPill tone="ok">{t("rowOk")}</StatusPill>
@@ -240,7 +248,7 @@ function Preview({
                         {errs.map((e) => (
                           <li key={`${e.field}-${e.code}`}>
                             <span className="font-medium">{t(`fields.${e.field}`)}</span>:{" "}
-                            {t.has(`rowErrors.${e.code}`) ? t(`rowErrors.${e.code}`) : errorText(e.code)}
+                            {rowErrorText(e.field, e.code)}
                           </li>
                         ))}
                       </ul>
@@ -252,5 +260,29 @@ function Preview({
           </TableBody>
         </DataTable>
     </section>
+  );
+}
+
+/** Package, sessions left and expiry as the file has them: "8 ครั้ง / 30 วัน" over "เหลือ 3 ครั้ง · หมดอายุ 31/12/2569". */
+function CarriedOver({ row, bad }: { row: ImportRow; bad: (field: ImportColumn) => boolean }) {
+  const t = useTranslations("import");
+  if (!row.package && !row.sessions_left && !row.package_expires_on) return "–";
+  const mark = (field: ImportColumn) => (bad(field) ? "font-semibold text-primary" : undefined);
+  const details = [
+    { field: "sessions_left" as const, text: row.sessions_left ? t("sessionsLeft", { count: row.sessions_left }) : null },
+    { field: "package_expires_on" as const, text: row.package_expires_on ? t("packageExpires", { date: row.package_expires_on }) : null },
+  ].filter((d) => d.text);
+  return (
+    <>
+      <span className={mark("package")}>{row.package || "–"}</span>
+      <span className="block text-meta text-muted-foreground">
+        {details.map((d, i) => (
+          <span key={d.field}>
+            {i > 0 ? " · " : null}
+            <span className={mark(d.field)}>{d.text}</span>
+          </span>
+        ))}
+      </span>
+    </>
   );
 }

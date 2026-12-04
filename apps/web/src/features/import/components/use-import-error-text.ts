@@ -11,3 +11,13 @@ export function useImportErrorText() {
     return t(errorKey(code));
   };
 }
+
+/** How to fix one field of a row: the text for that field (`import.rowErrors.<field>.<CODE>`), else the one for the code. */
+export function useRowErrorText() {
+  const t = useTranslations();
+  const errorText = useImportErrorText();
+  return (field: string, code: string): string => {
+    for (const key of [`import.rowErrors.${field}.${code}`, `import.rowErrors.${code}`]) if (t.has(key)) return t(key);
+    return errorText(code);
+  };
+}

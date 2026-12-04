@@ -13,12 +13,17 @@ export const IMPORT_COLUMNS = [
   "guardian_name",
   "guardian_relation",
   "guardian_phone",
+  // Carried over from the old system (MVP3a); a file from before these columns still imports.
+  "exam_count",
+  "package",
+  "sessions_left",
+  "package_expires_on",
 ] as const;
 export type ImportColumn = (typeof IMPORT_COLUMNS)[number];
 export type ImportRow = Record<ImportColumn, string>;
 
-/** Headers the file must have (the rest may be left out; missing ones are sent as empty). */
-export const REQUIRED_COLUMNS: ImportColumn[] = ["first_name", "last_name", "first_name_en", "last_name_en", "birth_date"];
+/** Headers the file must have. The rest may be left out and are sent as empty: the parent fills in English names from the QR. */
+export const REQUIRED_COLUMNS: ImportColumn[] = ["first_name", "last_name", "birth_date"];
 
 export const MAX_IMPORT_ROWS = 500;
 

@@ -21,7 +21,7 @@ import { useImportErrorText } from "./use-import-error-text";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** "เชื่อมบัญชีผู้ปกครอง": links an existing customer account (by email) to the student. */
+/** "เชื่อมด้วยอีเมล": links an existing customer account (by email) to the student. */
 export function LinkParentDialog({ studentId }: { studentId: string }) {
   const t = useTranslations("import.link");
   const errorText = useImportErrorText();
@@ -60,7 +60,7 @@ export function LinkParentDialog({ studentId }: { studentId: string }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
-        <Button variant="outline">
+        <Button variant="outline" className="min-h-11">
           <UserPlus aria-hidden />
           {t("trigger")}
         </Button>
@@ -90,10 +90,10 @@ export function LinkParentDialog({ studentId }: { studentId: string }) {
             ) : null}
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setOpen(false)} disabled={pending}>
+            <Button type="button" variant="outline" size="lg" onClick={() => setOpen(false)} disabled={pending}>
               {t("cancel")}
             </Button>
-            <Button type="submit" disabled={pending}>
+            <Button type="submit" size="lg" disabled={pending}>
               {t("submit")}
             </Button>
           </DialogFooter>
