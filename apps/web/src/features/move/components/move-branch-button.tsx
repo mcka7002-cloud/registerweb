@@ -1,3 +1,6 @@
+import { listBranchOptions } from "@/features/admin/queries";
+import { MoveBranchDialog } from "./move-branch-dialog";
+
 /** What the "ย้ายสาขา" dialog tells the admin before the move (Figma D3d). */
 export interface MoveBranchProps {
   studentId: string;
@@ -10,8 +13,8 @@ export interface MoveBranchProps {
   upcomingBookings: number;
 }
 
-/** Student page (D3): admins move a student to the other branch. WS-B builds the dialog (#97). */
-export function MoveBranchButton(props: MoveBranchProps) {
-  void props;
-  return null;
+/** Student page (D3): admins move a student to another branch (#97). Not shown while the school has only one branch. */
+export async function MoveBranchButton({ branchId, ...props }: MoveBranchProps) {
+  const targets = (await listBranchOptions()).filter((b) => b.id !== branchId);
+  return targets.length > 0 ? <MoveBranchDialog {...props} targets={targets} /> : null;
 }
