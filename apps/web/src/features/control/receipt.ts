@@ -1,3 +1,4 @@
+import type { ClassType } from "@registerweb/domain";
 import type { Database } from "@/lib/database.types";
 import { createClient } from "@/lib/supabase/server";
 
@@ -42,6 +43,7 @@ export async function getReceiptPayment(orderId: string): Promise<ReceiptPayment
 export interface ReceiptItemPackage {
   sessions: number | null;
   days: number;
+  classTypes: ClassType[];
   startsOn: string | null;
   expiresOn: string | null;
 }
@@ -58,7 +60,7 @@ export async function getReceiptPackages(orderId: string): Promise<ReceiptPackag
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("order_items")
-    .select("id, student_packages(sessions_total, sessions_used, duration_days, starts_on, expires_on, attendances(voided_at))")
+    .select("id, student_packages(sessions_total, sessions_used, duration_days, class_types, starts_on, expires_on, attendances(voided_at))")
     .eq("order_id", orderId);
   if (error) console.error("[getReceiptPackages]", error);
   const byItem = new Map<string, ReceiptItemPackage>();
@@ -71,6 +73,7 @@ export async function getReceiptPackages(orderId: string): Promise<ReceiptPackag
       byItem.set(item.id, {
         sessions: first.sessions_total,
         days: first.duration_days,
+        classTypes: first.class_types,
         startsOn: first.starts_on,
         expiresOn: first.expires_on,
       });

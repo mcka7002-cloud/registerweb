@@ -107,17 +107,17 @@ begin
   return jsonb_build_object('created', n);
 end $$;
 
--- แก้ประเภทหรือช่วงอายุในตาราง → คลาสที่สร้างไว้ตั้งแต่วันนี้เปลี่ยนตาม
+-- แก้ประเภท ช่วงอายุ หรือจำนวนรับในตาราง → คลาสที่สร้างไว้ตั้งแต่วันนี้เปลี่ยนตาม
 create function public.schedule_kind_changed() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  update public.class_sessions set class_type = new.class_type, age_min = new.age_min, age_max = new.age_max
+  update public.class_sessions set class_type = new.class_type, age_min = new.age_min, age_max = new.age_max, capacity = new.capacity
    where schedule_id = new.id and class_date >= public.bkk_today();
   return null;
 end $$;
-create trigger schedule_kind_changed after update of class_type, age_min, age_max on public.class_schedules
+create trigger schedule_kind_changed after update of class_type, age_min, age_max, capacity on public.class_schedules
   for each row when (old.class_type is distinct from new.class_type or old.age_min is distinct from new.age_min
-                     or old.age_max is distinct from new.age_max)
+                     or old.age_max is distinct from new.age_max or old.capacity is distinct from new.capacity)
   execute function public.schedule_kind_changed();
 
 -- เปลี่ยนประเภทคลาสที่มีคนจองไว้ด้วยแพ็กเกจที่ใช้กับประเภทใหม่ไม่ได้ = ไม่ให้เปลี่ยน
@@ -1250,8 +1250,8 @@ begin
 
   insert into public.audit_logs (branch_id, actor_id, action, entity, entity_id, data)
     values (p_branch, auth.uid(), 'move_student', 'students', st.id,
-            jsonb_build_object('from', st.branch_id, 'to', p_branch, 'reason', btrim(p_reason),
-                               'cancelled', n, 'packages', coalesce(cardinality(v_pkgs), 0)));
+            jsonb_build_object('from_branch', st.branch_id, 'to_branch', p_branch, 'reason', btrim(p_reason),
+                               'cancelled', n, 'moved_packages', coalesce(cardinality(v_pkgs), 0)));
   return jsonb_build_object('cancelled', n, 'packages', coalesce(cardinality(v_pkgs), 0));
 end $$;
 

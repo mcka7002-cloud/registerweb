@@ -8,6 +8,7 @@ export const DEV_USERS = [
   { key: "admin2", email: "admin2@demo.test" },
   { key: "manager", email: "manager@demo.test" },
   { key: "teacher", email: "teacher@demo.test" },
+  { key: "teacher2", email: "teacher2@demo.test" },
   { key: "parent", email: "parent@demo.test" },
   { key: "newparent", email: "newparent@demo.test" },
   { key: "kiosk", email: "kiosk@demo.test" },

@@ -93,7 +93,7 @@ staff can book that session again in another week.
 | `_create_package_order` (changed, internal) | — | Refuses a package the branch cannot teach | existing | existing + `CLASS_TYPE_UNAVAILABLE` |
 | `_fulfill_order` (changed, internal) | — | Copies `class_types` and `weekly_limit` to the student's package | existing | — |
 | `generate_class_sessions` (changed) | admin, manager of branch | Copies type and ages | existing | existing |
-| `class_schedules` trigger | — | Changing type or ages updates the schedule's sessions from today on. A `class_sessions` trigger refuses a type that a student booked there cannot use | — | `SCHEDULE_BOOKED` |
+| `class_schedules` trigger | — | Changing type, ages or capacity updates the schedule's sessions from today on. A `class_sessions` trigger refuses a type that a student booked there cannot use | — | `SCHEDULE_BOOKED` |
 | `package_blocked_by(p_package, p_date)` | internal, also `authenticated` | The older package of the same student and branch that shares a class type and can still be used for a class on that date; null if none | uuid | — |
 | `book_sessions(p_package, p_sessions)` (changed) | staff of branch | Also checks, in this order: class type; one class a day for packages with a session count; weekly limit (bookings not cancelled and not make-ups, Monday to Sunday); older package first. Age is never checked: staff may cross age groups | existing | existing + `CLASS_TYPE_MISMATCH`, `SAME_DAY`, `WEEKLY_LIMIT`, `PACKAGE_QUEUED` |
 | `record_checkin` (changed) | existing | Only a Basic class adds to `exam_counter`; the attendance remembers it | existing | existing |

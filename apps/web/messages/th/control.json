@@ -48,7 +48,12 @@
       "update_setting": "แก้ไขการตั้งค่า",
       "delete_setting": "ลบการตั้งค่า",
       "set_consent": "เปลี่ยนความยินยอม",
-      "export_sales": "ดาวน์โหลดยอดขาย"
+      "export_sales": "ดาวน์โหลดยอดขาย",
+      "add_old_student": "เพิ่มนักเรียนเก่า",
+      "open_claim": "เปิด QR ให้ผู้ปกครอง",
+      "claim_student": "ผู้ปกครองเชื่อมกับลูกผ่าน QR",
+      "unlink_parent": "ยกเลิกการเชื่อมบัญชีผู้ปกครอง",
+      "move_student": "ย้ายนักเรียนไปอีกสาขา"
     },
     "otherAction": "รายการอื่น",
     "withdrawVoid": "ถอนคำขอยกเลิกใบเสร็จ",
@@ -103,8 +108,11 @@
       },
       "package_templates": {
         "name": "ชื่อแพ็กเกจ",
+        "class_types": "ประเภทคลาส",
         "price": "ราคา",
+        "list_price": "ราคาปกติ",
         "sessions": "จำนวนครั้ง",
+        "weekly_limit": "จองได้ต่อสัปดาห์ (ครั้ง)",
         "duration_days": "อายุ (วัน)",
         "makeup_allowed": "ชดเชยได้ (ครั้ง)",
         "branch_id": "ใช้กับ",
@@ -121,6 +129,9 @@
         "weekday": "วัน",
         "starts_at": "เวลาเริ่ม",
         "ends_at": "เวลาสิ้นสุด",
+        "class_type": "ประเภทคลาส",
+        "age_min": "อายุตั้งแต่ (ปี)",
+        "age_max": "อายุไม่เกิน (ปี)",
         "capacity": "รับได้ (คน)",
         "is_active": "เปิดใช้"
       },
@@ -146,6 +157,7 @@
         "weight_kg": "น้ำหนัก (กก.)",
         "uniform_size": "ไซซ์ชุด",
         "medical_notes": "ข้อควรระวังสุขภาพ",
+        "phone": "เบอร์โทรนักเรียน",
         "emergency_name": "ผู้ติดต่อฉุกเฉิน",
         "emergency_phone": "เบอร์ติดต่อฉุกเฉิน"
       }
@@ -179,7 +191,18 @@
       "kind": "เรื่อง",
       "granted": "ความยินยอม",
       "by": "โดย",
-      "month": "เดือน"
+      "month": "เดือน",
+      "carried": "มียอดยกมา",
+      "package": "แพ็กเกจยกมา",
+      "sessions_left": "ครั้งที่เหลือ",
+      "package_expires_on": "แพ็กเกจหมดอายุ",
+      "exam_count": "ครั้งที่เรียนตั้งแต่สอบล่าสุด",
+      "membership_expires_on": "สมาชิกหมดอายุ",
+      "from_branch": "จากสาขา",
+      "to_branch": "ไปสาขา",
+      "moved_packages": "แพ็กเกจที่ย้ายไปด้วย",
+      "cancelled": "คลาสที่ยกเลิก",
+      "wrong_person": "สแกนผิดคน"
     },
     "values": {
       "yes": "ใช่",

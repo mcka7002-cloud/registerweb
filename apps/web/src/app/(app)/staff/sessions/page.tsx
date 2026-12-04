@@ -9,6 +9,8 @@ import { TodayClasses } from "@/features/attendance/components/today-classes";
 import { listSessions, type SessionRow } from "@/features/attendance/queries";
 import { hhmm } from "@/features/attendance/shared";
 import { requireRole, STAFF_ROLES } from "@/lib/auth";
+import { OverCapacity } from "@/features/attendance/components/over-capacity";
+import { sessionKind } from "@/lib/class-label";
 import { cn, formatThaiDate, todayInBangkok } from "@/lib/utils";
 
 /**
@@ -20,7 +22,7 @@ export default async function SessionsPage({ searchParams }: { searchParams: Pro
   const { view, session } = await searchParams;
   const week = view === "week";
   const today = todayInBangkok();
-  const [t, sessions] = await Promise.all([getTranslations("attendance.list"), listSessions(me, today)]);
+  const [t, tc, sessions] = await Promise.all([getTranslations("attendance.list"), getTranslations(), listSessions(me, today)]);
   const isTeacher = me.role === "teacher";
   const mine = sessions.filter((s) => s.mine);
   const groups: { title: string | null; rows: SessionRow[] }[] =
@@ -77,9 +79,10 @@ export default async function SessionsPage({ searchParams }: { searchParams: Pro
                                   {hhmm(s.starts_at)}–{hhmm(s.ends_at)}
                                 </span>
                                 {s.class_date === today ? <StatusPill tone="warn">{t("today")}</StatusPill> : null}
+                                <OverCapacity booked={s.booked} capacity={s.capacity} />
                               </p>
                               <p className="text-meta text-muted-foreground">
-                                {s.branch} · {t("teachers")}: {s.teachers.length > 0 ? s.teachers.map((x) => x.name).join(", ") : t("noTeachers")}
+                                {sessionKind(tc, s)} · {s.branch} · {t("teachers")}: {s.teachers.length > 0 ? s.teachers.map((x) => x.name).join(", ") : t("noTeachers")}
                               </p>
                             </div>
                             <div className="flex items-center gap-6 text-meta">

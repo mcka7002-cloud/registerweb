@@ -86,20 +86,13 @@ export default async function BuyPackagePage({
   const backHref =
     state.step === 1 ? portalHref : `/portal/buy/${studentId}${purchaseQuery({ ...state, step: state.step === 3 ? 2 : 1 })}`;
 
-  // One QR per possible total (each template, with/without membership), rendered here on the server.
+  // The QR of the amount to pay, rendered here on the server. Only step 2 shows it, and its choice is in the URL: a branch
+  // can sell 20 packages, so drawing every possible amount would cost 40 QR codes per request.
   const qrByAmount: Record<string, string | null> = {};
-  if (payment.promptpay_id) {
-    const totals = new Set<number>();
-    for (const tpl of options.templates) {
-      for (const withMembership of options.membership_required ? [true] : [false, true]) {
-        totals.add(previewTotal(tpl.price, options.membership_price, withMembership, options.vat).total);
-      }
-    }
-    await Promise.all(
-      [...totals].map(async (total) => {
-        qrByAmount[amountKey(total)] = await promptPayQrDataUrl(payment.promptpay_id!, total);
-      }),
-    );
+  const chosen = options.templates.find((x) => x.id === state.templateId);
+  if (payment.promptpay_id && state.step === 2 && chosen) {
+    const { total } = previewTotal(chosen.price, options.membership_price, options.membership_required || state.renew, options.vat);
+    qrByAmount[amountKey(total)] = await promptPayQrDataUrl(payment.promptpay_id, total);
   }
 
   return (

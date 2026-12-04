@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
 import { HideAppChrome, OkRing } from "@/features/portal/components/screen-parts";
+import { packageLabel } from "@/lib/class-label";
 import { formatBaht, formatThaiDateTimeText } from "@/lib/utils";
 import type { PurchaseOptions } from "./queries";
 
@@ -24,15 +25,12 @@ export async function PurchaseSent({
   slipUrl: string | null;
   backHref: string;
 }) {
-  const [t, tp] = await Promise.all([getTranslations("payments.buy"), getTranslations("package")]);
+  const [t, tc] = await Promise.all([getTranslations("payments.buy"), getTranslations()]);
   const order = options.pending_order;
   // Item descriptions are template names from the database; show the package label instead when it matches.
   const describe = (description: string) => {
     const tpl = options.templates.find((x) => x.name === description);
-    if (!tpl) return description;
-    return tpl.sessions == null
-      ? tp("labelUnlimited", { days: tpl.duration_days })
-      : tp("label", { sessions: tpl.sessions, days: tpl.duration_days });
+    return tpl ? packageLabel(tc, { class_types: tpl.class_types, sessions: tpl.sessions, days: tpl.duration_days }) : description;
   };
   const what = [...order.items.map((i) => describe(i.description)), options.student.name].join(" · ");
   // With the back header the page title is the header's h1.

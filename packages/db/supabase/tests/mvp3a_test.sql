@@ -139,10 +139,10 @@ select pg_temp.as_user('a0000000-0000-0000-0000-000000000002');
 select public.generate_class_sessions('b0000000-0000-0000-0000-000000000001', pg_temp.wk(0, 0), pg_temp.wk(3, 6));
 select pg_temp.check((select count(*) = 4 and bool_and(class_type = 'basic' and age_min = 4 and age_max = 8) from public.class_sessions
   where schedule_id = 'c1000000-0000-0000-0000-000000000001'), 'สร้างคลาส: ได้ประเภทและช่วงอายุจากตาราง');
-update public.class_schedules set age_min = 9, age_max = null where id = 'c1000000-0000-0000-0000-000000000001';
-select pg_temp.check((select bool_and(age_min = 9 and age_max is null) from public.class_sessions where schedule_id = 'c1000000-0000-0000-0000-000000000001' and class_date >= pg_temp.today())
+update public.class_schedules set age_min = 9, age_max = null, capacity = 12 where id = 'c1000000-0000-0000-0000-000000000001';
+select pg_temp.check((select bool_and(age_min = 9 and age_max is null and capacity = 12) from public.class_sessions where schedule_id = 'c1000000-0000-0000-0000-000000000001' and class_date >= pg_temp.today())
   and (select coalesce(bool_and(age_min = 4), true) from public.class_sessions where schedule_id = 'c1000000-0000-0000-0000-000000000001' and class_date < pg_temp.today()),
-  'แก้ช่วงอายุในตาราง คลาสตั้งแต่วันนี้เปลี่ยนตาม คลาสที่ผ่านแล้วไม่เปลี่ยน');
+  'แก้ช่วงอายุและจำนวนรับในตาราง คลาสตั้งแต่วันนี้เปลี่ยนตาม คลาสที่ผ่านแล้วไม่เปลี่ยน');
 
 -- ============================================================
 -- จองคลาส
@@ -482,7 +482,7 @@ select pg_temp.check(public.move_student(:'k1', 'b0000000-0000-0000-0000-0000000
 select pg_temp.check((select branch_id = 'b0000000-0000-0000-0000-000000000002' and code = 'K1' and membership_expires_on = pg_temp.today() + 300 from public.students where id = :'k1')
   and (select branch_id = 'b0000000-0000-0000-0000-000000000002' from public.student_packages where id = :'m1')
   and (select bool_and(status = 'cancelled') from public.bookings where student_id = :'k1'), 'แพ็กไปด้วย คลาสเดิมถูกยกเลิก รหัสและสมาชิกเหมือนเดิม');
-select pg_temp.check((select data = '{"from":"b0000000-0000-0000-0000-000000000001","to":"b0000000-0000-0000-0000-000000000002","reason":"ย้ายบ้าน","packages":1,"cancelled":1}'
+select pg_temp.check((select data = '{"from_branch":"b0000000-0000-0000-0000-000000000001","to_branch":"b0000000-0000-0000-0000-000000000002","reason":"ย้ายบ้าน","moved_packages":1,"cancelled":1}'
   and actor_id = auth.uid() from public.audit_logs where action = 'move_student'), 'ประวัติบอกว่าใครย้าย จากไหนไปไหน เพราะอะไร');
 select pg_temp.as_user('a0000000-0000-0000-0000-000000000003');
 select pg_temp.check(not exists (select 1 from public.students where id = :'k1') and exists (select 1 from public.bookings where student_id = :'k1')

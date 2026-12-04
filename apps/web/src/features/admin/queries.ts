@@ -1,3 +1,5 @@
+import type { ClassType } from "@registerweb/domain";
+import type { ClassKind } from "@/lib/class-label";
 import { createClient } from "@/lib/supabase/server";
 import type { Role } from "@/lib/auth";
 
@@ -97,7 +99,7 @@ export async function listBranchOptions(): Promise<{ id: string; code: string; n
   return data ?? [];
 }
 
-export interface ScheduleRow {
+export interface ScheduleRow extends ClassKind {
   id: string;
   weekday: number;
   starts_at: string;
@@ -110,7 +112,7 @@ export async function listSchedules(branchId: string): Promise<ScheduleRow[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("class_schedules")
-    .select("id, weekday, starts_at, ends_at, capacity, is_active")
+    .select("id, weekday, starts_at, ends_at, capacity, is_active, class_type, age_min, age_max")
     .eq("branch_id", branchId)
     .order("weekday")
     .order("starts_at");
@@ -137,8 +139,13 @@ export interface TemplateRow {
   id: string;
   branch_id: string | null;
   name: string;
+  class_types: ClassType[];
   price: number;
+  /** Regular price shown crossed out above a reduced one. */
+  list_price: number | null;
   sessions: number | null;
+  /** Bookings per week (Monday to Sunday); null = no limit */
+  weekly_limit: number | null;
   duration_days: number;
   makeup_allowed: number;
   sort_order: number;
@@ -149,11 +156,21 @@ export async function listTemplates(): Promise<TemplateRow[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("package_templates")
-    .select("id, branch_id, name, price, sessions, duration_days, makeup_allowed, sort_order, is_active")
+    .select("id, branch_id, name, class_types, price, list_price, sessions, weekly_limit, duration_days, makeup_allowed, sort_order, is_active")
     .order("sort_order")
     .order("price");
   if (error) console.error("[listTemplates]", error);
-  return (data ?? []).map((t) => ({ ...t, price: Number(t.price) }));
+  return (data ?? []).map((t) => ({ ...t, price: Number(t.price), list_price: t.list_price === null ? null : Number(t.list_price) }));
+}
+
+/** Class types in each branch's active weekly timetable: a branch sells a package only if it has every type in it. */
+export async function classTypesByBranch(): Promise<Map<string, Set<ClassType>>> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("class_schedules").select("branch_id, class_type").eq("is_active", true);
+  if (error) console.error("[classTypesByBranch]", error);
+  const map = new Map<string, Set<ClassType>>();
+  for (const r of data ?? []) map.set(r.branch_id, (map.get(r.branch_id) ?? new Set<ClassType>()).add(r.class_type));
+  return map;
 }
 
 /** School-wide membership prices (price_settings with branch_id null). */

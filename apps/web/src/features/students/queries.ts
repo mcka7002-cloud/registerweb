@@ -1,3 +1,4 @@
+import type { ClassType } from "@registerweb/domain";
 import { CONSENT_LOG_COLS, consentStates } from "@/features/register/consent";
 import { createClient } from "@/lib/supabase/server";
 
@@ -21,6 +22,8 @@ export interface RegistrationPayload {
   weight_kg?: number | string | null;
   uniform_size?: string;
   medical_notes?: string;
+  /** The student's own number (age 20 and over). */
+  phone?: string;
   emergency_name?: string;
   emergency_phone?: string;
   guardians?: Guardian[];
@@ -166,7 +169,7 @@ export async function getStudent(id: string) {
   const { data, error } = await supabase
     .from("students")
     .select(
-      "id, branch_id, code, first_name, last_name, first_name_en, last_name_en, nickname, birth_date, gender, height_cm, weight_kg, uniform_size, medical_notes, health_consent_at, emergency_name, emergency_phone, membership_expires_on, status, exam_counter, branches(name, code), belt_ranks(id, name_th, classes_required), guardians(id, full_name, nickname, relation, phones, sort_order)",
+      "id, branch_id, code, first_name, last_name, first_name_en, last_name_en, nickname, birth_date, gender, height_cm, weight_kg, uniform_size, medical_notes, health_consent_at, phone, emergency_name, emergency_phone, membership_expires_on, status, exam_counter, branches(name, code), belt_ranks(id, name_th, classes_required), guardians(id, full_name, nickname, relation, phones, sort_order)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -203,13 +206,19 @@ export interface StudentPackageRow {
   template_id: string | null;
   duration_days: number;
   order_item_id: string | null;
+  class_types: ClassType[];
+  /** Bookings per week (Monday to Sunday); null = no limit */
+  weekly_limit: number | null;
+  /** Brought from the old system: no receipt */
+  carried_over: boolean;
+  created_at: string;
 }
 
 export async function listStudentPackages(studentId: string): Promise<StudentPackageRow[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("student_packages")
-    .select("id, branch_id, name, sessions_total, sessions_used, bonus_sessions, paid_on, starts_on, expires_on, must_start_by, status, template_id, duration_days, order_item_id")
+    .select("id, branch_id, name, sessions_total, sessions_used, bonus_sessions, paid_on, starts_on, expires_on, must_start_by, status, template_id, duration_days, order_item_id, class_types, weekly_limit, carried_over, created_at")
     .eq("student_id", studentId)
     .order("paid_on", { ascending: false })
     .order("created_at", { ascending: false });

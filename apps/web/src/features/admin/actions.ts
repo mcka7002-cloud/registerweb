@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { addDays } from "@registerweb/domain";
+import { addDays, CLASS_TYPES } from "@registerweb/domain";
 import { requireRole } from "@/lib/auth";
 import { callRpc, type RpcResult } from "@/lib/rpc";
 import { createClient } from "@/lib/supabase/server";
@@ -74,16 +74,27 @@ export async function saveBranch(input: BranchInput): Promise<RpcResult<{ id: st
 
 // ---------- class_schedules ----------
 const time = z.string().regex(/^\d{2}:\d{2}$/);
+const age = z.number().int().min(0).max(99).nullable();
+const scheduleKind = {
+  class_type: z.enum(CLASS_TYPES),
+  age_min: age,
+  age_max: age,
+  capacity: z.number().int().positive().nullable(),
+};
+const agesInOrder = (s: { age_min: number | null; age_max: number | null }) => s.age_min === null || s.age_max === null || s.age_min <= s.age_max;
 const scheduleSchema = z
   .object({
     branch_id: uuid,
     weekday: z.number().int().min(0).max(6),
     starts_at: time,
     ends_at: time,
-    capacity: z.number().int().positive().nullable(),
+    ...scheduleKind,
   })
-  .refine((s) => s.ends_at > s.starts_at);
+  .refine((s) => s.ends_at > s.starts_at)
+  .refine(agesInOrder);
 export type ScheduleInput = z.input<typeof scheduleSchema>;
+const scheduleKindSchema = z.object({ id: uuid, ...scheduleKind }).refine(agesInOrder);
+export type ScheduleKindInput = z.input<typeof scheduleKindSchema>;
 
 export async function addSchedule(input: ScheduleInput): Promise<RpcResult<null>> {
   await requireRole("admin");
@@ -91,6 +102,21 @@ export async function addSchedule(input: ScheduleInput): Promise<RpcResult<null>
   if (!parsed.success) return INVALID_INPUT;
   const supabase = await createClient();
   const { error } = await supabase.from("class_schedules").insert(parsed.data);
+  revalidatePath("/admin/schedule");
+  return writeResult(error, null);
+}
+
+/**
+ * Class type, age group and size of a weekly class. Classes already made from it follow from today on; the database refuses
+ * a type that somebody's booking cannot use (`SCHEDULE_BOOKED`).
+ */
+export async function updateScheduleKind(input: ScheduleKindInput): Promise<RpcResult<null>> {
+  await requireRole("admin");
+  const parsed = scheduleKindSchema.safeParse(input);
+  if (!parsed.success) return INVALID_INPUT;
+  const { id, ...row } = parsed.data;
+  const supabase = await createClient();
+  const { error } = await supabase.from("class_schedules").update(row).eq("id", id);
   revalidatePath("/admin/schedule");
   return writeResult(error, null);
 }
@@ -119,17 +145,22 @@ export async function generateSessions(branchId: string): Promise<RpcResult<{ cr
 }
 
 // ---------- package_templates ----------
-const templateSchema = z.object({
-  id: uuid.nullable(),
-  branch_id: uuid.nullable(),
-  name: z.string().trim().min(1),
-  price: z.number().min(0),
-  sessions: z.number().int().positive().nullable(),
-  duration_days: z.number().int().positive(),
-  makeup_allowed: z.number().int().min(0),
-  sort_order: z.number().int(),
-  is_active: z.boolean(),
-});
+const templateSchema = z
+  .object({
+    id: uuid.nullable(),
+    branch_id: uuid.nullable(),
+    name: z.string().trim().min(1),
+    class_types: z.array(z.enum(CLASS_TYPES)).min(1).transform((v) => CLASS_TYPES.filter((x) => v.includes(x))),
+    price: z.number().min(0),
+    list_price: z.number().min(0).nullable(),
+    sessions: z.number().int().positive().nullable(),
+    weekly_limit: z.number().int().positive().nullable(),
+    duration_days: z.number().int().positive(),
+    makeup_allowed: z.number().int().min(0),
+    sort_order: z.number().int(),
+    is_active: z.boolean(),
+  })
+  .refine((t) => t.list_price === null || t.list_price > t.price);
 export type TemplateInput = z.input<typeof templateSchema>;
 
 export async function saveTemplate(input: TemplateInput): Promise<RpcResult<null>> {

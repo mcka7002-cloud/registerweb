@@ -53,14 +53,14 @@ isOneToOne: false
                   ]
                 },"attendances": {
                   Row: {
-                    "booking_id": string | null,"branch_id": string,"class_session_id": string | null,"client_uuid": string,"id": string,"is_trial": boolean,"method": Database["public"]['Enums']["attendance_method"],"reason": string | null,"recorded_at": string,"recorded_by": string | null,"scanned_at": string,"source": Database["public"]['Enums']["attendance_source"],"student_id": string,"student_package_id": string | null,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null
+                    "booking_id": string | null,"branch_id": string,"class_session_id": string | null,"client_uuid": string,"counts_for_exam": boolean,"id": string,"is_trial": boolean,"method": Database["public"]['Enums']["attendance_method"],"reason": string | null,"recorded_at": string,"recorded_by": string | null,"scanned_at": string,"source": Database["public"]['Enums']["attendance_source"],"student_id": string,"student_package_id": string | null,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "booking_id"?: string | null,"branch_id": string,"class_session_id"?: string | null,"client_uuid": string,"id"?: string,"is_trial"?: boolean,"method": Database["public"]['Enums']["attendance_method"],"reason"?: string | null,"recorded_at"?: string,"recorded_by"?: string | null,"scanned_at": string,"source"?: Database["public"]['Enums']["attendance_source"],"student_id": string,"student_package_id"?: string | null,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                    "booking_id"?: string | null,"branch_id": string,"class_session_id"?: string | null,"client_uuid": string,"counts_for_exam"?: boolean,"id"?: string,"is_trial"?: boolean,"method": Database["public"]['Enums']["attendance_method"],"reason"?: string | null,"recorded_at"?: string,"recorded_by"?: string | null,"scanned_at": string,"source"?: Database["public"]['Enums']["attendance_source"],"student_id": string,"student_package_id"?: string | null,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
                   }
                   Update: {
-                    "booking_id"?: string | null,"branch_id"?: string,"class_session_id"?: string | null,"client_uuid"?: string,"id"?: string,"is_trial"?: boolean,"method"?: Database["public"]['Enums']["attendance_method"],"reason"?: string | null,"recorded_at"?: string,"recorded_by"?: string | null,"scanned_at"?: string,"source"?: Database["public"]['Enums']["attendance_source"],"student_id"?: string,"student_package_id"?: string | null,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                    "booking_id"?: string | null,"branch_id"?: string,"class_session_id"?: string | null,"client_uuid"?: string,"counts_for_exam"?: boolean,"id"?: string,"is_trial"?: boolean,"method"?: Database["public"]['Enums']["attendance_method"],"reason"?: string | null,"recorded_at"?: string,"recorded_by"?: string | null,"scanned_at"?: string,"source"?: Database["public"]['Enums']["attendance_source"],"student_id"?: string,"student_package_id"?: string | null,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -303,14 +303,14 @@ isOneToOne: false
                   ]
                 },"class_schedules": {
                   Row: {
-                    "branch_id": string,"capacity": number | null,"ends_at": string,"id": string,"is_active": boolean,"starts_at": string,"weekday": number
+                    "age_max": number | null,"age_min": number | null,"branch_id": string,"capacity": number | null,"class_type": Database["public"]['Enums']["class_type"],"ends_at": string,"id": string,"is_active": boolean,"starts_at": string,"weekday": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "branch_id": string,"capacity"?: number | null,"ends_at": string,"id"?: string,"is_active"?: boolean,"starts_at": string,"weekday": number
+                    "age_max"?: number | null,"age_min"?: number | null,"branch_id": string,"capacity"?: number | null,"class_type"?: Database["public"]['Enums']["class_type"],"ends_at": string,"id"?: string,"is_active"?: boolean,"starts_at": string,"weekday": number
                   }
                   Update: {
-                    "branch_id"?: string,"capacity"?: number | null,"ends_at"?: string,"id"?: string,"is_active"?: boolean,"starts_at"?: string,"weekday"?: number
+                    "age_max"?: number | null,"age_min"?: number | null,"branch_id"?: string,"capacity"?: number | null,"class_type"?: Database["public"]['Enums']["class_type"],"ends_at"?: string,"id"?: string,"is_active"?: boolean,"starts_at"?: string,"weekday"?: number
                   }
                   Relationships: [
                     {
@@ -349,14 +349,14 @@ isOneToOne: false
                   ]
                 },"class_sessions": {
                   Row: {
-                    "branch_id": string,"cancelled": boolean,"capacity": number | null,"class_date": string,"ends_at": string,"id": string,"schedule_id": string | null,"starts_at": string
+                    "age_max": number | null,"age_min": number | null,"branch_id": string,"cancelled": boolean,"capacity": number | null,"class_date": string,"class_type": Database["public"]['Enums']["class_type"],"ends_at": string,"id": string,"schedule_id": string | null,"starts_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "branch_id": string,"cancelled"?: boolean,"capacity"?: number | null,"class_date": string,"ends_at": string,"id"?: string,"schedule_id"?: string | null,"starts_at": string
+                    "age_max"?: number | null,"age_min"?: number | null,"branch_id": string,"cancelled"?: boolean,"capacity"?: number | null,"class_date": string,"class_type"?: Database["public"]['Enums']["class_type"],"ends_at": string,"id"?: string,"schedule_id"?: string | null,"starts_at": string
                   }
                   Update: {
-                    "branch_id"?: string,"cancelled"?: boolean,"capacity"?: number | null,"class_date"?: string,"ends_at"?: string,"id"?: string,"schedule_id"?: string | null,"starts_at"?: string
+                    "age_max"?: number | null,"age_min"?: number | null,"branch_id"?: string,"cancelled"?: boolean,"capacity"?: number | null,"class_date"?: string,"class_type"?: Database["public"]['Enums']["class_type"],"ends_at"?: string,"id"?: string,"schedule_id"?: string | null,"starts_at"?: string
                   }
                   Relationships: [
                     {
@@ -903,14 +903,14 @@ isOneToOne: false
                   ]
                 },"package_templates": {
                   Row: {
-                    "branch_id": string | null,"created_at": string,"duration_days": number,"id": string,"is_active": boolean,"makeup_allowed": number,"name": string,"price": number,"sessions": number | null,"sort_order": number
+                    "branch_id": string | null,"class_types": (Database["public"]['Enums']["class_type"])[],"created_at": string,"duration_days": number,"id": string,"is_active": boolean,"list_price": number | null,"makeup_allowed": number,"name": string,"price": number,"sessions": number | null,"sort_order": number,"weekly_limit": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "branch_id"?: string | null,"created_at"?: string,"duration_days": number,"id"?: string,"is_active"?: boolean,"makeup_allowed"?: number,"name": string,"price": number,"sessions"?: number | null,"sort_order"?: number
+                    "branch_id"?: string | null,"class_types"?: (Database["public"]['Enums']["class_type"])[],"created_at"?: string,"duration_days": number,"id"?: string,"is_active"?: boolean,"list_price"?: number | null,"makeup_allowed"?: number,"name": string,"price": number,"sessions"?: number | null,"sort_order"?: number,"weekly_limit"?: number | null
                   }
                   Update: {
-                    "branch_id"?: string | null,"created_at"?: string,"duration_days"?: number,"id"?: string,"is_active"?: boolean,"makeup_allowed"?: number,"name"?: string,"price"?: number,"sessions"?: number | null,"sort_order"?: number
+                    "branch_id"?: string | null,"class_types"?: (Database["public"]['Enums']["class_type"])[],"created_at"?: string,"duration_days"?: number,"id"?: string,"is_active"?: boolean,"list_price"?: number | null,"makeup_allowed"?: number,"name"?: string,"price"?: number,"sessions"?: number | null,"sort_order"?: number,"weekly_limit"?: number | null
                   }
                   Relationships: [
                     {
@@ -1381,6 +1381,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"student_claims": {
+                  Row: {
+                    "created_at": string,"created_by": string,"expires_at": string,"filled": (string)[],"id": string,"show_until": string | null,"student_id": string,"token": string,"used_at": string | null,"used_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by": string,"expires_at": string,"filled"?: (string)[],"id"?: string,"show_until"?: string | null,"student_id": string,"token": string,"used_at"?: string | null,"used_by"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string,"expires_at"?: string,"filled"?: (string)[],"id"?: string,"show_until"?: string | null,"student_id"?: string,"token"?: string,"used_at"?: string | null,"used_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "student_claims_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "student_claims_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "student_claims_used_by_fkey"
+      columns: ["used_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"student_code_sequences": {
                   Row: {
                     "branch_id": string,"last_no": number
@@ -1403,14 +1435,14 @@ isOneToOne: true
                   ]
                 },"student_packages": {
                   Row: {
-                    "bonus_sessions": number,"branch_id": string,"created_at": string,"duration_days": number,"expires_on": string | null,"id": string,"makeup_allowed": number,"makeup_used": number,"must_start_by": string,"name": string,"order_item_id": string | null,"paid_on": string,"price": number,"queue_after": string | null,"sessions_total": number | null,"sessions_used": number,"starts_on": string | null,"status": Database["public"]['Enums']["package_status"],"student_id": string,"template_id": string | null
+                    "bonus_sessions": number,"branch_id": string,"carried_over": boolean,"class_types": (Database["public"]['Enums']["class_type"])[],"created_at": string,"duration_days": number,"expires_on": string | null,"id": string,"makeup_allowed": number,"makeup_used": number,"must_start_by": string,"name": string,"opening_expires_on": string | null,"order_item_id": string | null,"paid_on": string,"price": number,"sessions_total": number | null,"sessions_used": number,"starts_on": string | null,"status": Database["public"]['Enums']["package_status"],"student_id": string,"template_id": string | null,"weekly_limit": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "bonus_sessions"?: number,"branch_id": string,"created_at"?: string,"duration_days": number,"expires_on"?: string | null,"id"?: string,"makeup_allowed"?: number,"makeup_used"?: number,"must_start_by": string,"name": string,"order_item_id"?: string | null,"paid_on": string,"price": number,"queue_after"?: string | null,"sessions_total"?: number | null,"sessions_used"?: number,"starts_on"?: string | null,"status"?: Database["public"]['Enums']["package_status"],"student_id": string,"template_id"?: string | null
+                    "bonus_sessions"?: number,"branch_id": string,"carried_over"?: boolean,"class_types"?: (Database["public"]['Enums']["class_type"])[],"created_at"?: string,"duration_days": number,"expires_on"?: string | null,"id"?: string,"makeup_allowed"?: number,"makeup_used"?: number,"must_start_by": string,"name": string,"opening_expires_on"?: string | null,"order_item_id"?: string | null,"paid_on": string,"price": number,"sessions_total"?: number | null,"sessions_used"?: number,"starts_on"?: string | null,"status"?: Database["public"]['Enums']["package_status"],"student_id": string,"template_id"?: string | null,"weekly_limit"?: number | null
                   }
                   Update: {
-                    "bonus_sessions"?: number,"branch_id"?: string,"created_at"?: string,"duration_days"?: number,"expires_on"?: string | null,"id"?: string,"makeup_allowed"?: number,"makeup_used"?: number,"must_start_by"?: string,"name"?: string,"order_item_id"?: string | null,"paid_on"?: string,"price"?: number,"queue_after"?: string | null,"sessions_total"?: number | null,"sessions_used"?: number,"starts_on"?: string | null,"status"?: Database["public"]['Enums']["package_status"],"student_id"?: string,"template_id"?: string | null
+                    "bonus_sessions"?: number,"branch_id"?: string,"carried_over"?: boolean,"class_types"?: (Database["public"]['Enums']["class_type"])[],"created_at"?: string,"duration_days"?: number,"expires_on"?: string | null,"id"?: string,"makeup_allowed"?: number,"makeup_used"?: number,"must_start_by"?: string,"name"?: string,"opening_expires_on"?: string | null,"order_item_id"?: string | null,"paid_on"?: string,"price"?: number,"sessions_total"?: number | null,"sessions_used"?: number,"starts_on"?: string | null,"status"?: Database["public"]['Enums']["package_status"],"student_id"?: string,"template_id"?: string | null,"weekly_limit"?: number | null
                   }
                   Relationships: [
                     {
@@ -1424,12 +1456,6 @@ isOneToOne: false
       columns: ["order_item_id"]
 isOneToOne: false
       referencedRelation: "order_items"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "student_packages_queue_after_fkey"
-      columns: ["queue_after"]
-isOneToOne: false
-      referencedRelation: "student_packages"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "student_packages_student_id_fkey"
@@ -1447,14 +1473,14 @@ isOneToOne: false
                   ]
                 },"students": {
                   Row: {
-                    "anonymized_at": string | null,"belt_rank_id": number,"birth_date": string,"branch_id": string,"code": string,"created_at": string,"emergency_name": string | null,"emergency_phone": string | null,"exam_counter": number,"exam_eligible_at": string | null,"first_name": string,"first_name_en": string,"gender": string | null,"health_consent_at": string | null,"height_cm": number | null,"id": string,"last_name": string,"last_name_en": string,"medical_notes": string | null,"membership_expires_on": string | null,"nickname": string | null,"pdpa_consent_at": string | null,"photo_path": string | null,"publish_consent": boolean,"status": Database["public"]['Enums']["student_status"],"trial_used_at": string | null,"uniform_size": string | null,"weight_kg": number | null
+                    "anonymized_at": string | null,"belt_rank_id": number,"birth_date": string,"branch_id": string,"code": string,"created_at": string,"emergency_name": string | null,"emergency_phone": string | null,"exam_counter": number,"exam_eligible_at": string | null,"first_name": string,"first_name_en": string | null,"gender": string | null,"health_consent_at": string | null,"height_cm": number | null,"id": string,"last_name": string,"last_name_en": string | null,"medical_notes": string | null,"membership_expires_on": string | null,"nickname": string | null,"pdpa_consent_at": string | null,"phone": string | null,"photo_path": string | null,"publish_consent": boolean,"status": Database["public"]['Enums']["student_status"],"trial_used_at": string | null,"uniform_size": string | null,"weight_kg": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "anonymized_at"?: string | null,"belt_rank_id"?: number,"birth_date": string,"branch_id": string,"code": string,"created_at"?: string,"emergency_name"?: string | null,"emergency_phone"?: string | null,"exam_counter"?: number,"exam_eligible_at"?: string | null,"first_name": string,"first_name_en": string,"gender"?: string | null,"health_consent_at"?: string | null,"height_cm"?: number | null,"id"?: string,"last_name": string,"last_name_en": string,"medical_notes"?: string | null,"membership_expires_on"?: string | null,"nickname"?: string | null,"pdpa_consent_at"?: string | null,"photo_path"?: string | null,"publish_consent"?: boolean,"status"?: Database["public"]['Enums']["student_status"],"trial_used_at"?: string | null,"uniform_size"?: string | null,"weight_kg"?: number | null
+                    "anonymized_at"?: string | null,"belt_rank_id"?: number,"birth_date": string,"branch_id": string,"code": string,"created_at"?: string,"emergency_name"?: string | null,"emergency_phone"?: string | null,"exam_counter"?: number,"exam_eligible_at"?: string | null,"first_name": string,"first_name_en"?: string | null,"gender"?: string | null,"health_consent_at"?: string | null,"height_cm"?: number | null,"id"?: string,"last_name": string,"last_name_en"?: string | null,"medical_notes"?: string | null,"membership_expires_on"?: string | null,"nickname"?: string | null,"pdpa_consent_at"?: string | null,"phone"?: string | null,"photo_path"?: string | null,"publish_consent"?: boolean,"status"?: Database["public"]['Enums']["student_status"],"trial_used_at"?: string | null,"uniform_size"?: string | null,"weight_kg"?: number | null
                   }
                   Update: {
-                    "anonymized_at"?: string | null,"belt_rank_id"?: number,"birth_date"?: string,"branch_id"?: string,"code"?: string,"created_at"?: string,"emergency_name"?: string | null,"emergency_phone"?: string | null,"exam_counter"?: number,"exam_eligible_at"?: string | null,"first_name"?: string,"first_name_en"?: string,"gender"?: string | null,"health_consent_at"?: string | null,"height_cm"?: number | null,"id"?: string,"last_name"?: string,"last_name_en"?: string,"medical_notes"?: string | null,"membership_expires_on"?: string | null,"nickname"?: string | null,"pdpa_consent_at"?: string | null,"photo_path"?: string | null,"publish_consent"?: boolean,"status"?: Database["public"]['Enums']["student_status"],"trial_used_at"?: string | null,"uniform_size"?: string | null,"weight_kg"?: number | null
+                    "anonymized_at"?: string | null,"belt_rank_id"?: number,"birth_date"?: string,"branch_id"?: string,"code"?: string,"created_at"?: string,"emergency_name"?: string | null,"emergency_phone"?: string | null,"exam_counter"?: number,"exam_eligible_at"?: string | null,"first_name"?: string,"first_name_en"?: string | null,"gender"?: string | null,"health_consent_at"?: string | null,"height_cm"?: number | null,"id"?: string,"last_name"?: string,"last_name_en"?: string | null,"medical_notes"?: string | null,"membership_expires_on"?: string | null,"nickname"?: string | null,"pdpa_consent_at"?: string | null,"phone"?: string | null,"photo_path"?: string | null,"publish_consent"?: boolean,"status"?: Database["public"]['Enums']["student_status"],"trial_used_at"?: string | null,"uniform_size"?: string | null,"weight_kg"?: number | null
                   }
                   Relationships: [
                     {
@@ -1613,14 +1639,35 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "_create_package_order":
+            "_check_contacts":
+{ Args: { "p": Json,"p_birth": string }; Returns: undefined
+                           },
+"_create_package_order":
 { Args: { "p_method": Database["public"]['Enums']["payment_method"],"p_slip": string,"p_status": Database["public"]['Enums']["order_status"],"p_student": string,"p_template": string,"p_with_membership": boolean }; Returns: string
+                           },
+"_dev_act_as":
+{ Args: { "p_user": string }; Returns: undefined
+                           },
+"_dev_class_now":
+{ Args: { "p_branch": string }; Returns: string
+                           },
+"_dev_user":
+{ Args: { "p_email": string }; Returns: string
                            },
 "_fulfill_order":
 { Args: { "p_order": string }; Returns: Json
                            },
+"_import_rows":
+{ Args: { "p_branch": string,"p_commit": boolean,"p_rows": Json }; Returns: Json
+                           },
+"_is_adult":
+{ Args: { "p_birth": string }; Returns: boolean
+                           },
 "_parse_import_date":
 { Args: { "p": string }; Returns: string
+                           },
+"add_old_student":
+{ Args: { "p_branch": string,"p_row": Json }; Returns: Json
                            },
 "app_health":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -1637,16 +1684,53 @@ isOneToOne: false
 "book_trial":
 { Args: { "p_registration": string,"p_session": string }; Returns: Json
                            },
+"branch_teaches":
+{ Args: { "p_branch": string,"p_types": (Database["public"]['Enums']["class_type"])[] }; Returns: boolean
+                           },
+"branch_templates":
+{ Args: { "p_branch": string }; Returns: {
+              "branch_id": string | null,
+"class_types": (Database["public"]['Enums']["class_type"])[],
+"created_at": string,
+"duration_days": number,
+"id": string,
+"is_active": boolean,
+"list_price": number | null,
+"makeup_allowed": number,
+"name": string,
+"price": number,
+"sessions": number | null,
+"sort_order": number,
+"weekly_limit": number | null
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "package_templates"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "build_teacher_days":
 { Args: { "p_run": string }; Returns: number
                            },
 "cancel_booking":
 { Args: { "p_booking": string }; Returns: Json
                            },
+"claim_info":
+{ Args: { "p_token": string }; Returns: Json
+                           },
+"claim_student":
+{ Args: { "p_details": Json,"p_token": string }; Returns: Json
+                           },
 "compute_vat":
 { Args: { "enabled": boolean,"inclusive": boolean,"price": number,"rate": number }; Returns: {
               "net": number,"total": number,"vat": number
             }[]
+                           },
+"dev_nightly":
+{ Args: { "p_date": string }; Returns: Json
+                           },
+"dev_setup":
+{ Args: { "p_name": string }; Returns: Json
                            },
 "exam_eligible":
 { Args: { "s": string }; Returns: boolean
@@ -1656,6 +1740,9 @@ isOneToOne: false
                            },
 "has_branch":
 { Args: { "b": string }; Returns: boolean
+                           },
+"hide_student_claim":
+{ Args: { "p_student": string }; Returns: Json
                            },
 "import_students":
 { Args: { "p_branch": string,"p_commit": boolean,"p_rows": Json }; Returns: Json
@@ -1669,6 +1756,9 @@ isOneToOne: false
 "is_staff":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"kiosk_claim":
+{ Args: { "p_branch": string }; Returns: Json
+                           },
 "link_parent":
 { Args: { "p_email": string,"p_student": string }; Returns: Json
                            },
@@ -1681,6 +1771,9 @@ isOneToOne: false
 "membership_next_expiry":
 { Args: { "current_expiry": string,"paid_on": string }; Returns: string
                            },
+"move_student":
+{ Args: { "p_branch": string,"p_reason": string,"p_student": string,"p_with_packages": boolean }; Returns: Json
+                           },
 "my_home":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -1690,8 +1783,14 @@ isOneToOne: false
 "nightly_job":
 { Args: { "p_today"?: string }; Returns: undefined
                            },
+"open_student_claim":
+{ Args: { "p_student": string }; Returns: Json
+                           },
 "owns_student":
 { Args: { "s": string }; Returns: boolean
+                           },
+"package_blocked_by":
+{ Args: { "p_date": string,"p_package": string }; Returns: string
                            },
 "purchase_options":
 { Args: { "p_student": string }; Returns: Json
@@ -1740,6 +1839,9 @@ isOneToOne: false
 "staff_sees_student":
 { Args: { "s": string }; Returns: boolean
                            },
+"unlink_parent":
+{ Args: { "p_account": string,"p_reason": string,"p_student": string,"p_wrong_person": boolean }; Returns: Json
+                           },
 "update_student":
 { Args: { "p_fields": Json,"p_student": string }; Returns: Json
                            },
@@ -1748,7 +1850,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "app_role": "admin"|"branch_manager"|"teacher"|"customer"|"kiosk","approval_status": "pending"|"approved"|"rejected","attendance_method": "scan"|"manual","attendance_source": "online"|"offline_sync","booking_status": "booked"|"attended"|"absent"|"cancelled","doc_status": "issued"|"void","doc_type": "receipt"|"tax_invoice","employment_status": "probation"|"permanent","exam_round_status": "open"|"scored"|"closed","medal": "gold"|"silver"|"bronze"|"participant","notify_channel": "email"|"line","order_item_type": "package"|"membership"|"membership_renewal"|"product"|"exam_fee"|"exam_photo"|"card_fee","order_status": "draft"|"pending_review"|"approved"|"rejected","package_status": "active"|"expired"|"void","payment_method": "cash"|"transfer"|"promptpay"|"slip","payroll_status": "open"|"closed"|"paid","post_kind": "news"|"album"|"video"|"achievement","post_status": "draft"|"pending"|"published"|"archived","post_visibility": "public"|"customers","promo_kind": "percent"|"amount"|"sibling"|"bonus_sessions"|"multi_month","registration_status": "pending"|"trial_booked"|"approved"|"rejected","student_status": "active"|"inactive","txn_type": "income"|"expense"
+            "app_role": "admin"|"branch_manager"|"teacher"|"customer"|"kiosk","approval_status": "pending"|"approved"|"rejected","attendance_method": "scan"|"manual","attendance_source": "online"|"offline_sync","booking_status": "booked"|"attended"|"absent"|"cancelled","class_type": "basic"|"athletes"|"poomsae"|"run","doc_status": "issued"|"void","doc_type": "receipt"|"tax_invoice","employment_status": "probation"|"permanent","exam_round_status": "open"|"scored"|"closed","medal": "gold"|"silver"|"bronze"|"participant","notify_channel": "email"|"line","order_item_type": "package"|"membership"|"membership_renewal"|"product"|"exam_fee"|"exam_photo"|"card_fee","order_status": "draft"|"pending_review"|"approved"|"rejected","package_status": "active"|"expired"|"void","payment_method": "cash"|"transfer"|"promptpay"|"slip","payroll_status": "open"|"closed"|"paid","post_kind": "news"|"album"|"video"|"achievement","post_status": "draft"|"pending"|"published"|"archived","post_visibility": "public"|"customers","promo_kind": "percent"|"amount"|"sibling"|"bonus_sessions"|"multi_month","registration_status": "pending"|"trial_booked"|"approved"|"rejected","student_status": "active"|"inactive","txn_type": "income"|"expense"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1864,7 +1966,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "app_role": ["admin", "branch_manager", "teacher", "customer", "kiosk"],"approval_status": ["pending", "approved", "rejected"],"attendance_method": ["scan", "manual"],"attendance_source": ["online", "offline_sync"],"booking_status": ["booked", "attended", "absent", "cancelled"],"doc_status": ["issued", "void"],"doc_type": ["receipt", "tax_invoice"],"employment_status": ["probation", "permanent"],"exam_round_status": ["open", "scored", "closed"],"medal": ["gold", "silver", "bronze", "participant"],"notify_channel": ["email", "line"],"order_item_type": ["package", "membership", "membership_renewal", "product", "exam_fee", "exam_photo", "card_fee"],"order_status": ["draft", "pending_review", "approved", "rejected"],"package_status": ["active", "expired", "void"],"payment_method": ["cash", "transfer", "promptpay", "slip"],"payroll_status": ["open", "closed", "paid"],"post_kind": ["news", "album", "video", "achievement"],"post_status": ["draft", "pending", "published", "archived"],"post_visibility": ["public", "customers"],"promo_kind": ["percent", "amount", "sibling", "bonus_sessions", "multi_month"],"registration_status": ["pending", "trial_booked", "approved", "rejected"],"student_status": ["active", "inactive"],"txn_type": ["income", "expense"]
+            "app_role": ["admin", "branch_manager", "teacher", "customer", "kiosk"],"approval_status": ["pending", "approved", "rejected"],"attendance_method": ["scan", "manual"],"attendance_source": ["online", "offline_sync"],"booking_status": ["booked", "attended", "absent", "cancelled"],"class_type": ["basic", "athletes", "poomsae", "run"],"doc_status": ["issued", "void"],"doc_type": ["receipt", "tax_invoice"],"employment_status": ["probation", "permanent"],"exam_round_status": ["open", "scored", "closed"],"medal": ["gold", "silver", "bronze", "participant"],"notify_channel": ["email", "line"],"order_item_type": ["package", "membership", "membership_renewal", "product", "exam_fee", "exam_photo", "card_fee"],"order_status": ["draft", "pending_review", "approved", "rejected"],"package_status": ["active", "expired", "void"],"payment_method": ["cash", "transfer", "promptpay", "slip"],"payroll_status": ["open", "closed", "paid"],"post_kind": ["news", "album", "video", "achievement"],"post_status": ["draft", "pending", "published", "archived"],"post_visibility": ["public", "customers"],"promo_kind": ["percent", "amount", "sibling", "bonus_sessions", "multi_month"],"registration_status": ["pending", "trial_booked", "approved", "rejected"],"student_status": ["active", "inactive"],"txn_type": ["income", "expense"]
           }
         }
 } as const

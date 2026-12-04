@@ -53,7 +53,11 @@ export default async function PortalHistoryPage({ params }: { params: Promise<{ 
                   <span className="grid min-w-0 flex-1">
                     <span className="text-label font-medium">{labels[n]}</span>
                     <span className="text-meta text-muted-foreground">
-                      {p.expiresOn ? t("packages.expires", { date: formatThaiDate(p.expiresOn) }) : t("packages.notStarted")}
+                      {p.expiresOn
+                        ? t("packages.expires", { date: formatThaiDate(p.expiresOn) })
+                        : p.waiting
+                          ? t("packages.waiting")
+                          : t("packages.notStarted")}
                     </span>
                   </span>
                   <span className="shrink-0 text-label font-semibold">

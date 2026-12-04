@@ -9,27 +9,32 @@ import { DataTable, TD, TH } from "@/features/admin/components/data-table";
 import { MembershipPriceDialog } from "@/features/admin/components/membership-price-form";
 import { TemplateDialog } from "@/features/admin/components/template-dialog";
 import { formatPrice } from "@/features/admin/format";
-import { getMembershipPrices, listBranches, listTemplates } from "@/features/admin/queries";
+import { classTypesByBranch, getMembershipPrices, listBranches, listTemplates, type TemplateRow } from "@/features/admin/queries";
 import { requireRole } from "@/lib/auth";
+import { classTypesText, packageLabel } from "@/lib/class-label";
+import { packageGroups } from "@/lib/package-groups";
 import { cn } from "@/lib/utils";
 
-/** แพ็กเกจและราคา (Figma D5): membership prices card and the package table; price edits confirm first (D5b). */
+/** แพ็กเกจและราคา (Figma D5c): membership prices card and the packages by class type; price edits confirm first (D5b). */
 export default async function PackagesPage() {
   await requireRole("admin");
-  const [t, tc, templates, branchRows, membership] = await Promise.all([
+  const [t, tc, templates, branchRows, membership, typesByBranch] = await Promise.all([
     getTranslations("admin.packages"),
     getTranslations(),
     listTemplates(),
     listBranches(),
     getMembershipPrices(),
+    classTypesByBranch(),
   ]);
   const branches = branchRows.map(({ id, code, name }) => ({ id, code, name }));
-  const branchName = (id: string | null) => (id ? (branches.find((b) => b.id === id)?.name ?? "–") : t("allBranches"));
+  // Where it can be sold now: the same rule as `branch_templates`, shown so the admin sees why a branch does not offer it.
+  const soldAt = (p: TemplateRow) =>
+    branches
+      .filter((b) => (p.branch_id === null || p.branch_id === b.id) && p.class_types.every((x) => typesByBranch.get(b.id)?.has(x)))
+      .map((b) => b.name)
+      .join(" · ");
   // Same name as on every other page (vocabulary table); the stored name is edited in the dialog.
-  const label = (p: { sessions: number | null; duration_days: number }) =>
-    p.sessions == null
-      ? tc("package.labelUnlimited", { days: p.duration_days })
-      : tc("package.label", { sessions: p.sessions, days: p.duration_days });
+  const label = (p: TemplateRow) => packageLabel(tc, { class_types: p.class_types, sessions: p.sessions, days: p.duration_days });
   // "ราคารวม VAT แล้ว" only when some branch charges VAT and every one that does has VAT-inclusive prices.
   const vatIncluded =
     branchRows.some((b) => b.vat_enabled) && branchRows.every((b) => !b.vat_enabled || b.vat_inclusive);
@@ -81,47 +86,59 @@ export default async function PackagesPage() {
                 <TableRow className="hover:bg-transparent">
                   <TableHead className={TH}>{t("name")}</TableHead>
                   <TableHead className={cn(TH, "w-[126px] text-right")}>{t("price")}</TableHead>
-                  <TableHead className={cn(TH, "w-[116px] text-right")}>{t("sessions")}</TableHead>
+                  <TableHead className={cn(TH, "w-[116px] text-right")}>{t("perWeek")}</TableHead>
                   <TableHead className={cn(TH, "w-[106px] text-right")}>{t("duration")}</TableHead>
                   <TableHead className={cn(TH, "w-[106px] text-right")}>{t("makeupAllowed")}</TableHead>
-                  <TableHead className={cn(TH, "w-[126px]")}>{t("branch")}</TableHead>
+                  <TableHead className={cn(TH, "w-[146px]")}>{t("soldAt")}</TableHead>
                   <TableHead className={cn(TH, "w-[116px]")}>{t("status")}</TableHead>
                   <TableHead className={cn(TH, "w-[80px]")}>
                     <span className="sr-only">{tc("actions.edit")}</span>
                   </TableHead>
                 </TableRow>
               </TableHeader>
-              <TableBody>
-                {templates.map((p) => (
-                  <TableRow key={p.id}>
-                    <TableCell className={cn(TD, "font-medium whitespace-normal")}>{label(p)}</TableCell>
-                    <TableCell className={cn(TD, "text-right font-medium tabular-nums")}>{formatPrice(p.price)}</TableCell>
-                    <TableCell className={cn(TD, "text-right tabular-nums")}>{p.sessions ?? t("unlimited")}</TableCell>
-                    <TableCell className={cn(TD, "text-right text-muted-foreground")}>
-                      {t("days", { count: p.duration_days })}
-                    </TableCell>
-                    <TableCell className={cn(TD, "text-right text-muted-foreground tabular-nums")}>
-                      {p.makeup_allowed > 0 ? p.makeup_allowed : t("none")}
-                    </TableCell>
-                    <TableCell className={cn(TD, "text-muted-foreground")}>{branchName(p.branch_id)}</TableCell>
-                    <TableCell className={TD}>
-                      <StatusPill tone={p.is_active ? "ok" : "neutral"}>{p.is_active ? t("active") : t("inactive")}</StatusPill>
-                    </TableCell>
-                    <TableCell className={TD}>
-                      <TemplateDialog
-                        template={p}
-                        branches={branches}
-                        vatIncluded={vatIncluded}
-                        trigger={
-                          <Button variant="ghost" size="sm" className="-ml-3 text-muted-foreground">
-                            {tc("actions.edit")}
-                          </Button>
-                        }
-                      />
-                    </TableCell>
+              {packageGroups(templates).map((g) => (
+                <TableBody key={g.key}>
+                  <TableRow className="bg-muted hover:bg-muted">
+                    <TableHead colSpan={8} scope="colgroup" className={cn(TH, "text-label text-foreground")}>
+                      {classTypesText(tc, g.types)}
+                    </TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
+                  {g.packages.map((p) => (
+                    <TableRow key={p.id}>
+                      <TableCell className={cn(TD, "font-medium whitespace-normal")}>{label(p)}</TableCell>
+                      <TableCell className={cn(TD, "text-right font-medium tabular-nums")}>
+                        {p.list_price ? <s className="mr-2 font-normal text-muted-foreground">{formatPrice(p.list_price)}</s> : null}
+                        {formatPrice(p.price)}
+                      </TableCell>
+                      <TableCell className={cn(TD, "text-right tabular-nums")}>
+                        {p.weekly_limit ? t("times", { count: p.weekly_limit }) : t("noLimit")}
+                      </TableCell>
+                      <TableCell className={cn(TD, "text-right text-muted-foreground")}>
+                        {t("days", { count: p.duration_days })}
+                      </TableCell>
+                      <TableCell className={cn(TD, "text-right text-muted-foreground tabular-nums")}>
+                        {p.makeup_allowed > 0 ? p.makeup_allowed : t("none")}
+                      </TableCell>
+                      <TableCell className={cn(TD, "whitespace-normal text-muted-foreground")}>{soldAt(p) || t("soldNowhere")}</TableCell>
+                      <TableCell className={TD}>
+                        <StatusPill tone={p.is_active ? "ok" : "neutral"}>{p.is_active ? t("active") : t("inactive")}</StatusPill>
+                      </TableCell>
+                      <TableCell className={TD}>
+                        <TemplateDialog
+                          template={p}
+                          branches={branches}
+                          vatIncluded={vatIncluded}
+                          trigger={
+                            <Button variant="ghost" size="sm" className="-ml-3 text-muted-foreground">
+                              {tc("actions.edit")}
+                            </Button>
+                          }
+                        />
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              ))}
             </DataTable>
           )}
         </section>

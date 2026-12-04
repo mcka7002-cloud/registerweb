@@ -6,8 +6,8 @@ export interface CardStudent {
   code: string;
   firstName: string;
   lastName: string;
-  firstNameEn: string;
-  lastNameEn: string;
+  /** Empty for an old student whose parent has not filled them in yet. */
+  nameEn: string;
   nickname: string | null;
   beltRankId: number;
   beltName: string | null;
@@ -37,8 +37,7 @@ export async function getCardStudent(id: string): Promise<CardStudent | null> {
     code: data.code,
     firstName: data.first_name,
     lastName: data.last_name,
-    firstNameEn: data.first_name_en,
-    lastNameEn: data.last_name_en,
+    nameEn: [data.first_name_en, data.last_name_en].filter(Boolean).join(" "),
     nickname: data.nickname,
     beltRankId: data.belt_rank_id,
     beltName: data.belt_ranks?.name_th ?? null,

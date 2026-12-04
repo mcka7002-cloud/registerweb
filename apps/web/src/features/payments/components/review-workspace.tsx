@@ -11,6 +11,7 @@ import { ChoiceChip } from "@/components/ui/choice-chip";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { StatusPill } from "@/components/ui/status-pill";
+import { packageLabel } from "@/lib/class-label";
 import { cn, formatBaht, formatThaiDate, todayInBangkok } from "@/lib/utils";
 import { reviewOrder } from "../actions";
 import { joinRejectReason, splitRejectReason } from "../reject-reason";
@@ -214,7 +215,7 @@ function OrderDetail({
   onRejected: () => void;
 }) {
   const t = useTranslations("cashier");
-  const tp = useTranslations("package");
+  const tc = useTranslations();
   const errorText = useErrorText();
   const [pending, startTransition] = useTransition();
   const [mode, setMode] = useState<"review" | "reject">("review");
@@ -272,9 +273,7 @@ function OrderDetail({
 
   const itemLabel = (i: QueueOrder["items"][number]) =>
     i.isPackage
-      ? i.sessions == null
-        ? tp("labelUnlimited", { days: i.days ?? 0 })
-        : tp("label", { sessions: i.sessions, days: i.days ?? 0 })
+      ? packageLabel(tc, { class_types: i.classTypes, sessions: i.sessions, days: i.days ?? 0 })
       : i.description;
 
   return (

@@ -110,7 +110,7 @@ export async function StudentCardPrint({ student: s, backHref }: { student: Card
                 <p className="truncate text-[2.4mm] text-muted-foreground">{t("nickname", { name: s.nickname })}</p>
               ) : null}
               <p className="truncate text-[2.4mm] uppercase tracking-wide">
-                {s.firstNameEn} {s.lastNameEn}
+                {s.nameEn}
               </p>
               {s.beltName ? (
                 <BeltChip rankId={s.beltRankId} name={s.beltName} className="mt-[0.4mm] self-start text-[2.2mm]" />

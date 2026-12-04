@@ -7,17 +7,19 @@ import { BranchPicker } from "@/features/admin/components/branch-picker";
 import { DataTable, TD, TH } from "@/features/admin/components/data-table";
 import {
   AddScheduleDialog,
+  EditScheduleDialog,
   GenerateSessionsButton,
   ToggleScheduleButton,
 } from "@/features/admin/components/schedule-controls";
 import { listBranchOptions, listSchedules, upcomingSessionSummary } from "@/features/admin/queries";
 import { requireRole } from "@/lib/auth";
+import { ageGroupText } from "@/lib/class-label";
 import { cn, formatThaiDate, todayInBangkok } from "@/lib/utils";
 
-/** ตารางเรียน: weekly classes per branch and "สร้างคลาส 4 สัปดาห์ข้างหน้า" (the D5 look; not drawn in Figma). */
+/** ตารางเรียน (Figma D9): weekly classes per branch with their type and age group, and "สร้างคลาส 4 สัปดาห์ข้างหน้า". */
 export default async function SchedulePage({ searchParams }: { searchParams: Promise<{ branch?: string }> }) {
   await requireRole("admin");
-  const t = await getTranslations("admin.schedule");
+  const [t, tc] = await Promise.all([getTranslations("admin.schedule"), getTranslations()]);
   const branches = await listBranchOptions();
   if (branches.length === 0) {
     return (
@@ -59,6 +61,8 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
               <TableRow className="hover:bg-transparent">
                 <TableHead className={TH}>{t("weekday")}</TableHead>
                 <TableHead className={TH}>{t("time")}</TableHead>
+                <TableHead className={TH}>{t("classType")}</TableHead>
+                <TableHead className={TH}>{t("ageGroup")}</TableHead>
                 <TableHead className={cn(TH, "text-right")}>{t("capacity")}</TableHead>
                 <TableHead className={TH}>{t("status")}</TableHead>
                 <TableHead className={TH}>
@@ -73,6 +77,8 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
                   <TableCell className={cn(TD, "tabular-nums")}>
                     {s.starts_at.slice(0, 5)}–{s.ends_at.slice(0, 5)}
                   </TableCell>
+                  <TableCell className={cn(TD, "font-medium")}>{tc(`classType.${s.class_type}`)}</TableCell>
+                  <TableCell className={cn(TD, "text-muted-foreground")}>{ageGroupText(tc, s.age_min, s.age_max)}</TableCell>
                   <TableCell className={cn(TD, "text-right tabular-nums text-muted-foreground")}>
                     {s.capacity ?? t("unlimited")}
                   </TableCell>
@@ -80,6 +86,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
                     <StatusPill tone={s.is_active ? "ok" : "neutral"}>{s.is_active ? t("active") : t("inactive")}</StatusPill>
                   </TableCell>
                   <TableCell className={cn(TD, "text-right")}>
+                    <EditScheduleDialog schedule={s} />
                     <ToggleScheduleButton id={s.id} isActive={s.is_active} />
                   </TableCell>
                 </TableRow>

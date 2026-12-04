@@ -1,5 +1,6 @@
 import { addDays } from "@registerweb/domain";
 import type { Me, Role } from "@/lib/auth";
+import type { ClassKind } from "@/lib/class-label";
 import { createClient } from "@/lib/supabase/server";
 import { careFor, type Care, type CareSource } from "./care";
 
@@ -10,7 +11,7 @@ export interface SessionTeacher {
   name: string;
 }
 
-export interface SessionRow {
+export interface SessionRow extends ClassKind {
   id: string;
   branch_id: string;
   branch: string;
@@ -31,7 +32,7 @@ export async function listSessions(me: Me, today: string, days = 7): Promise<Ses
   const supabase = await createClient();
   let query = supabase
     .from("class_sessions")
-    .select("id, branch_id, class_date, starts_at, ends_at, capacity, branches(code, name)")
+    .select("id, branch_id, class_date, starts_at, ends_at, capacity, class_type, age_min, age_max, branches(code, name)")
     .eq("cancelled", false)
     .gte("class_date", today)
     .lte("class_date", addDays(today, days))
@@ -75,6 +76,9 @@ export async function listSessions(me: Me, today: string, days = 7): Promise<Ses
       starts_at: s.starts_at,
       ends_at: s.ends_at,
       capacity: s.capacity,
+      class_type: s.class_type,
+      age_min: s.age_min,
+      age_max: s.age_max,
       booked: count(bookingsRes.data, s.id),
       checkedIn: count(attRes.data, s.id),
       teachers,
@@ -153,7 +157,7 @@ export async function getRoster(sessionId: string): Promise<Roster | null> {
   const supabase = await createClient();
   const { data: s, error } = await supabase
     .from("class_sessions")
-    .select("id, branch_id, class_date, starts_at, ends_at, capacity, cancelled, branches(code, name)")
+    .select("id, branch_id, class_date, starts_at, ends_at, capacity, cancelled, class_type, age_min, age_max, branches(code, name)")
     .eq("id", sessionId)
     .maybeSingle();
   if (error) console.error("[getRoster]", error);
@@ -225,6 +229,9 @@ export async function getRoster(sessionId: string): Promise<Roster | null> {
       starts_at: s.starts_at,
       ends_at: s.ends_at,
       capacity: s.capacity,
+      class_type: s.class_type,
+      age_min: s.age_min,
+      age_max: s.age_max,
       cancelled: s.cancelled,
       teachers: (teachersRes.data ?? []).map((t) => ({ id: t.teacher_id, name: one(t.profiles)?.full_name ?? "" })),
     },

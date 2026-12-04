@@ -1,5 +1,8 @@
+import type { ClassType } from "@registerweb/domain";
+import { currentPackage } from "@/lib/current-package";
 import { createClient } from "@/lib/supabase/server";
 import { todayInBangkok } from "@/lib/utils";
+import { waitingPackageIds } from "@/lib/waiting-packages";
 
 export interface PortalPackage {
   id: string;
@@ -9,7 +12,11 @@ export interface PortalPackage {
   /** sessions bought plus bonus sessions; null = unlimited */
   sessionsTotal: number | null;
   durationDays: number;
+  classTypes: ClassType[];
+  startsOn: string | null;
   expiresOn: string | null;
+  /** Bought early: an older package of the same class type must be used up first. */
+  waiting: boolean;
 }
 
 export interface PortalSession {
@@ -17,6 +24,9 @@ export interface PortalSession {
   classDate: string;
   startsAt: string;
   endsAt: string;
+  classType: ClassType;
+  ageMin: number | null;
+  ageMax: number | null;
 }
 
 export interface PortalAttendance {
@@ -41,6 +51,7 @@ export interface PortalStudent {
   branchName: string | null;
   membershipExpiresOn: string | null;
   photoPath: string | null;
+  /** Active packages, the one in use first. */
   packages: PortalPackage[];
   bookings: PortalSession[];
   attendances: PortalAttendance[];
@@ -77,13 +88,13 @@ export async function loadPortal(accountId: string): Promise<PortalStudent[]> {
       .order("code"),
     supabase
       .from("student_packages")
-      .select("id, student_id, name, sessions_total, sessions_used, bonus_sessions, duration_days, expires_on, created_at")
+      .select("id, student_id, name, sessions_total, sessions_used, bonus_sessions, duration_days, class_types, starts_on, expires_on, created_at")
       .in("student_id", ids)
       .eq("status", "active")
       .order("created_at"),
     supabase
       .from("bookings")
-      .select("id, student_id, class_sessions!inner(id, class_date, starts_at, ends_at)")
+      .select("id, student_id, class_sessions!inner(id, class_date, starts_at, ends_at, class_type, age_min, age_max)")
       .in("student_id", ids)
       .eq("status", "booked")
       .gte("class_sessions.class_date", today),
@@ -112,6 +123,31 @@ export async function loadPortal(accountId: string): Promise<PortalStudent[]> {
   if (bookingsRes.error) console.error("[loadPortal] bookings", bookingsRes.error);
   attendanceLists.forEach((r) => r.error && console.error("[loadPortal] attendances", r.error));
 
+  // A package can only wait when the student has another one; most students have one, so this usually asks nothing.
+  const packageRows = (packagesRes.data ?? []).map((p) => ({
+    ...p,
+    remaining: p.sessions_total === null ? null : p.sessions_total + p.bonus_sessions - p.sessions_used,
+  }));
+  const waiting = await waitingPackageIds(
+    packageRows.filter((p) => p.starts_on === null && packageRows.some((q) => q.id !== p.id && q.student_id === p.student_id)).map((p) => p.id),
+    today,
+  );
+  const packagesOf = (studentId: string): PortalPackage[] => {
+    const mine = packageRows.filter((p) => p.student_id === studentId);
+    const inUse = currentPackage(mine);
+    return (inUse ? [inUse, ...mine.filter((p) => p.id !== inUse.id)] : mine).map((p) => ({
+      id: p.id,
+      name: p.name,
+      sessionsLeft: p.remaining,
+      sessionsTotal: p.sessions_total === null ? null : p.sessions_total + p.bonus_sessions,
+      durationDays: p.duration_days,
+      classTypes: p.class_types,
+      startsOn: p.starts_on,
+      expiresOn: p.expires_on,
+      waiting: waiting.has(p.id),
+    }));
+  };
+
   return (studentsRes.data ?? []).map((s) => ({
     id: s.id,
     code: s.code,
@@ -124,16 +160,7 @@ export async function loadPortal(accountId: string): Promise<PortalStudent[]> {
     branchName: s.branches?.name ?? null,
     membershipExpiresOn: s.membership_expires_on,
     photoPath: s.photo_path,
-    packages: (packagesRes.data ?? [])
-      .filter((p) => p.student_id === s.id)
-      .map((p) => ({
-        id: p.id,
-        name: p.name,
-        sessionsLeft: p.sessions_total === null ? null : p.sessions_total + p.bonus_sessions - p.sessions_used,
-        sessionsTotal: p.sessions_total === null ? null : p.sessions_total + p.bonus_sessions,
-        durationDays: p.duration_days,
-        expiresOn: p.expires_on,
-      })),
+    packages: packagesOf(s.id),
     bookings: (bookingsRes.data ?? [])
       .filter((b) => b.student_id === s.id)
       .map((b) => ({
@@ -141,6 +168,9 @@ export async function loadPortal(accountId: string): Promise<PortalStudent[]> {
         classDate: b.class_sessions.class_date,
         startsAt: b.class_sessions.starts_at,
         endsAt: b.class_sessions.ends_at,
+        classType: b.class_sessions.class_type,
+        ageMin: b.class_sessions.age_min,
+        ageMax: b.class_sessions.age_max,
       }))
       .sort((a, b) => (a.classDate + a.startsAt).localeCompare(b.classDate + b.startsAt)),
     attendances: attendanceLists

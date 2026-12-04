@@ -41,10 +41,14 @@ describe("demo scripts", () => {
   it("opens the second admin for a step that needs another admin", () => {
     expect(usersFor("admin คนที่ 2")).toEqual(["admin2"]);
     expect(usersFor("admin")).toEqual(["admin"]);
+    expect(usersFor("ครูสาขาสอง")).toEqual(["teacher2"]);
+    expect(usersFor("ผู้ปกครองใหม่ บนมือถือ")).toEqual(["newparent"]);
   });
 
   it("finds the demo scripts of every round, oldest first", () => {
-    expect(demoFolders(["redesign-09", "mvp10", "mvp2.2", "adr", "mvp2", "mvp1", "mvp2.x"])).toEqual(["mvp1", "mvp2", "mvp2.2", "mvp10"]);
+    expect(demoFolders(["redesign-09", "mvp10", "mvp3b", "mvp2.2", "adr", "mvp3a", "mvp2", "mvp1", "mvp2.x"])).toEqual([
+      "mvp1", "mvp2", "mvp2.2", "mvp3a", "mvp3b", "mvp10",
+    ]);
   });
 
   it("splits bold and code, and keeps only the text of links", () => {

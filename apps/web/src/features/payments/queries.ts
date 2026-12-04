@@ -1,4 +1,4 @@
-import type { VatSettings } from "@registerweb/domain";
+import type { ClassType, VatSettings } from "@registerweb/domain";
 import type { Database } from "@/lib/database.types";
 import { callRpc } from "@/lib/rpc";
 import { fileUrl } from "@/lib/files/access";
@@ -16,8 +16,13 @@ export interface PurchaseTemplate {
   id: string;
   name: string;
   price: number;
+  /** Regular price shown crossed out above a reduced one. */
+  list_price: number | null;
   sessions: number | null;
   duration_days: number;
+  class_types: ClassType[];
+  /** Bookings per week (Monday to Sunday); null = no limit */
+  weekly_limit: number | null;
 }
 
 export interface PurchaseOptions {
@@ -49,7 +54,7 @@ export async function getPurchaseOptions(studentId: string): Promise<PurchaseOpt
     ...d,
     membership_price: Number(d.membership_price),
     vat: { enabled: d.vat.enabled, inclusive: d.vat.inclusive, rate: Number(d.vat.rate) },
-    templates: d.templates.map((t) => ({ ...t, price: Number(t.price) })),
+    templates: d.templates.map((t) => ({ ...t, price: Number(t.price), list_price: t.list_price === null ? null : Number(t.list_price) })),
     pending_order: d.pending_order
       ? {
           ...d.pending_order,

@@ -6,12 +6,15 @@ import { useTranslations } from "next-intl";
 import { Check, CircleCheck, Receipt, User } from "lucide-react";
 import { toast } from "sonner";
 import { computeVat, type VatBreakdown } from "@registerweb/domain";
+import { PackageFilter, PackagePrice } from "@/components/package-picker";
 import { Button } from "@/components/ui/button";
 import { ChoiceChip } from "@/components/ui/choice-chip";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { StatusPill } from "@/components/ui/status-pill";
 import { useRunAction } from "@/features/admin/use-run-action";
+import { packageLabel } from "@/lib/class-label";
+import { packageChoice } from "@/lib/package-groups";
 import { cn, formatBaht, formatThaiDate } from "@/lib/utils";
 import { sellPackage, type SellResult } from "../actions";
 import type { SaleContext, SaleTemplate } from "../queries";
@@ -147,7 +150,7 @@ export function SellForm({
   studentHref: string;
 }) {
   const t = useTranslations("sales");
-  const tp = useTranslations("package");
+  const tc = useTranslations();
   const s = useSell();
 
   if (s.result) {
@@ -164,8 +167,8 @@ export function SellForm({
     );
   }
 
-  const label = (x: SaleTemplate) =>
-    x.sessions == null ? tp("labelUnlimited", { days: x.duration_days }) : tp("label", { sessions: x.sessions, days: x.duration_days });
+  const label = (x: SaleTemplate) => packageLabel(tc, { class_types: x.class_types, sessions: x.sessions, days: x.duration_days });
+  const choice = packageChoice(s.context.templates, s.templateId);
   const total = s.preview.total;
   const receivedNum = Number(s.received.replace(/,/g, ""));
   const hasReceived = s.received.trim() !== "" && Number.isFinite(receivedNum);
@@ -203,39 +206,40 @@ export function SellForm({
         {s.context.templates.length === 0 ? (
           <p className="rounded-2xl border bg-card p-4 text-label text-muted-foreground">{t("noTemplates")}</p>
         ) : (
-          <div role="radiogroup" aria-labelledby="sell-pick" className="grid gap-2.5">
-            {s.context.templates.map((x) => {
-              const on = x.id === s.templateId;
-              return (
-                <button
-                  key={x.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={on}
-                  onClick={() => s.setTemplateId(x.id)}
-                  className={cn(
-                    "flex items-center gap-3.5 rounded-2xl bg-card text-left transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none",
-                    on ? "border-2 border-foreground p-[15px]" : "border p-4 hover:bg-muted",
-                  )}
-                >
-                  <Radio on={on} />
-                  <span className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-                    <span className="text-body font-semibold">{label(x)}</span>
-                    {x.id === regularTemplateId ? <StatusPill tone="gold">{t("regular")}</StatusPill> : null}
-                    {x.id === recommendedTemplateId && x.id !== regularTemplateId ? (
-                      <StatusPill tone="gold">{t("recommended")}</StatusPill>
-                    ) : null}
-                  </span>
-                  <span className="flex shrink-0 items-baseline gap-1">
-                    <span className="font-heading text-[22px] leading-[1.35] font-medium tabular-nums">
-                      {new Intl.NumberFormat("th-TH").format(x.price)}
+          <>
+            <PackageFilter choice={choice} onPick={s.setTemplateId} />
+            <div role="radiogroup" aria-labelledby="sell-pick" className="grid gap-2.5">
+              {choice.shown.map((x) => {
+                const on = x.id === s.templateId;
+                return (
+                  <button
+                    key={x.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    onClick={() => s.setTemplateId(x.id)}
+                    className={cn(
+                      "flex items-center gap-3.5 rounded-2xl bg-card text-left transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none",
+                      on ? "border-2 border-foreground p-[15px]" : "border p-4 hover:bg-muted",
+                    )}
+                  >
+                    <Radio on={on} />
+                    <span className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                      <span className="text-body font-semibold text-balance">{label(x)}</span>
+                      {x.id === regularTemplateId ? <StatusPill tone="gold">{t("regular")}</StatusPill> : null}
+                      {x.id === recommendedTemplateId && x.id !== regularTemplateId ? (
+                        <StatusPill tone="gold">{t("recommended")}</StatusPill>
+                      ) : null}
+                      {x.weekly_limit ? (
+                        <span className="w-full text-meta text-muted-foreground">{tc("package.perWeek", { count: x.weekly_limit })}</span>
+                      ) : null}
                     </span>
-                    <span className="text-meta text-muted-foreground">{t("baht")}</span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+                    <PackagePrice price={x.price} listPrice={x.list_price} unit={t("baht")} />
+                  </button>
+                );
+              })}
+            </div>
+          </>
         )}
       </section>
 

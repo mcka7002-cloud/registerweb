@@ -1,11 +1,13 @@
+import type { ClassType } from "@registerweb/domain";
 import { getTranslations } from "next-intl/server";
+import { packageLabel, type ClassKind } from "@/lib/class-label";
 import { createClient } from "@/lib/supabase/server";
 import { todayInBangkok } from "@/lib/utils";
 import { parseTrialNotes, type TrialNotes } from "./shared";
 
 const one = <T>(v: T | T[] | null | undefined): T | null => (Array.isArray(v) ? (v[0] ?? null) : (v ?? null));
 
-export interface SessionSlot {
+export interface SessionSlot extends ClassKind {
   id: string;
   class_date: string;
   starts_at: string;
@@ -18,6 +20,7 @@ export interface TemplateOption {
   price: number;
   sessions: number | null;
   duration_days: number;
+  class_types: ClassType[];
 }
 
 export interface TrialInfo {
@@ -42,7 +45,7 @@ export async function getTrialInfo(registrationId: string): Promise<TrialInfo | 
   const { data, error } = await supabase
     .from("registrations")
     .select(
-      "id, status, branch_id, payload, student_id, trial_attended_at, trial_notes, branches(name), profiles!registrations_account_id_fkey(full_name), class_sessions!registrations_trial_session_id_fkey(id, class_date, starts_at, ends_at)",
+      "id, status, branch_id, payload, student_id, trial_attended_at, trial_notes, branches(name), profiles!registrations_account_id_fkey(full_name), class_sessions!registrations_trial_session_id_fkey(id, class_date, starts_at, ends_at, class_type, age_min, age_max)",
     )
     .eq("id", registrationId)
     .maybeSingle();
@@ -57,17 +60,13 @@ export async function getTrialInfo(registrationId: string): Promise<TrialInfo | 
   if (notes?.recommended_template_id) {
     const { data: tpl, error: tplError } = await supabase
       .from("package_templates")
-      .select("sessions, duration_days")
+      .select("sessions, duration_days, class_types")
       .eq("id", notes.recommended_template_id)
       .maybeSingle();
     if (tplError) console.error("[getTrialInfo] template", tplError);
     if (tpl) {
       // Vocabulary: every package name reads "แพ็กเกจ 8 ครั้ง / 30 วัน" (common → package.label), not the stored name.
-      const tp = await getTranslations("package");
-      recommendedName =
-        tpl.sessions == null
-          ? tp("labelUnlimited", { days: tpl.duration_days })
-          : tp("label", { sessions: tpl.sessions, days: tpl.duration_days });
+      recommendedName = packageLabel(await getTranslations(), { class_types: tpl.class_types, sessions: tpl.sessions, days: tpl.duration_days });
     }
   }
 
@@ -95,7 +94,7 @@ export async function listUpcomingSessions(branchId: string): Promise<SessionSlo
   const until = todayInBangkok(new Date(Date.now() + 21 * 86_400_000));
   const { data, error } = await supabase
     .from("class_sessions")
-    .select("id, class_date, starts_at, ends_at")
+    .select("id, class_date, starts_at, ends_at, class_type, age_min, age_max")
     .eq("branch_id", branchId)
     .eq("cancelled", false)
     .gte("class_date", today)
@@ -107,18 +106,19 @@ export async function listUpcomingSessions(branchId: string): Promise<SessionSlo
   return data ?? [];
 }
 
-/** Active package templates of the branch or for every branch. */
+/** The packages this branch can sell. */
 export async function listTemplateOptions(branchId: string): Promise<TemplateOption[]> {
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("package_templates")
-    .select("id, name, price, sessions, duration_days")
-    .eq("is_active", true)
-    .or(`branch_id.is.null,branch_id.eq.${branchId}`)
-    .order("sort_order")
-    .order("price");
+  const { data, error } = await supabase.rpc("branch_templates", { p_branch: branchId });
   if (error) console.error("[listTemplateOptions]", error);
-  return (data ?? []).map((x) => ({ ...x, price: Number(x.price) }));
+  return (data ?? []).map(({ id, name, price, sessions, duration_days, class_types }) => ({
+    id,
+    name,
+    price: Number(price),
+    sessions,
+    duration_days,
+    class_types,
+  }));
 }
 
 export interface TrialRow {
@@ -143,7 +143,7 @@ export async function listUpcomingTrials(): Promise<TrialGroup[]> {
   const { data, error } = await supabase
     .from("registrations")
     .select(
-      "id, payload, trial_attended_at, trial_notes, branches(name), profiles!registrations_account_id_fkey(full_name), class_sessions!registrations_trial_session_id_fkey!inner(id, class_date, starts_at, ends_at)",
+      "id, payload, trial_attended_at, trial_notes, branches(name), profiles!registrations_account_id_fkey(full_name), class_sessions!registrations_trial_session_id_fkey!inner(id, class_date, starts_at, ends_at, class_type, age_min, age_max)",
     )
     .eq("status", "trial_booked")
     .gte("class_sessions.class_date", todayInBangkok())

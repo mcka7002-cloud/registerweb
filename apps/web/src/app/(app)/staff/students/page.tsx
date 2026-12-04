@@ -9,6 +9,7 @@ import { BeltChip } from "@/features/belts/belt";
 import { StudentFilters, type ListFilter } from "@/features/students/components/student-filters";
 import { listStudentsWithPackages, type PackageState, type StudentListItem } from "@/features/students/list-queries";
 import { requireRole, STAFF_ROLES } from "@/lib/auth";
+import { packageLabel } from "@/lib/class-label";
 import { cn, formatThaiDate, todayInBangkok } from "@/lib/utils";
 
 const PER_PAGE = 30;
@@ -26,7 +27,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
   const belt = sp.belt && /^\d+$/.test(sp.belt) ? sp.belt : "all";
   const status = sp.status === "active" || sp.status === "inactive" ? sp.status : "all";
   const today = todayInBangkok();
-  const [t, tp, all] = await Promise.all([getTranslations("students"), getTranslations("package"), listStudentsWithPackages(q, today)]);
+  const [t, tc, all] = await Promise.all([getTranslations("students"), getTranslations(), listStudentsWithPackages(q, today)]);
 
   // Chip counts follow the search, belt and status choices; the chip itself narrows the rows.
   const base = all.filter((s) => (belt === "all" || String(s.beltRankId) === belt) && (status === "all" || s.status === status));
@@ -54,11 +55,19 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
     return qs ? `/staff/students?${qs}` : "/staff/students";
   };
   const pkgName = (s: StudentListItem) =>
-    !s.pkg ? "—" : s.pkg.sessions == null ? tp("labelUnlimited", { days: s.pkg.days }) : tp("label", { sessions: s.pkg.sessions, days: s.pkg.days });
+    s.pkg ? packageLabel(tc, { class_types: s.pkg.classTypes, sessions: s.pkg.sessions, days: s.pkg.days }) : "—";
 
   return (
     <>
-      <PageHeader title={t("list.title")} description={t("list.description")} />
+      <PageHeader
+        title={t("list.title")}
+        description={t("list.description")}
+        actions={
+          <Button asChild variant="outline" size="lg">
+            <Link href="/staff/students/new">{t("list.addOld")}</Link>
+          </Button>
+        }
+      />
       <StudentFilters
         key={`${q}|${filter}|${belt}|${status}`}
         q={q}

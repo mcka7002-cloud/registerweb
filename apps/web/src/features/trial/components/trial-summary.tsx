@@ -1,12 +1,13 @@
 import { getTranslations } from "next-intl/server";
 import { Badge } from "@/components/ui/badge";
+import { sessionKind } from "@/lib/class-label";
 import { formatThaiDateTimeText } from "@/lib/utils";
 import type { TrialInfo } from "../queries";
 import { SKILLS, sessionDate, sessionTime } from "../shared";
 
 /** Trial booking (date, class) and the saved assessment, read-only. */
 export async function TrialSummary({ info }: { info: TrialInfo }) {
-  const t = await getTranslations("trial");
+  const [t, tc] = await Promise.all([getTranslations("trial"), getTranslations()]);
   if (!info.session) return <p className="text-sm text-muted-foreground">{t("card.none")}</p>;
   const { notes } = info;
 
@@ -14,7 +15,7 @@ export async function TrialSummary({ info }: { info: TrialInfo }) {
     <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
       <dt className="text-muted-foreground">{t("card.when")}</dt>
       <dd className="font-medium">
-        {sessionDate(info.session.class_date)} · {sessionTime(info.session)}
+        {sessionDate(info.session.class_date)} · {sessionTime(info.session)} · {sessionKind(tc, info.session)}
       </dd>
       <dt className="text-muted-foreground">{t("card.branch")}</dt>
       <dd>{info.branchName}</dd>

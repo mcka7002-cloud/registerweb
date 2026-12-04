@@ -13,6 +13,8 @@ import { hhmm, showStaffCheckin } from "@/features/attendance/shared";
 import { thaiWeekdayDate } from "@/features/students/format";
 import { listSessionTrials } from "@/features/trial/queries";
 import { requireRole, STAFF_ROLES } from "@/lib/auth";
+import { OverCapacity } from "@/features/attendance/components/over-capacity";
+import { sessionKind } from "@/lib/class-label";
 import { todayInBangkok } from "@/lib/utils";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -21,7 +23,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export default async function RosterPage({ params }: { params: Promise<{ id: string }> }) {
   const me = await requireRole(...STAFF_ROLES);
   const { id } = await params;
-  const [t, tt] = await Promise.all([getTranslations("attendance.roster"), getTranslations("attendance.today")]);
+  const [t, tt, tc] = await Promise.all([getTranslations("attendance.roster"), getTranslations("attendance.today"), getTranslations()]);
   const roster = UUID.test(id) ? await getRoster(id) : null;
   // Class times are readable by everyone who is signed in, the children are not: without this, a class of another branch
   // opens as an empty list.
@@ -68,7 +70,7 @@ export default async function RosterPage({ params }: { params: Promise<{ id: str
         }
         description={
           <>
-            {session.branch} ·{" "}
+            {sessionKind(tc, session)} · {session.branch} ·{" "}
             {session.teachers.length > 0 ? t("teachers", { names: session.teachers.map((x) => x.name).join(", ") }) : t("noTeachers")}
           </>
         }
@@ -87,6 +89,7 @@ export default async function RosterPage({ params }: { params: Promise<{ id: str
         <h2 className="text-card-title font-semibold">{t("title")}</h2>
         <StatusPill tone="neutral">{t("summary", { booked: roster.booked, checkedIn: roster.checkedIn })}</StatusPill>
         {session.capacity ? <StatusPill tone="neutral">{t("capacity", { booked: roster.booked, capacity: session.capacity })}</StatusPill> : null}
+        <OverCapacity booked={roster.booked} capacity={session.capacity} />
         {trials.length > 0 ? <StatusPill tone="gold">{tt("summaryTrials", { count: trials.length })}</StatusPill> : null}
       </div>
 

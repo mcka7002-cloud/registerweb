@@ -5,12 +5,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Check, ImageIcon, Upload } from "lucide-react";
+import { PackageFilter, PackagePrice } from "@/components/package-picker";
 import { StickyActionBar } from "@/components/sticky-action-bar";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Segmented } from "@/components/ui/segmented";
 import { StatusPill } from "@/components/ui/status-pill";
 import { ErrorBox, InlineNote } from "@/features/portal/components/screen-parts";
+import { packageLabel } from "@/lib/class-label";
+import { packageChoice } from "@/lib/package-groups";
 import { cn, formatBaht, formatThaiDate, todayInBangkok } from "@/lib/utils";
 import { submitPurchase } from "../actions";
 import { formatPrice, megabytes, purchaseQuery, summaryLines, type PurchaseMethod, type PurchaseState } from "../purchase-helpers";
@@ -99,7 +102,7 @@ export function PurchaseForm({
   canChangeStudent: boolean;
 }) {
   const t = useTranslations("payments.buy");
-  const tp = useTranslations("package");
+  const tc = useTranslations();
   const errorText = useErrorText();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -156,8 +159,7 @@ export function PurchaseForm({
   const withMembership = options.membership_required || renew;
   const preview = previewTotal(template?.price ?? 0, options.membership_price, withMembership, vat);
   const qr = qrByAmount[amountKey(preview.total)] ?? null;
-  const label = (x: PurchaseTemplate) =>
-    x.sessions == null ? tp("labelUnlimited", { days: x.duration_days }) : tp("label", { sessions: x.sessions, days: x.duration_days });
+  const label = (x: PurchaseTemplate) => packageLabel(tc, { class_types: x.class_types, sessions: x.sessions, days: x.duration_days });
   const membershipLabel = options.membership_kind === "new" ? t("membershipNew") : t("membershipRenewal");
   const vatNote = vat.enabled ? t("vatIncluded", { rate: vat.rate }) : null;
 
@@ -222,6 +224,7 @@ export function PurchaseForm({
   const bar = "-mb-4";
 
   if (step === 1) {
+    const choice = packageChoice(templates, templateId);
     const membershipLine = student.membership_expires_on
       ? t(options.membership_required ? "membershipExpired" : "membershipUntil", { date: formatThaiDate(student.membership_expires_on) })
       : t("noMembership");
@@ -239,39 +242,42 @@ export function PurchaseForm({
             ) : null
           }
         />
-        <div role="radiogroup" aria-labelledby="buy-package-title" className="grid gap-2.5">
+        <section className="grid gap-2.5">
           <StepTitle id="buy-package-title" title={t("package")} />
-          {templates.map((x) => {
-            const on = x.id === templateId;
-            return (
-              <label
-                key={x.id}
-                className={cn(
-                  "flex cursor-pointer items-center gap-3.5 rounded-2xl bg-card transition-colors has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/40",
-                  on ? "border-2 border-foreground p-[15px]" : "border p-4 hover:bg-muted/50",
-                )}
-              >
-                <input
-                  type="radio"
-                  name="template"
-                  value={x.id}
-                  checked={on}
-                  onChange={() => setTemplateId(x.id)}
-                  className="sr-only"
-                />
-                <RadioMark on={on} />
-                <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
-                  <span className="text-body font-semibold">{label(x)}</span>
-                  {x.id === lastTemplateId ? <StatusPill tone="gold">{t("regular")}</StatusPill> : null}
-                </span>
-                <span className="flex shrink-0 items-baseline gap-1 whitespace-nowrap">
-                  <span className="font-heading text-[1.375rem] leading-[1.35] font-medium tabular-nums">{formatPrice(x.price)}</span>
-                  <span className="text-meta text-muted-foreground">{t("baht")}</span>
-                </span>
-              </label>
-            );
-          })}
-        </div>
+          <PackageFilter choice={choice} onPick={setTemplateId} />
+          <div role="radiogroup" aria-labelledby="buy-package-title" className="grid gap-2.5">
+            {choice.shown.map((x) => {
+              const on = x.id === templateId;
+              return (
+                <label
+                  key={x.id}
+                  className={cn(
+                    "flex cursor-pointer items-center gap-3.5 rounded-2xl bg-card transition-colors has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/40",
+                    on ? "border-2 border-foreground p-[15px]" : "border p-4 hover:bg-muted/50",
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name="template"
+                    value={x.id}
+                    checked={on}
+                    onChange={() => setTemplateId(x.id)}
+                    className="sr-only"
+                  />
+                  <RadioMark on={on} />
+                  <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="text-body font-semibold text-balance">{label(x)}</span>
+                    {x.id === lastTemplateId ? <StatusPill tone="gold">{t("regular")}</StatusPill> : null}
+                    {x.weekly_limit ? (
+                      <span className="w-full text-meta text-muted-foreground">{tc("package.perWeek", { count: x.weekly_limit })}</span>
+                    ) : null}
+                  </span>
+                  <PackagePrice price={x.price} listPrice={x.list_price} unit={t("baht")} />
+                </label>
+              );
+            })}
+          </div>
+        </section>
 
         {options.membership_required ? (
           <div className="flex items-start gap-3.5 rounded-2xl border-2 border-primary bg-primary-soft p-[15px]">

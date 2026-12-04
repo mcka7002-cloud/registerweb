@@ -9,6 +9,7 @@ import { Scanner } from "@/features/checkin/components/scanner";
 import { bangkokTimeOfDay, hhmm, pickCurrentSession } from "@/features/checkin/kiosk";
 import { getSessionBoard, listKioskBranches, listSessions } from "@/features/checkin/queries";
 import { requireRole } from "@/lib/auth";
+import { sessionKind } from "@/lib/class-label";
 import { formatThaiDate, todayInBangkok } from "@/lib/utils";
 
 /** Branch and class pickers: reached from the quiet "เปลี่ยนคลาส / เปลี่ยนสาขา" links on the scan screen. */
@@ -50,7 +51,7 @@ export default async function KioskPage({
   searchParams: Promise<{ branch?: string; session?: string; pick?: string }>;
 }) {
   const me = await requireRole("kiosk", "admin", "branch_manager", "teacher");
-  const t = await getTranslations("checkin");
+  const [t, tc] = await Promise.all([getTranslations("checkin"), getTranslations()]);
   const logoAlt = (await getTranslations("app"))("logoAlt");
   const { branch: branchParam, session: sessionParam, pick } = await searchParams;
 
@@ -102,11 +103,12 @@ export default async function KioskPage({
                 key={s.id}
                 asChild
                 variant="outline"
-                className="h-28 flex-col gap-1 rounded-xl font-heading text-4xl font-medium"
+                className="h-auto min-h-28 flex-col gap-1 rounded-xl py-4 font-heading text-4xl font-medium"
               >
                 {/* The current class goes back to the automatic choice, so the kiosk keeps following the day. */}
                 <Link href={s.id === current?.id ? branchHref : `${branchHref}&session=${s.id}`}>
                   {timeOf(s)}
+                  <span className="font-sans text-xl text-muted-foreground">{sessionKind(tc, s)}</span>
                   {s.id === current?.id ? (
                     <StatusPill tone="gold" className="font-sans">
                       {t("panel.currentClass")}
@@ -141,7 +143,7 @@ export default async function KioskPage({
     <Scanner
       key={session.id}
       branchId={branch.id}
-      branchName={branch.name}
+      branchName={`${sessionKind(tc, session)} · ${branch.name}`}
       sessionId={session.id}
       timeLabel={timeOf(session)}
       currentTimeLabel={current ? hhmm(current.startsAt) : null}

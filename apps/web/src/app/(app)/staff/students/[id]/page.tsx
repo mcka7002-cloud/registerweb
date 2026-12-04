@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Check, ChevronLeft, ImageOff, Phone, User } from "lucide-react";
-import { classesToExam, daysBetween } from "@registerweb/domain";
+import { classesToExam, daysBetween, weekStart } from "@registerweb/domain";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
@@ -13,8 +13,9 @@ import { BeltBadge } from "@/features/belts/belt";
 import { beltTag } from "@/features/belts/labels";
 import { BookSessionsDialog } from "@/features/booking/components/book-sessions-dialog";
 import { CancelBookingButton } from "@/features/booking/components/cancel-booking-button";
-import { listUpcomingBookings, listUpcomingSessions, type SessionOption } from "@/features/booking/queries";
-import { LinkParentDialog } from "@/features/import/components/link-parent-dialog";
+import { listBookingsFrom, listUpcomingSessions, type SessionOption } from "@/features/booking/queries";
+import { ParentAccounts } from "@/features/claim/components/parent-accounts";
+import { MoveBranchButton } from "@/features/move/components/move-branch-button";
 import { getStudentConsents } from "@/features/register/consent-queries";
 import { getStudentExtras } from "@/features/students/detail-queries";
 import { ConsentList } from "@/features/students/components/consent-list";
@@ -24,7 +25,10 @@ import { getStudentPhotoPath, StudentPhoto } from "@/features/students/component
 import { ageInYears, thaiWeekdayDate } from "@/features/students/format";
 import { getStudent, listStudentPackages } from "@/features/students/queries";
 import { requireRole, STAFF_ROLES } from "@/lib/auth";
+import { packageLabel, sessionKind } from "@/lib/class-label";
+import { currentPackage } from "@/lib/current-package";
 import { cn, formatThaiDate, todayInBangkok } from "@/lib/utils";
+import { waitingPackageIds } from "@/lib/waiting-packages";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PKG_TONE: Record<string, StatusTone> = { active: "ok", expired: "danger", void: "neutral" };
@@ -62,11 +66,10 @@ export default async function StudentPage({
   const me = await requireRole(...STAFF_ROLES);
   const { id } = await params;
   const { template: recommendedTemplateId } = await searchParams;
-  const [t, tb, tc, tp, ta] = await Promise.all([
+  const [t, tb, tc, ta] = await Promise.all([
     getTranslations("students"),
     getTranslations("booking"),
     getTranslations(),
-    getTranslations("package"),
     getTranslations("attendance.today"),
   ]);
   const student = UUID.test(id) ? await getStudent(id) : null;
@@ -88,9 +91,10 @@ export default async function StudentPage({
   }
 
   const today = todayInBangkok();
-  const [packages, bookings, photoPath, todaySessions, consents] = await Promise.all([
+  const [packages, weekBookings, photoPath, todaySessions, consents] = await Promise.all([
     listStudentPackages(student.id),
-    listUpcomingBookings(student.id, today),
+    // From Monday, because the weekly limit also counts the classes of this week that are over.
+    listBookingsFrom(student.id, weekStart(today)),
     getStudentPhotoPath(student.id),
     listSessions(me, today, 0),
     getStudentConsents(student.id),
@@ -100,19 +104,23 @@ export default async function StudentPage({
     packages.map((p) => p.order_item_id).filter((x): x is string => x != null),
   );
 
+  const bookings = weekBookings.filter((b) => b.class_date >= today);
   const activePackages = packages.filter((p) => p.status === "active");
-  const current = activePackages[0] ?? null;
+  const current = currentPackage(activePackages);
+  const waiting = await waitingPackageIds(
+    activePackages.length > 1 ? activePackages.filter((p) => p.starts_on === null).map((p) => p.id) : [],
+    today,
+  );
   const branchIds = [...new Set(activePackages.map((p) => p.branch_id))];
   const sessionsByBranch: Record<string, SessionOption[]> = Object.fromEntries(
     await Promise.all(branchIds.map(async (b) => [b, await listUpcomingSessions(b, today)] as const)),
   );
+  const pkgLabel = (p: (typeof packages)[number]) =>
+    packageLabel(tc, { class_types: p.class_types, sessions: p.sessions_total, days: p.duration_days });
   const packageName = (pid: string) => {
     const p = packages.find((x) => x.id === pid);
-    if (!p) return "";
-    return p.sessions_total == null ? tp("labelUnlimited", { days: p.duration_days }) : tp("label", { sessions: p.sessions_total, days: p.duration_days });
+    return p ? pkgLabel(p) : "";
   };
-  const pkgLabel = (p: (typeof packages)[number]) =>
-    p.sessions_total == null ? tp("labelUnlimited", { days: p.duration_days }) : tp("label", { sessions: p.sessions_total, days: p.duration_days });
 
   // "เช็คชื่อแทน" for today's booked class, when the caller may check in for that class.
   const todayBooking = bookings.find((b) => b.class_date === today && b.status === "booked");
@@ -176,9 +184,21 @@ export default async function StudentPage({
           </Button>
           <BookSessionsDialog
             studentId={student.id}
-            packages={activePackages.map((p) => ({ id: p.id, branch_id: p.branch_id, name: pkgLabel(p), remaining: p.remaining }))}
+            birthDate={student.birth_date}
+            today={today}
+            packages={[...activePackages]
+              .sort((a, b) => Number(b.id === current?.id) - Number(a.id === current?.id) || Number(waiting.has(a.id)) - Number(waiting.has(b.id)))
+              .map((p) => ({
+                id: p.id,
+                branch_id: p.branch_id,
+                name: pkgLabel(p),
+                remaining: p.remaining,
+                class_types: p.class_types,
+                weekly_limit: p.weekly_limit,
+                waiting: waiting.has(p.id),
+              }))}
             sessionsByBranch={sessionsByBranch}
-            bookedSessionIds={bookings.map((b) => b.class_session_id)}
+            bookings={weekBookings}
           />
           {todaySession && canCheckinToday ? (
             <CheckinSheet
@@ -265,20 +285,31 @@ export default async function StudentPage({
                       const doc = p.order_item_id ? extras.receipts[p.order_item_id] : undefined;
                       return (
                         <tr key={p.id} className="border-t">
-                          <td className="px-5 py-3.5 font-medium">{pkgLabel(p)}</td>
+                          <td className="px-5 py-3.5 font-medium">
+                            {pkgLabel(p)}
+                            {p.weekly_limit ? (
+                              <span className="block text-meta font-normal text-muted-foreground">{tc("package.perWeek", { count: p.weekly_limit })}</span>
+                            ) : null}
+                          </td>
                           <td className="px-2.5 py-3.5 text-right tabular-nums">
                             {p.sessions_total == null ? p.sessions_used : `${p.sessions_used} / ${p.sessions_total + p.bonus_sessions}`}
                           </td>
                           <td className="px-2.5 py-3.5 text-muted-foreground">{p.starts_on ? formatThaiDate(p.starts_on) : t("detail.notStartedShort")}</td>
                           <td className="px-2.5 py-3.5 text-muted-foreground">{p.expires_on ? formatThaiDate(p.expires_on) : "–"}</td>
                           <td className="px-2.5 py-3.5">
-                            <StatusPill tone={PKG_TONE[p.status] ?? "neutral"}>{t(`detail.packageStatus.${p.status}`)}</StatusPill>
+                            {waiting.has(p.id) ? (
+                              <StatusPill tone="warn">{tc("package.waiting")}</StatusPill>
+                            ) : (
+                              <StatusPill tone={PKG_TONE[p.status] ?? "neutral"}>{t(`detail.packageStatus.${p.status}`)}</StatusPill>
+                            )}
                           </td>
                           <td className="px-5 py-3.5 text-right">
                             {doc ? (
                               <Link href={`/receipts/${doc}`} className="font-semibold text-primary underline-offset-4 hover:underline">
                                 {t("detail.receipt")}
                               </Link>
+                            ) : p.carried_over ? (
+                              <span className="text-meta whitespace-nowrap text-muted-foreground">{tc("package.carriedOver")}</span>
                             ) : null}
                           </td>
                         </tr>
@@ -305,7 +336,9 @@ export default async function StudentPage({
                     <li key={b.id} className="flex flex-wrap items-center gap-3 py-2.5 text-label">
                       <span className="min-w-0 flex-1">
                         <span className="font-medium">{date}</span> <span className="tabular-nums">{time}</span>
-                        <span className="block text-meta text-muted-foreground">{packageName(b.student_package_id)}</span>
+                        <span className="block text-meta text-muted-foreground">
+                          {sessionKind(tc, b)} · {packageName(b.student_package_id)}
+                        </span>
                       </span>
                       <StatusPill tone={b.status === "booked" ? "warn" : b.status === "attended" ? "ok" : "neutral"}>
                         {tb(`statuses.${b.status}`)}
@@ -371,21 +404,7 @@ export default async function StudentPage({
                 </div>
               ))
             )}
-            <div className="grid gap-2 border-t pt-3">
-              <div className="flex items-center gap-2">
-                <p className="min-w-0 flex-1 text-meta font-semibold text-muted-foreground">{t("detail.accounts")}</p>
-                {extras.accounts.length === 0 ? <StatusPill tone="warn">{t("detail.accountNone")}</StatusPill> : null}
-              </div>
-              {extras.accounts.map((a) => (
-                <div key={a.id}>
-                  <p className="text-label font-medium">{a.name || a.email}</p>
-                  <p className="text-meta text-success-foreground">{t("detail.accountLinked")}</p>
-                </div>
-              ))}
-              <div>
-                <LinkParentDialog studentId={student.id} />
-              </div>
-            </div>
+            <ParentAccounts studentId={student.id} studentName={display} accounts={extras.accounts} />
           </section>
 
           <section className="grid gap-1 rounded-xl border bg-card p-6" aria-labelledby="personal-title">
@@ -402,16 +421,28 @@ export default async function StudentPage({
             <InfoRow label={t("fields.gender")}>{genderText}</InfoRow>
             <InfoRow label={t("fields.nickname")}>{student.nickname ?? "–"}</InfoRow>
             <InfoRow label={t("detail.nameEn")}>
-              {student.first_name_en} {student.last_name_en}
+              {[student.first_name_en, student.last_name_en].filter(Boolean).join(" ") || "–"}
             </InfoRow>
             <InfoRow label={t("fields.height_cm")}>{student.height_cm ?? "–"}</InfoRow>
             <InfoRow label={t("fields.weight_kg")}>{student.weight_kg ?? "–"}</InfoRow>
             <InfoRow label={t("fields.uniform_size")}>{student.uniform_size ?? "–"}</InfoRow>
             <InfoRow label={t("fields.medical_notes")}>{student.medical_notes ?? "–"}</InfoRow>
+            {student.phone ? <InfoRow label={t("fields.phone")}>{student.phone}</InfoRow> : null}
             <InfoRow label={t("fields.emergency_name")}>
               {student.emergency_name ?? "–"}
               {student.emergency_phone ? ` · ${student.emergency_phone}` : ""}
             </InfoRow>
+            <InfoRow label={t("detail.branch")}>{student.branch?.name ?? "–"}</InfoRow>
+            {me.role === "admin" ? (
+              <MoveBranchButton
+                studentId={student.id}
+                studentName={fullName}
+                branchId={student.branch_id}
+                branchName={student.branch?.name ?? ""}
+                packages={activePackages.filter((p) => p.remaining !== 0).map((p) => ({ id: p.id, label: pkgLabel(p), remaining: p.remaining }))}
+                upcomingBookings={bookings.filter((b) => b.status === "booked").length}
+              />
+            ) : null}
           </section>
 
           <section className="grid gap-2 rounded-xl border bg-card p-6" aria-labelledby="consent-title">
