@@ -39,6 +39,9 @@ insert into public.branch_settings (branch_id, vat_enabled, vat_inclusive, vat_r
   values ('d1000000-0000-0000-0000-000000000001', true, true, 7);
 insert into public.profile_branches (profile_id, branch_id)
   select id, 'd1000000-0000-0000-0000-000000000001' from public.profiles where role <> 'customer';
+-- สาขาขายได้เฉพาะแพ็กเกจที่มีคลาสประเภทนั้นในตารางเรียน (MVP3a)
+insert into public.class_schedules (branch_id, weekday, starts_at, ends_at)
+  values ('d1000000-0000-0000-0000-000000000001', 1, '17:00', '18:00');
 
 -- สแกนบัตรที่คลาสตอนนี้ในนามเครื่องเช็คชื่อ
 create function pg_temp.scan(p_setup jsonb) returns jsonb language plpgsql as $$

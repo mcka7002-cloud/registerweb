@@ -43,7 +43,7 @@ insert into public.profile_branches (profile_id, branch_id) values
   ('a0000000-0000-0000-0000-000000000003', 'b0000000-0000-0000-0000-000000000001'),
   ('a0000000-0000-0000-0000-000000000004', 'b0000000-0000-0000-0000-000000000002');
 insert into public.class_schedules (branch_id, weekday, starts_at, ends_at) values
-  ('b0000000-0000-0000-0000-000000000001', 1, '17:00', '18:00');
+  ('b0000000-0000-0000-0000-000000000001', 1, '17:00', '18:00'), ('b0000000-0000-0000-0000-000000000002', 1, '17:00', '18:00');
 select id as tpl from public.package_templates where name = '4 ครั้ง / 30 วัน' \gset
 
 -- ============================================================
@@ -292,7 +292,8 @@ insert into public.profile_branches (profile_id, branch_id) values ('a0000000-00
 create function pg_temp.apply(p_id text, p_note text, p_health boolean) returns void language sql as $$
   insert into public.registrations (id, branch_id, account_id, payload, pdpa_consent, publish_consent, health_consent, consent_version)
   values (p_id::uuid, 'b0000000-0000-0000-0000-000000000001', auth.uid(),
-    jsonb_build_object('first_name', 'ภู', 'last_name', 'ผา', 'first_name_en', 'Phu', 'last_name_en', 'Pha', 'birth_date', '2016-06-01', 'medical_notes', p_note),
+    jsonb_build_object('first_name', 'ภู', 'last_name', 'ผา', 'first_name_en', 'Phu', 'last_name_en', 'Pha', 'birth_date', '2016-06-01', 'medical_notes', p_note,
+      'guardians', '[{"full_name":"คุณแม่","relation":"แม่","phones":["0810000000"]}]'::jsonb),
     true, true, p_health, '2026-12') $$;
 grant execute on function pg_temp.apply(text, text, boolean) to authenticated;
 select pg_temp.as_user('a0000000-0000-0000-0000-000000000005');

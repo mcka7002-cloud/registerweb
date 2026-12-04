@@ -1,23 +1,33 @@
 -- Seed สำหรับ local dev + demo เท่านั้น (supabase db reset รันไฟล์นี้หลัง migrations)
 -- ผู้ใช้ทดสอบ (local เท่านั้น) รหัสผ่านเดียวกันทุกคน: Demo#2026
 --   admin@demo.test · admin2@demo.test (อนุมัติยกเลิกใบเสร็จที่ admin ขอ) · manager@demo.test · teacher@demo.test · parent@demo.test · kiosk@demo.test
---   newparent@demo.test (ผู้ปกครองที่ยังไม่มีนักเรียนในบัญชี: หน้า M1b)
+--   newparent@demo.test (ผู้ปกครองที่ยังไม่มีนักเรียนในบัญชี: หน้า M1b และสแกน QR เชื่อมกับลูก) · teacher2@demo.test (ครูสาขาสอง)
 -- ห้ามใช้ไฟล์นี้กับฐานข้อมูล production
 
 -- ---------- สาขา ----------
 -- เลขผู้เสียภาษีเดโม 0999999999999 ไม่ใช่เลขจริง (ให้ใบเสร็จเดโมครบทุกช่อง)
 insert into public.branches (id, code, name, address, tax_id, legal_name, tax_branch_code) values
-  ('11111111-0000-0000-0000-000000000001', 'BKK', 'สาขาหลัก', 'กรุงเทพมหานคร', '0999999999999', 'บริษัท ตัวอย่าง จำกัด', '00000');
+  ('11111111-0000-0000-0000-000000000001', 'BKK', 'สาขาหลัก', 'กรุงเทพมหานคร', '0999999999999', 'บริษัท ตัวอย่าง จำกัด', '00000'),
+  ('11111111-0000-0000-0000-000000000002', 'TWO', 'สาขาสอง', 'กรุงเทพมหานคร', '0999999999999', 'บริษัท ตัวอย่าง จำกัด', '00001');
 -- ช่องทางชำระเงินเดโม: เลขพร้อมเพย์ 0000000000 ไม่ใช่บัญชีจริง ห้ามโอนเงินจริง
 insert into public.branch_settings (branch_id, vat_enabled, vat_inclusive, vat_rate, promptpay_id, bank_account) values
-  ('11111111-0000-0000-0000-000000000001', true, true, 7, '0000000000', 'บัญชีเดโม (ไม่ใช่บัญชีจริง) ธนาคารตัวอย่าง 000-0-00000-0');
+  ('11111111-0000-0000-0000-000000000001', true, true, 7, '0000000000', 'บัญชีเดโม (ไม่ใช่บัญชีจริง) ธนาคารตัวอย่าง 000-0-00000-0'),
+  ('11111111-0000-0000-0000-000000000002', true, true, 7, '0000000000', 'บัญชีเดโม (ไม่ใช่บัญชีจริง) ธนาคารตัวอย่าง 000-0-00000-0');
 
--- ตารางคลาสประจำสัปดาห์: จ./พ./ศ. 17:00–18:00 · ส. 10:00–11:00 (0 = อาทิตย์)
-insert into public.class_schedules (branch_id, weekday, starts_at, ends_at, capacity) values
-  ('11111111-0000-0000-0000-000000000001', 1, '17:00', '18:00', 30),
-  ('11111111-0000-0000-0000-000000000001', 3, '17:00', '18:00', 30),
-  ('11111111-0000-0000-0000-000000000001', 5, '17:00', '18:00', 30),
-  ('11111111-0000-0000-0000-000000000001', 6, '10:00', '11:00', 30);
+-- ตารางคลาสประจำสัปดาห์ (0 = อาทิตย์) · สาขาหลักมีแต่เบสิค: จ./พ./ศ. 17:00–18:00 ทุกวัย · ส. 10:00–11:00 อายุ 4–8 ปี
+-- สาขาสองมีครบทุกประเภท (แบบ JAS Green Village) จึงขายแพ็กเกจได้ทุกแบบ
+insert into public.class_schedules (branch_id, weekday, starts_at, ends_at, capacity, class_type, age_min, age_max) values
+  ('11111111-0000-0000-0000-000000000001', 1, '17:00', '18:00', 30, 'basic', null, null),
+  ('11111111-0000-0000-0000-000000000001', 3, '17:00', '18:00', 30, 'basic', null, null),
+  ('11111111-0000-0000-0000-000000000001', 5, '17:00', '18:00', 30, 'basic', null, null),
+  ('11111111-0000-0000-0000-000000000001', 6, '10:00', '11:00', 30, 'basic', 4, 8),
+  ('11111111-0000-0000-0000-000000000002', 3, '16:00', '17:30', 20, 'basic', null, null),
+  ('11111111-0000-0000-0000-000000000002', 3, '17:30', '19:00', 15, 'athletes', null, null),
+  ('11111111-0000-0000-0000-000000000002', 5, '17:30', '19:00', 15, 'athletes', null, null),
+  ('11111111-0000-0000-0000-000000000002', 6, '09:00', '10:30', null, 'poomsae', null, null),
+  ('11111111-0000-0000-0000-000000000002', 6, '10:30', '12:00', 20, 'basic', 4, 8),
+  ('11111111-0000-0000-0000-000000000002', 6, '14:30', '16:00', 20, 'basic', 9, null),
+  ('11111111-0000-0000-0000-000000000002', 0, '06:30', '07:30', null, 'run', null, null);
 
 -- ---------- ผู้ใช้ทดสอบ (auth.users + auth.identities · trigger สร้าง profiles) ----------
 insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -34,7 +44,8 @@ select '00000000-0000-0000-0000-000000000000', u.id, 'authenticated', 'authentic
     ('22222222-0000-0000-0000-000000000004'::uuid, 'parent@demo.test', 'คุณแม่ ทดสอบ'),
     ('22222222-0000-0000-0000-000000000005'::uuid, 'kiosk@demo.test', 'เครื่องเช็คชื่อ สาขาหลัก'),
     ('22222222-0000-0000-0000-000000000006'::uuid, 'newparent@demo.test', 'คุณพ่อ บัญชีใหม่'),
-    ('22222222-0000-0000-0000-000000000007'::uuid, 'admin2@demo.test', 'ผู้ดูแลคนที่สอง ทดสอบ')
+    ('22222222-0000-0000-0000-000000000007'::uuid, 'admin2@demo.test', 'ผู้ดูแลคนที่สอง ทดสอบ'),
+    ('22222222-0000-0000-0000-000000000008'::uuid, 'teacher2@demo.test', 'ครูสมหญิง ทดสอบ')
   ) as u(id, email, full_name);
 
 insert into auth.identities (id, user_id, provider_id, provider, identity_data, last_sign_in_at, created_at, updated_at)
@@ -44,17 +55,20 @@ select gen_random_uuid(), u.id, u.id::text, 'email',
 
 update public.profiles set role = 'admin' where id in ('22222222-0000-0000-0000-000000000001', '22222222-0000-0000-0000-000000000007');
 update public.profiles set role = 'branch_manager' where id = '22222222-0000-0000-0000-000000000002';
-update public.profiles set role = 'teacher' where id = '22222222-0000-0000-0000-000000000003';
+update public.profiles set role = 'teacher' where id in ('22222222-0000-0000-0000-000000000003', '22222222-0000-0000-0000-000000000008');
 update public.profiles set role = 'kiosk' where id = '22222222-0000-0000-0000-000000000005';
 insert into public.profile_branches (profile_id, branch_id)
 select id, '11111111-0000-0000-0000-000000000001' from public.profiles
  where id in ('22222222-0000-0000-0000-000000000001', '22222222-0000-0000-0000-000000000002',
               '22222222-0000-0000-0000-000000000003', '22222222-0000-0000-0000-000000000005');
-insert into public.teachers (profile_id, employment_status, daily_rate) values ('22222222-0000-0000-0000-000000000003', 'probation', 600);
+insert into public.profile_branches (profile_id, branch_id) values
+  ('22222222-0000-0000-0000-000000000008', '11111111-0000-0000-0000-000000000002');
+insert into public.teachers (profile_id, employment_status, daily_rate) values
+  ('22222222-0000-0000-0000-000000000003', 'probation', 600), ('22222222-0000-0000-0000-000000000008', 'probation', 600);
 
 -- ---------- คลาสสัปดาห์นี้และสัปดาห์หน้า (จันทร์ของสัปดาห์นี้ + 13 วัน) ----------
-insert into public.class_sessions (branch_id, schedule_id, class_date, starts_at, ends_at, capacity)
-select cs.branch_id, cs.id, d::date, cs.starts_at, cs.ends_at, cs.capacity
+insert into public.class_sessions (branch_id, schedule_id, class_date, starts_at, ends_at, capacity, class_type, age_min, age_max)
+select cs.branch_id, cs.id, d::date, cs.starts_at, cs.ends_at, cs.capacity, cs.class_type, cs.age_min, cs.age_max
   from public.class_schedules cs
  cross join generate_series(date_trunc('week', (now() at time zone 'Asia/Bangkok')::date),
                             date_trunc('week', (now() at time zone 'Asia/Bangkok')::date) + interval '13 days',
@@ -63,9 +77,13 @@ select cs.branch_id, cs.id, d::date, cs.starts_at, cs.ends_at, cs.capacity
 on conflict (branch_id, class_date, starts_at) do nothing;
 
 -- Redesign 09: วันนี้มีคลาสเสมอ 2 รอบ (เครื่องเช็คชื่อ K1 คลาสตอนนี้ และ K1c เช็คชื่อเข้าคลาสอื่น) ไม่ว่าวันไหนของสัปดาห์
-insert into public.class_sessions (branch_id, class_date, starts_at, ends_at, capacity)
-select '11111111-0000-0000-0000-000000000001', (now() at time zone 'Asia/Bangkok')::date, t.s, t.e, 30
-  from (values (time '15:30', time '16:30'), (time '17:00', time '18:00')) t(s, e)
+-- MVP3a: สาขาสองมีเบสิคและนักกีฬาวันนี้เสมอ (ทดสอบว่านับครั้งเพื่อสอบเฉพาะเบสิค)
+insert into public.class_sessions (branch_id, class_date, starts_at, ends_at, capacity, class_type)
+select t.b::uuid, (now() at time zone 'Asia/Bangkok')::date, t.s, t.e, t.c, t.k::public.class_type
+  from (values ('11111111-0000-0000-0000-000000000001', time '15:30', time '16:30', 30, 'basic'),
+               ('11111111-0000-0000-0000-000000000001', time '17:00', time '18:00', 30, 'basic'),
+               ('11111111-0000-0000-0000-000000000002', time '16:00', time '17:30', 20, 'basic'),
+               ('11111111-0000-0000-0000-000000000002', time '17:30', time '19:00', 15, 'athletes')) t(b, s, e, c, k)
 on conflict (branch_id, class_date, starts_at) do nothing;
 
 -- ---------- ใบสมัครของผู้ปกครอง ----------
@@ -91,10 +109,14 @@ select public.sell_package(
 select public.book_sessions(
   (select sp.id from public.student_packages sp join public.registrations r on r.student_id = sp.student_id
     where r.id = '33333333-0000-0000-0000-000000000001' limit 1),
-  (select array_agg(id) from (select id from public.class_sessions
-                               where branch_id = '11111111-0000-0000-0000-000000000001'
-                                 and class_date >= (now() at time zone 'Asia/Bangkok')::date
-                               order by class_date, starts_at limit 4) s));
+  -- แพ็ก 8 ครั้ง: วันละ 1 คลาส สัปดาห์ละไม่เกิน 2
+  (select array_agg(id) from (
+     select id from (select id, class_date, row_number() over (partition by date_trunc('week', class_date::timestamp) order by class_date) as n
+                       from (select distinct on (class_date) id, class_date from public.class_sessions
+                              where branch_id = '11111111-0000-0000-0000-000000000001'
+                                and class_date >= (now() at time zone 'Asia/Bangkok')::date
+                              order by class_date, starts_at desc) d) w
+      where n <= 2 order by class_date limit 4) s));
 
 select set_config('request.jwt.claims', '', false);
 select set_config('request.jwt.claim.sub', '', false);
@@ -193,6 +215,42 @@ select public.request_package_purchase(
 update public.orders set created_at = date_trunc('month', now() at time zone 'Asia/Bangkok') at time zone 'Asia/Bangkok' - interval '2 hours',
        transferred_on = (date_trunc('month', now() at time zone 'Asia/Bangkok') - interval '1 day')::date
  where slip_path = '22222222-0000-0000-0000-000000000004/demo-slip-month-end.png';
+
+select set_config('request.jwt.claims', '', false);
+select set_config('request.jwt.claim.sub', '', false);
+
+-- ---------- MVP3a: ณัท (สาขาสอง เรียนเบสิค + นักกีฬา) · ใบบัว (นักเรียนเก่าที่นำเข้า ยังไม่มีผู้ปกครอง) ----------
+insert into public.registrations (id, branch_id, account_id, payload, pdpa_consent, publish_consent, consent_version, created_at) values
+  ('33333333-0000-0000-0000-000000000005', '11111111-0000-0000-0000-000000000002', '22222222-0000-0000-0000-000000000004',
+   '{"first_name":"ด.ช.ณัท","last_name":"ทดสอบ","first_name_en":"Nat","last_name_en":"Thodsob","nickname":"ณัท",
+     "birth_date":"2014-06-10","gender":"male","height_cm":148,
+     "guardians":[{"full_name":"คุณแม่ ทดสอบ","relation":"แม่","phones":["0812345678"]},{"full_name":"คุณพ่อ ทดสอบ","relation":"พ่อ","phones":["0823456789"]}]}',
+   true, true, '2026-12', now() - interval '20 days');
+
+select set_config('request.jwt.claims', '{"sub":"22222222-0000-0000-0000-000000000008","role":"authenticated"}', false);
+select set_config('request.jwt.claim.sub', '22222222-0000-0000-0000-000000000008', false);
+select public.approve_registration('33333333-0000-0000-0000-000000000005', '{}');
+select public.sell_package(
+  (select student_id from public.registrations where id = '33333333-0000-0000-0000-000000000005'),
+  (select id from public.package_templates where name = 'เบสิค + นักกีฬา ไม่จำกัด / 30 วัน'), true, 'transfer');
+select public.book_sessions(
+  (select sp.id from public.student_packages sp join public.registrations r on r.student_id = sp.student_id
+    where r.id = '33333333-0000-0000-0000-000000000005' limit 1),
+  (select array_agg(id) from public.class_sessions
+    where branch_id = '11111111-0000-0000-0000-000000000002' and class_type in ('basic', 'athletes')
+      and class_date between (now() at time zone 'Asia/Bangkok')::date and (now() at time zone 'Asia/Bangkok')::date + 6));
+
+-- ผู้ดูแลตั้งครูสาขาสอง · ผู้จัดการนำเข้านักเรียนเก่า 1 คน: เหลือ 3 จาก 8 ครั้ง มาเรียนแล้ว 6 ครั้งตั้งแต่สอบครั้งล่าสุด
+select set_config('request.jwt.claims', '{"sub":"22222222-0000-0000-0000-000000000001","role":"authenticated"}', false);
+select set_config('request.jwt.claim.sub', '22222222-0000-0000-0000-000000000001', false);
+select public.set_session_teachers(s.id, array['22222222-0000-0000-0000-000000000008']::uuid[], false)
+  from public.class_sessions s where s.branch_id = '11111111-0000-0000-0000-000000000002';
+select set_config('request.jwt.claims', '{"sub":"22222222-0000-0000-0000-000000000002","role":"authenticated"}', false);
+select set_config('request.jwt.claim.sub', '22222222-0000-0000-0000-000000000002', false);
+select public.import_students('11111111-0000-0000-0000-000000000001', jsonb_build_array(jsonb_build_object(
+  'code', 'OLD-101', 'first_name', 'ด.ญ.ใบบัว', 'last_name', 'ตัวอย่าง', 'nickname', 'ใบบัว', 'birth_date', '2016-09-12', 'gender', 'หญิง',
+  'belt', 'สายเหลือง 1', 'membership_expires_on', ((now() at time zone 'Asia/Bangkok')::date + 120)::text, 'exam_count', '6',
+  'package', '8 ครั้ง / 30 วัน', 'sessions_left', '3', 'package_expires_on', ((now() at time zone 'Asia/Bangkok')::date + 14)::text)), true);
 
 select set_config('request.jwt.claims', '', false);
 select set_config('request.jwt.claim.sub', '', false);

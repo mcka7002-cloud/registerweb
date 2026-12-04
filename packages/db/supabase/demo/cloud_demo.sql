@@ -1,4 +1,4 @@
--- RegisterWeb MVP1 + MVP2 + MVP2.2: demo data for a CLOUD project (Supabase SQL Editor)
+-- RegisterWeb MVP1 + MVP2 + MVP2.2 + MVP3a: demo data for a CLOUD project (Supabase SQL Editor)
 --
 -- Safe for cloud: creates NO login accounts and stores NO passwords. It attaches demo data to real
 -- Google accounts that have already signed in to the app once (so their `profiles` row exists).
@@ -27,6 +27,10 @@
 --     cancelled today, and a slip transferred on the last day of last month that waits for review. A second admin,
 --     if you fill in the email (the app needs two admins to cancel a receipt that an admin asked to cancel).
 --     The branch gets the sample legal name "บริษัท ตัวอย่าง จำกัด" and branch code 00000 when they are empty.
+--   * MVP3a: second branch TWO "สาขาสอง" with Basic, Athletes, Poomsae and morning-run classes (so it sells every package;
+--     BKK sells Basic only), two classes there today (every run). Once, "demo_tag": "mvp3a": student ณัท there with the
+--     Basic + Athletes package, and old student ใบบัว (OLD-101, no parent yet, 3 of 8 sessions left) at BKK to try the QR with.
+--     The QR needs a parent account that is not linked to her: your parent account works.
 --   * Not set on purpose: the branch tax id. Fill in the school's real one in Admin → สาขา (the page shows a
 --     red note until it is set). Never put someone else's number here.
 --
@@ -41,6 +45,7 @@ declare
   teacher_email text := 'teacher@example.com';
   parent_email  text := 'parent@example.com';
   kiosk_email   text := null;               -- e.g. 'kiosk@example.com', or leave null
+  teacher2_email text := null;              -- teacher of the second branch, or leave null (the admin can do those steps)
   -- School's real payment details, shown to parents on the buy page (PromptPay QR includes the amount).
   -- Leave null to set them later in Admin → สาขา. Never put someone else's number here.
   promptpay_id  text := null;               -- mobile (10 digits) or tax id (13 digits)
@@ -52,13 +57,16 @@ declare
   v_teacher uuid;
   v_parent  uuid;
   v_kiosk   uuid;
+  v_teacher2 uuid;
   v_branch  uuid;
+  v_two     uuid;
   v_today   date := (now() at time zone 'Asia/Bangkok')::date;
   v_reg_a   uuid := gen_random_uuid();
   v_reg_b   uuid := gen_random_uuid();
   v_reg_c   uuid := gen_random_uuid();
   v_reg_d   uuid := gen_random_uuid();
   v_reg_e   uuid := gen_random_uuid();
+  v_reg_f   uuid := gen_random_uuid();
   v_month   date := date_trunc('month', (now() at time zone 'Asia/Bangkok'))::date;
   v_order   uuid;
   v_doc     uuid;
@@ -79,6 +87,10 @@ begin
     select id into v_admin2 from public.profiles where lower(email) = lower(admin2_email);
     if v_admin2 is null then v_missing := v_missing || admin2_email; end if;
   end if;
+  if teacher2_email is not null then
+    select id into v_teacher2 from public.profiles where lower(email) = lower(teacher2_email);
+    if v_teacher2 is null then v_missing := v_missing || teacher2_email; end if;
+  end if;
   if v_admin   is null then v_missing := v_missing || admin_email;   end if;
   if v_teacher is null then v_missing := v_missing || teacher_email; end if;
   if v_parent  is null then v_missing := v_missing || parent_email;  end if;
@@ -91,6 +103,9 @@ begin
   end if;
   if v_admin2 in (v_admin, v_teacher, v_parent) or v_admin2 = v_kiosk then
     raise exception 'The second admin must be a different account from the others.';
+  end if;
+  if v_teacher2 in (v_admin, v_admin2, v_teacher, v_parent) or v_teacher2 = v_kiosk then
+    raise exception 'The second branch''s teacher must be a different account from the others.';
   end if;
   if v_teacher = v_admin then
     raise exception 'Use a different account for the teacher than for the admin (the admin already sees everything).';
@@ -169,9 +184,13 @@ begin
       (select id from public.package_templates where name = '8 ครั้ง / 30 วัน' and is_active limit 1), true, 'cash');
     select id into v_package from public.student_packages where student_id = v_student order by created_at desc limit 1;
     perform public.book_sessions(v_package,
-      (select array_agg(id) from (select id from public.class_sessions
-                                   where branch_id = v_branch and not cancelled and class_date >= v_today
-                                   order by class_date, starts_at limit 4) s));
+      -- one class a day and two a week, as this package allows
+      (select array_agg(id) from (
+         select id from (select id, class_date, row_number() over (partition by date_trunc('week', class_date::timestamp) order by class_date) as n
+                           from (select distinct on (class_date) id, class_date from public.class_sessions
+                                  where branch_id = v_branch and not cancelled and class_date >= v_today
+                                  order by class_date, starts_at desc) d) w
+          where n <= 2 order by class_date limit 4) s));
     raise notice 'ภูมิ: receipt %', v_sale ->> 'doc_no';
 
     -- ข้าวหอม: unlimited + membership, transfer, 3 classes
@@ -265,7 +284,66 @@ begin
     raise notice 'มะลิ: health note, a cancelled receipt of last month and a month-end slip';
   end if;
 
+  -- ---------- 9. MVP3a: second branch with every class type (every run), two students (once) ----------
+  insert into public.branches (code, name, address, legal_name, tax_branch_code)
+    values ('TWO', 'สาขาสอง', 'กรุงเทพมหานคร', 'บริษัท ตัวอย่าง จำกัด', '00001')
+  on conflict (code) do update set name = excluded.name
+  returning id into v_two;
+  insert into public.branch_settings (branch_id, vat_enabled, vat_inclusive, vat_rate, promptpay_id, bank_account)
+    select v_two, b.vat_enabled, b.vat_inclusive, b.vat_rate, b.promptpay_id, b.bank_account
+      from public.branch_settings b where b.branch_id = v_branch
+  on conflict (branch_id) do nothing;
+  insert into public.class_schedules (branch_id, weekday, starts_at, ends_at, capacity, class_type, age_min, age_max)
+  select v_two, s.d, s.a, s.e, s.c, s.k::public.class_type, s.lo, s.hi
+    from (values (3, time '16:00', time '17:30', 20, 'basic', null::int, null::int), (3, time '17:30', time '19:00', 15, 'athletes', null, null),
+                 (5, time '17:30', time '19:00', 15, 'athletes', null, null), (6, time '09:00', time '10:30', null, 'poomsae', null, null),
+                 (6, time '10:30', time '12:00', 20, 'basic', 4, 8), (6, time '14:30', time '16:00', 20, 'basic', 9, null),
+                 (0, time '06:30', time '07:30', null, 'run', null, null)) as s(d, a, e, c, k, lo, hi)
+   where not exists (select 1 from public.class_schedules cs where cs.branch_id = v_two and cs.weekday = s.d and cs.starts_at = s.a);
+  insert into public.profile_branches (profile_id, branch_id)
+    select p, v_two from unnest(array[v_admin, v_teacher2]) p where p is not null on conflict do nothing;
+  if v_teacher2 is not null then
+    update public.profiles set role = 'teacher' where id = v_teacher2;
+    insert into public.teachers (profile_id, employment_status, daily_rate) values (v_teacher2, 'probation', 600) on conflict (profile_id) do nothing;
+  end if;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', v_admin, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', v_admin::text, true);
+  perform public.generate_class_sessions(v_two, date_trunc('week', v_today)::date, v_today + 27);
+  insert into public.class_sessions (branch_id, class_date, starts_at, ends_at, capacity, class_type)
+  values (v_two, v_today, '16:00', '17:30', 20, 'basic'), (v_two, v_today, '17:30', '19:00', 15, 'athletes')
+  on conflict (branch_id, class_date, starts_at) do nothing;
+  if v_teacher2 is not null then
+    perform public.set_session_teachers(s.id, array[v_teacher2], false)
+       from public.class_sessions s where s.branch_id = v_two and not s.cancelled and s.class_date >= v_today;
+  end if;
+
+  if exists (select 1 from public.registrations where payload->>'demo_tag' = 'mvp3a') then
+    raise notice 'MVP3a demo data already exists; skipped.';
+  else
+    insert into public.registrations (id, branch_id, account_id, payload, pdpa_consent, publish_consent, consent_version, created_at) values
+      (v_reg_f, v_two, v_parent,
+       '{"demo_tag":"mvp3a","first_name":"ด.ช.ณัท","last_name":"ใจดี","first_name_en":"Nat","last_name_en":"Jaidee",
+         "nickname":"ณัท","birth_date":"2014-06-10","gender":"male","height_cm":148,
+         "guardians":[{"full_name":"ผู้ปกครองตัวอย่าง","relation":"แม่","phones":["0800000001"]},{"full_name":"ผู้ปกครองตัวอย่าง 2","relation":"พ่อ","phones":["0800000002"]}]}',
+       true, true, '2026-12', now() - interval '20 days');
+    v_student := (public.approve_registration(v_reg_f, '{}'::jsonb) ->> 'student_id')::uuid;
+    perform public.sell_package(v_student,
+      (select id from public.package_templates where name = 'เบสิค + นักกีฬา ไม่จำกัด / 30 วัน' and is_active limit 1), true, 'transfer');
+    select id into v_package from public.student_packages where student_id = v_student order by created_at desc limit 1;
+    perform public.book_sessions(v_package,
+      (select array_agg(id) from public.class_sessions where branch_id = v_two and not cancelled
+          and class_type in ('basic', 'athletes') and class_date between v_today and v_today + 6));
+    if not exists (select 1 from public.students where code = 'OLD-101') then
+      perform public.import_students(v_branch, jsonb_build_array(jsonb_build_object(
+        'code', 'OLD-101', 'first_name', 'ด.ญ.ใบบัว', 'last_name', 'ตัวอย่าง', 'nickname', 'ใบบัว', 'birth_date', '2016-09-12', 'gender', 'หญิง',
+        'belt', 'สายเหลือง 1', 'membership_expires_on', (v_today + 120)::text, 'exam_count', '6',
+        'package', '8 ครั้ง / 30 วัน', 'sessions_left', '3', 'package_expires_on', (v_today + 14)::text)), true);
+    end if;
+    raise notice 'ณัท: สาขาสอง, Basic + Athletes · ใบบัว: old student without a parent';
+  end if;
+
   perform set_config('request.jwt.claims', '', true);
   perform set_config('request.jwt.claim.sub', '', true);
-  raise notice 'Done. Branch BKK id %', v_branch;
+  raise notice 'Done. Branch BKK id %, branch TWO id %', v_branch, v_two;
 end $$;

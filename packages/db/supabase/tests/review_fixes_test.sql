@@ -38,6 +38,8 @@ insert into public.branch_settings (branch_id, vat_enabled, vat_inclusive, vat_r
 insert into public.profile_branches values
   ('a0000000-0000-0000-0000-000000000003', 'b0000000-0000-0000-0000-000000000001'),
   ('a0000000-0000-0000-0000-000000000004', 'b0000000-0000-0000-0000-000000000002');
+insert into public.class_schedules (branch_id, weekday, starts_at, ends_at) values
+  ('b0000000-0000-0000-0000-000000000001', 1, '17:00', '18:00');
 
 -- ============================================================
 -- สิทธิ์เรียกฟังก์ชัน
@@ -81,10 +83,10 @@ select pg_temp.check(pg_temp.err($q$insert into storage.objects (bucket_id, name
 insert into public.registrations (id, branch_id, account_id, payload, pdpa_consent) values
   ('d0000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000005',
    '{"first_name":"ด.ช.ต้น","last_name":"ใจดี","first_name_en":"Ton","last_name_en":"Jaidee","birth_date":"2017-05-01",
-     "photo_path":"a0000000-0000-0000-0000-000000000005/p1.jpg"}', true),
+     "photo_path":"a0000000-0000-0000-0000-000000000005/p1.jpg","guardians":[{"full_name":"คุณแม่","relation":"แม่","phones":["0810000000"]}]}', true),
   ('d0000000-0000-0000-0000-000000000002', 'b0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000005',
    '{"first_name":"ด.ญ.ฟ้า","last_name":"ใจดี","first_name_en":"Fah","last_name_en":"Jaidee","birth_date":"2018-01-01",
-     "photo_path":"a0000000-0000-0000-0000-000000000008/x.jpg"}', true);
+     "photo_path":"a0000000-0000-0000-0000-000000000008/x.jpg","guardians":[{"full_name":"คุณแม่","relation":"แม่","phones":["0810000000"]}]}', true);
 
 select pg_temp.as_user('a0000000-0000-0000-0000-000000000003');   -- ครู BKK
 select pg_temp.check((select count(*) from storage.objects where name = 'a0000000-0000-0000-0000-000000000005/p1.jpg') = 1,
