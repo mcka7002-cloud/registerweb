@@ -380,8 +380,11 @@ begin
 
   if a.booking_id is not null then
     select s.class_date into v_date from public.class_sessions s where s.id = a.class_session_id;
+    -- ย้ายสาขาไปแล้ว: คลาสของสาขาเดิมที่ยังไม่ผ่านไม่กลับมาเป็น "จอง" เพราะการย้ายยกเลิกที่จองไว้ทั้งหมด
     update public.bookings
-       set status = case when v_date < public.bkk_today() then 'absent' else 'booked' end::public.booking_status
+       set status = case when v_date < public.bkk_today() then 'absent'
+                         when exists (select 1 from public.students st where st.id = a.student_id and st.branch_id <> a.branch_id)
+                         then 'cancelled' else 'booked' end::public.booking_status
      where id = a.booking_id and status = 'attended';
   end if;
 

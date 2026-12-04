@@ -501,4 +501,20 @@ select pg_temp.check(:'mp' = '0'
   and (select branch_id = 'b0000000-0000-0000-0000-000000000002' from public.student_packages where id = :'p8'), 'เรียนคอร์สเดิมหมดแล้วย้ายได้เลย แพ็กเก่าอยู่ที่สาขาเดิม');
 reset role;
 
+-- เช็คชื่อวันนี้แล้วย้าย แล้วยกเลิกการเช็คชื่อ: ครั้งกลับเข้าแพ็ก แต่ไม่เหลือที่จองค้างที่สาขาเดิม
+select pg_temp.kid(1, 'k9') as k9 \gset
+select pg_temp.sess(1, pg_temp.today(), '20:00', 'basic') as t_k9 \gset
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000003');
+set local role authenticated;
+select pg_temp.sell(:'k9', '8 ครั้ง / 30 วัน') as m9 \gset
+select pg_temp.book(:'m9', :'t_k9') as b9 \gset
+select pg_temp.scan(:'k9', :'t_k9') ->> 'status' as s9 \gset
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000001');
+select public.move_student(:'k9', 'b0000000-0000-0000-0000-000000000002', true, 'ย้ายบ้าน') ->> 'cancelled' as c9 \gset
+select public.void_attendance((select id from public.attendances where student_id = :'k9'), 'สแกนผิดคน');
+select pg_temp.check(:'b9' = '1' and :'s9' = 'ok' and :'c9' = '0'
+  and (select status = 'cancelled' from public.bookings where student_id = :'k9')
+  and (select sessions_used = 0 and starts_on is null from public.student_packages where id = :'m9'), 'ยกเลิกเช็คชื่อของสาขาเดิมหลังย้าย: คืนครั้ง ไม่กลับมาเป็นจองที่สาขาเดิม');
+reset role;
+
 rollback;
