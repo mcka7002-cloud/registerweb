@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import register from "../../../messages/th/register.json";
-import { CONSENT_VERSION, consentStates, type ConsentLogRow } from "./consent";
+import { CONSENT_VERSION, consentAnswer, consentStates, type ConsentLogRow } from "./consent";
 
 const row = (id: number, kind: string, granted: boolean, extra: Partial<ConsentLogRow> = {}): ConsentLogRow => ({
   id,
@@ -50,6 +50,20 @@ describe("consentStates", () => {
 
   it("keeps the source that staff typed for a paper form", () => {
     expect(state("health", [row(1, "health", true, { registration_id: null, note: "แบบฟอร์มกระดาษ" })])?.note).toBe("แบบฟอร์มกระดาษ");
+  });
+});
+
+describe("consentAnswer", () => {
+  const never = { granted: false, at: null };
+  it("tells a child nobody asked (an imported student) from a parent who said no", () => {
+    const [pdpa, health] = consentStates([row(1, "health", false)], { pdpa: never, health: never, publish: never });
+    expect(consentAnswer(pdpa!)).toBe("unknown");
+    expect(consentAnswer(health!)).toBe("no");
+  });
+
+  it("is yes for a stored consent without a date, as older students have for publishing", () => {
+    const publish = consentStates([], { pdpa: never, health: never, publish: { granted: true, at: null } })[2];
+    expect(consentAnswer(publish!)).toBe("yes");
   });
 });
 

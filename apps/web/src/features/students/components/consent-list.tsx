@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { StatusPill } from "@/components/ui/status-pill";
 import { ConsentMeta } from "@/features/register/components/consent-meta";
-import type { ConsentState } from "@/features/register/consent";
+import { consentAnswer, type ConsentState } from "@/features/register/consent";
 import { formatThaiDate, formatThaiDateTimeText, todayInBangkok } from "@/lib/utils";
 
 /**
@@ -19,7 +19,7 @@ export async function ConsentList({ consents, on }: { consents: ConsentState[]; 
     const date = c.at ? (withTime ? formatThaiDateTimeText(c.at) : formatThaiDate(todayInBangkok(new Date(c.at)))) : null;
     return [
       date && c.withdrawn ? t("withdrawnOn", { date }) : date,
-      c.version ? t("version", { version: c.version }) : t("noVersion"),
+      c.version ? t("version", { version: c.version }) : consentAnswer(c) === "unknown" ? null : t("noVersion"),
       c.note ? t("source", { note: c.note }) : null,
     ];
   };
@@ -31,7 +31,7 @@ export async function ConsentList({ consents, on }: { consents: ConsentState[]; 
           <li key={c.kind} className="py-[7px]">
             <div className="flex items-center gap-3 text-label">
               <span className="min-w-0 flex-1 text-muted-foreground">{t(`${on}.${c.kind}`)}</span>
-              <StatusPill tone={c.granted ? "ok" : "neutral"}>{c.granted ? t("yes") : t("no")}</StatusPill>
+              <StatusPill tone={c.granted ? "ok" : "neutral"}>{t(consentAnswer(c))}</StatusPill>
             </div>
             {together ? null : <ConsentMeta parts={meta(c)} />}
           </li>

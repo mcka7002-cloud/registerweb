@@ -2,7 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { Card } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
 import { ConsentMeta } from "@/features/register/components/consent-meta";
-import type { ConsentState } from "@/features/register/consent";
+import { consentAnswer, type ConsentState } from "@/features/register/consent";
 import { formatThaiDate, todayInBangkok } from "@/lib/utils";
 import { ConsentButton } from "./consent-button";
 
@@ -26,13 +26,13 @@ export async function ConsentSection({ studentId, consents }: { studentId: strin
           const meta = [
             c.granted ? t(`${c.kind}.on`) : t(`${c.kind}.off`),
             c.at ? t(when, { date: formatThaiDate(todayInBangkok(new Date(c.at))) }) : null,
-            c.version ? t("version", { version: c.version }) : t("noVersion"),
+            c.version ? t("version", { version: c.version }) : consentAnswer(c) === "unknown" ? null : t("noVersion"),
           ];
           return (
             <li key={c.kind} className="grid justify-items-start gap-1.5">
               <div className="flex w-full items-center gap-3">
                 <h3 className="min-w-0 flex-1 font-sans text-label font-medium">{t(`${c.kind}.title`)}</h3>
-                <StatusPill tone={c.granted ? "ok" : "neutral"}>{c.granted ? t("yes") : t("no")}</StatusPill>
+                <StatusPill tone={c.granted ? "ok" : "neutral"}>{t(consentAnswer(c))}</StatusPill>
               </div>
               <ConsentMeta parts={meta} />
               <ConsentButton studentId={studentId} kind={c.kind} granted={c.granted} />

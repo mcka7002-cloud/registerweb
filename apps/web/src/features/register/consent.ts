@@ -54,3 +54,9 @@ export function consentStates(
     };
   });
 }
+
+/** What to write on the pill. "unknown" = nothing was ever recorded (imported students), which is not a refusal. */
+export function consentAnswer(c: ConsentState): "yes" | "no" | "unknown" {
+  if (c.granted) return "yes";
+  return c.at === null ? "unknown" : "no";
+}
