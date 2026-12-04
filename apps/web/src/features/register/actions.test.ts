@@ -75,3 +75,58 @@ describe("submitRegistration: health consent", () => {
     expect(reportError).toHaveBeenCalledExactlyOnceWith("registrations:insert", "42501");
   });
 });
+
+describe("submitRegistration: who can be reached (#110)", () => {
+  const payload = () => (insert.mock.calls[0]?.[0] as { payload: Record<string, unknown> }).payload;
+  const adult = {
+    birth_date: "1997-03-12",
+    guardian_name: "",
+    relation: "",
+    phone1: "",
+    phone: "089-111-2222",
+    emergency_name: "คุณเอ ตัวอย่าง",
+    emergency_phone: "081-999-8888",
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    single.mockResolvedValue({ data: { id: "r1" }, error: null });
+  });
+
+  it("sends both guardians of a child, and no contact fields of an adult", async () => {
+    await submitRegistration(null, formData({ guardian2_name: "คุณพ่อ", guardian2_relation: "พ่อ", guardian2_phone: "082-345-6789" }));
+    expect(payload().guardians).toEqual([
+      { full_name: "คุณแม่ ทดสอบ", relation: "แม่", phones: ["0812345678"] },
+      { full_name: "คุณพ่อ", relation: "พ่อ", phones: ["0823456789"] },
+    ]);
+    expect(payload()).not.toHaveProperty("phone");
+    expect(payload()).not.toHaveProperty("emergency_name");
+  });
+
+  it("sends an adult with an empty guardian list, the own number and the emergency contact", async () => {
+    expect(await submitRegistration(null, formData(adult))).toEqual({ ok: true, data: { id: "r1" } });
+    expect(payload()).toMatchObject({
+      guardians: [],
+      phone: "0891112222",
+      emergency_name: "คุณเอ ตัวอย่าง",
+      emergency_phone: "0819998888",
+    });
+  });
+
+  it("does not write an adult without an emergency contact", async () => {
+    const res = await submitRegistration(null, formData({ ...adult, emergency_name: "", emergency_phone: "" }));
+    expect(res).toEqual({ ok: false, code: "INVALID_INPUT", fields: ["emergency_name", "emergency_phone"] });
+    expect(insert).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["GUARDIAN_REQUIRED", ["guardian_name", "relation", "phone1"]],
+    ["EMERGENCY_REQUIRED", ["phone", "emergency_name", "emergency_phone"]],
+    ["FIELDS_REQUIRED", ["birth_date"]],
+  ])("marks the fields when the database answers %s, without an alert", async (message, fields) => {
+    single.mockResolvedValue({ data: null, error: { message, code: "P0001" } });
+    expect(await submitRegistration(null, formData({}))).toEqual({ ok: false, code: "INVALID_INPUT", fields });
+    expect(reportError).not.toHaveBeenCalled();
+  });
+});
