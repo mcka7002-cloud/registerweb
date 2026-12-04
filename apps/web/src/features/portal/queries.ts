@@ -1,4 +1,5 @@
 import type { ClassType } from "@registerweb/domain";
+import { isAdult } from "@/features/register/age";
 import { currentPackage } from "@/lib/current-package";
 import { createClient } from "@/lib/supabase/server";
 import { todayInBangkok } from "@/lib/utils";
@@ -43,6 +44,8 @@ export interface PortalStudent {
   code: string;
   fullName: string;
   nickname: string | null;
+  /** 20 or older: gives consent in the first person. */
+  adult: boolean;
   beltName: string | null;
   beltRankId: number;
   /** classes attended since the last belt exam, and how many the current rank needs */
@@ -83,7 +86,7 @@ export async function loadPortal(accountId: string): Promise<PortalStudent[]> {
   const [studentsRes, packagesRes, bookingsRes, attendanceLists, ordersRes] = await Promise.all([
     supabase
       .from("students")
-      .select("id, code, first_name, last_name, nickname, membership_expires_on, photo_path, belt_rank_id, exam_counter, belt_ranks(name_th, classes_required), branches(name)")
+      .select("id, code, first_name, last_name, nickname, birth_date, membership_expires_on, photo_path, belt_rank_id, exam_counter, belt_ranks(name_th, classes_required), branches(name)")
       .in("id", ids)
       .order("code"),
     supabase
@@ -153,6 +156,7 @@ export async function loadPortal(accountId: string): Promise<PortalStudent[]> {
     code: s.code,
     fullName: `${s.first_name} ${s.last_name}`,
     nickname: s.nickname,
+    adult: isAdult(s.birth_date),
     beltName: s.belt_ranks?.name_th ?? null,
     beltRankId: s.belt_rank_id,
     examCounter: s.exam_counter,

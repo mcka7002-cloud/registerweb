@@ -93,7 +93,7 @@ select pg_temp.check((select count(*) = 0 from pg_policies p
 -- ============================================================
 insert into public.registrations (id, branch_id, account_id, payload, pdpa_consent) values
   ('d0000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000005',
-   '{"first_name":"ต้น","last_name":"ใจดี","first_name_en":"Ton","last_name_en":"Jaidee","nickname":"เดิม","birth_date":"2017-05-01"}', true);
+   '{"first_name":"ต้น","last_name":"ใจดี","first_name_en":"Ton","last_name_en":"Jaidee","nickname":"เดิม","birth_date":"2017-05-01","guardians":[{"full_name":"คุณแม่","relation":"แม่","phones":["0810000000"]}]}', true);
 select pg_temp.as_user('a0000000-0000-0000-0000-000000000003');
 set local role authenticated;
 select (public.approve_registration('d0000000-0000-0000-0000-000000000001', '{}') ->> 'student_id') as sid \gset
@@ -133,7 +133,7 @@ select pg_temp.check(pg_temp.err(format('update public.documents set total = 1 w
 -- วันที่โอนที่ผู้ปกครองส่ง
 insert into public.registrations (id, branch_id, account_id, payload, pdpa_consent) values
   ('d0000000-0000-0000-0000-000000000002', 'b0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000005',
-   '{"first_name":"ฟ้า","last_name":"ใจดี","first_name_en":"Fah","last_name_en":"Jaidee","birth_date":"2018-01-01"}', true);
+   '{"first_name":"ฟ้า","last_name":"ใจดี","first_name_en":"Fah","last_name_en":"Jaidee","birth_date":"2018-01-01","guardians":[{"full_name":"คุณแม่","relation":"แม่","phones":["0810000000"]}]}', true);
 select pg_temp.as_user('a0000000-0000-0000-0000-000000000003');
 set local role authenticated;
 select (public.approve_registration('d0000000-0000-0000-0000-000000000002', '{}') ->> 'student_id') as sid2 \gset
@@ -268,7 +268,7 @@ select pg_temp.as_user('a0000000-0000-0000-0000-000000000006');
 reset role;
 insert into public.registrations (id, branch_id, account_id, payload, pdpa_consent) values
   ('d0000000-0000-0000-0000-000000000003', 'b0000000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000007',
-   '{"first_name":"นที","last_name":"เหนือ","first_name_en":"Natee","last_name_en":"Nuea","birth_date":"2016-01-01"}', true);
+   '{"first_name":"นที","last_name":"เหนือ","first_name_en":"Natee","last_name_en":"Nuea","birth_date":"2016-01-01","guardians":[{"full_name":"คุณแม่","relation":"แม่","phones":["0810000000"]}]}', true);
 select pg_temp.as_user('a0000000-0000-0000-0000-000000000004');
 set local role authenticated;
 select (public.approve_registration('d0000000-0000-0000-0000-000000000003', '{}') ->> 'student_id') as sid3 \gset

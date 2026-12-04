@@ -133,7 +133,7 @@ insert into public.registrations (id, branch_id, account_id, payload, pdpa_conse
   ('d0000000-0000-0000-0000-000000000002', 'b0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000005',
    '{"first_name":"ด.ญ.ฝน"}', true, false),
   ('d0000000-0000-0000-0000-000000000003', 'b0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000005',
-   '{"first_name":"ด.ญ.ฟ้า","last_name":"ใจดี","first_name_en":"Fah","last_name_en":"Jaidee","birth_date":"2018-01-01"}', true, false);
+   '{"first_name":"ด.ญ.ฟ้า","last_name":"ใจดี","first_name_en":"Fah","last_name_en":"Jaidee","birth_date":"2018-01-01","guardians":[{"full_name":"คุณแม่","relation":"แม่","phones":["0810000000"]}]}', true, false);
 set local role authenticated;
 select pg_temp.check(pg_temp.err($q$select public.reject_registration('d0000000-0000-0000-0000-000000000002', 'x')$q$) = 'FORBIDDEN', 'ลูกค้าปฏิเสธใบสมัครไม่ได้ FORBIDDEN');
 select pg_temp.check(pg_temp.err($q$select public.approve_registration('d0000000-0000-0000-0000-000000000001', '{}')$q$) = 'FORBIDDEN', 'ลูกค้าอนุมัติไม่ได้ FORBIDDEN');

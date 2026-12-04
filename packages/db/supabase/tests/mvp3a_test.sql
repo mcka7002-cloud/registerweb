@@ -451,6 +451,8 @@ select pg_temp.check((select bool_and(g = w) from (values
    (pg_temp.reg(jsonb_build_object('birth_date', (pg_temp.today() - interval '20 years')::date)), 'EMERGENCY_REQUIRED'),
    (pg_temp.reg(jsonb_build_object('birth_date', (pg_temp.today() - interval '20 years')::date + 1)), 'GUARDIAN_REQUIRED')) t(g, w)), 'เด็กต้องมีผู้ปกครอง · ครบ 20 ปีวันนี้ต้องมีเบอร์ตัวเองและผู้ติดต่อฉุกเฉิน');
 select pg_temp.as_user('a0000000-0000-0000-0000-000000000003');
+select pg_temp.check(pg_temp.err($q$select public.approve_registration((select id from public.registrations where payload ->> 'birth_date' = '2017-01-01'), '{"guardians":[]}')$q$) = 'GUARDIAN_REQUIRED'
+  and pg_temp.err($q$select public.approve_registration((select id from public.registrations where payload ->> 'birth_date' = '1997-01-01'), '{"emergency_phone":""}')$q$) = 'EMERGENCY_REQUIRED', 'ตอนอนุมัติก็เอาผู้ปกครองของเด็ก หรือผู้ติดต่อฉุกเฉินของผู้ใหญ่ออกไม่ได้');
 select (public.approve_registration((select id from public.registrations where payload ->> 'birth_date' = '1997-01-01'), '{}') ->> 'student_id') as adult \gset
 select pg_temp.check((select phone = '0812345678' and emergency_name = 'เอ' and emergency_phone = '0812345670' from public.students where id = :'adult')
   and not exists (select 1 from public.guardians where student_id = :'adult'), 'อนุมัติผู้ใหญ่: เก็บเบอร์ตัวเองและผู้ติดต่อฉุกเฉิน ไม่มีผู้ปกครอง');
@@ -499,6 +501,22 @@ set local role authenticated;
 select public.move_student(:'k2', 'b0000000-0000-0000-0000-000000000001', false, 'เรียนหมดแล้ว') ->> 'packages' as mp \gset
 select pg_temp.check(:'mp' = '0'
   and (select branch_id = 'b0000000-0000-0000-0000-000000000002' from public.student_packages where id = :'p8'), 'เรียนคอร์สเดิมหมดแล้วย้ายได้เลย แพ็กเก่าอยู่ที่สาขาเดิม');
+reset role;
+
+-- เช็คชื่อวันนี้แล้วย้าย แล้วยกเลิกการเช็คชื่อ: ครั้งกลับเข้าแพ็ก แต่ไม่เหลือที่จองค้างที่สาขาเดิม
+select pg_temp.kid(1, 'k9') as k9 \gset
+select pg_temp.sess(1, pg_temp.today(), '20:00', 'basic') as t_k9 \gset
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000003');
+set local role authenticated;
+select pg_temp.sell(:'k9', '8 ครั้ง / 30 วัน') as m9 \gset
+select pg_temp.book(:'m9', :'t_k9') as b9 \gset
+select pg_temp.scan(:'k9', :'t_k9') ->> 'status' as s9 \gset
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000001');
+select public.move_student(:'k9', 'b0000000-0000-0000-0000-000000000002', true, 'ย้ายบ้าน') ->> 'cancelled' as c9 \gset
+select public.void_attendance((select id from public.attendances where student_id = :'k9'), 'สแกนผิดคน');
+select pg_temp.check(:'b9' = '1' and :'s9' = 'ok' and :'c9' = '0'
+  and (select status = 'cancelled' from public.bookings where student_id = :'k9')
+  and (select sessions_used = 0 and starts_on is null from public.student_packages where id = :'m9'), 'ยกเลิกเช็คชื่อของสาขาเดิมหลังย้าย: คืนครั้ง ไม่กลับมาเป็นจองที่สาขาเดิม');
 reset role;
 
 rollback;
