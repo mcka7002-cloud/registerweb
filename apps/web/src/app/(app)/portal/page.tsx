@@ -4,16 +4,18 @@ import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { OrderNotice } from "@/features/payments/components/pending-order-notice";
+import { ConsentSection } from "@/features/portal/components/consent-section";
 import { NoStudentScreen } from "@/features/portal/components/no-student";
 import { ClassesCard, ExamCard, StudentSummaryCard } from "@/features/portal/components/student-card";
 import { StudentSwitcher } from "@/features/portal/components/student-switcher";
 import { WaitingCard } from "@/features/portal/components/waiting-card";
 import { loadPortal } from "@/features/portal/queries";
+import { getStudentConsents } from "@/features/register/consent-queries";
 import { listMyRegistrations } from "@/features/register/queries";
 import { requireRole } from "@/lib/auth";
 
 /**
- * M2 · ข้อมูลนักเรียน (Figma 186:307, M2b 213:765 with a rejected slip). One student at a time; the switcher picks
+ * M2 · ข้อมูลนักเรียน (Figma 186:307, M2b 213:765 with a rejected slip, M7 with the consents). One student at a time; the switcher picks
  * which (`?s=<student id>`). No linked student and nothing waiting = M1b (219:728).
  */
 export default async function PortalPage({ searchParams }: { searchParams: Promise<{ s?: string }> }) {
@@ -39,6 +41,7 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
   }
 
   const current = students.find((s) => s.id === selectedId) ?? students[0];
+  const consents = await getStudentConsents(current.id);
   return (
     <div className="flex flex-col gap-4 pb-2">
       <h1 className="sr-only">{t("title")}</h1>
@@ -55,6 +58,7 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
       ) : null}
       {current.classesRequired ? <ExamCard done={current.examCounter} required={current.classesRequired} /> : null}
       <ClassesCard student={current} />
+      <ConsentSection studentId={current.id} consents={consents} />
       {waiting.length > 0 ? <WaitingCard items={waiting} /> : null}
     </div>
   );

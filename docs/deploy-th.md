@@ -104,7 +104,7 @@ Settings → Environments → สร้าง `staging` และ `production`
 
 1. staging หยุดอยู่? Supabase Dashboard → โปรเจกต์ → **Restore project** (ประมาณ 2 นาที) · กู้ไม่ได้ (หยุดเกิน 90 วัน) → ใช้ `staging-up.sh`
 2. GitHub → Actions → **Deploy** → Run workflow → เลือก branch → Run
-3. ตรวจ: เปิด `staging-app.<โดเมน>/login` → เข้าสู่ระบบ Google → ทำตาม `docs/mvp2/demo-th.md`
+3. ตรวจ: เปิด `staging-app.<โดเมน>/login` → เข้าสู่ระบบ Google → ทำตาม `docs/mvp2/demo-th.md` และ `docs/mvp2.2/demo-th.md` · `staging-app.<โดเมน>/api/health` ต้องขึ้น `{"ok":true}`
 
 ## 3. ขึ้น prod (release)
 
@@ -160,7 +160,8 @@ pg_restore --list db.dump | less
 ## 8. ดูแล prod รายเดือน (10 นาที)
 
 - [ ] Actions → **Prod DB backup** ผ่านทุกคืน · R2 มีไฟล์ล่าสุด
-- [ ] Actions → **Prod health check** ไม่มีวันไหนแดง
+- [ ] Actions → **Prod health check** ไม่มีรอบไหนแดง (ตรวจทุก 30 นาที) · ถ้าแดงที่ข้อ "App errors and nightly job" ดูว่าอะไรเสียด้วย SQL Editor: `select * from public.app_errors order by created_at desc limit 20;` และ `select * from public.job_runs;`
+  - ช่อง `place` ปกติเป็นชื่อหน้า (`/staff/payments`) `rpc:ชื่อฟังก์ชัน` `files:…` หรือ `registrations:insert` · ถ้าเป็นข้อความอื่นแปลว่ามีคนยิงเล่นจากภายนอก (ฟังก์ชันนี้เรียกได้โดยไม่ต้องเข้าสู่ระบบ เก็บไม่เกิน 100 แถวต่อชั่วโมง) ลบได้ด้วย `delete from public.app_errors where place = '…';` แล้ว `/api/health` จะกลับเป็นปกติ
 - [ ] SQL Editor: `select status, start_time from cron.job_run_details order by start_time desc limit 7;` ต้องเป็น `succeeded` ทุกคืน
 - [ ] Supabase → Reports: ขนาดฐานข้อมูล (เกณฑ์ข้อ 9) · Cloudflare → R2: ขนาดไฟล์
 - [ ] อีเมลแจ้งเตือนจาก Supabase / Cloudflare / GitHub (Dependabot, security)

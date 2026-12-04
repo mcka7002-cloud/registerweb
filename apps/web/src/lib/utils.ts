@@ -66,6 +66,9 @@ export const ERROR_CODES = [
   "ACCOUNT_NOT_FOUND",
   "ALREADY_LINKED",
   "ACCOUNT_LIMIT",
+  "HEALTH_CONSENT_REQUIRED",
+  "BAD_TRANSFER_DATE",
+  "SAME_PERSON",
   "UNKNOWN",
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];

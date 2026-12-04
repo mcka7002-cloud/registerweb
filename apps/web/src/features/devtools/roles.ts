@@ -5,6 +5,7 @@
  */
 export const DEV_USERS = [
   { key: "admin", email: "admin@demo.test" },
+  { key: "admin2", email: "admin2@demo.test" },
   { key: "manager", email: "manager@demo.test" },
   { key: "teacher", email: "teacher@demo.test" },
   { key: "parent", email: "parent@demo.test" },
@@ -15,7 +16,7 @@ export const DEV_USERS = [
 
 export type DevUserKey = (typeof DEV_USERS)[number]["key"];
 
-/** The six users of the "เปิดเป็น" row. */
+/** The signed-in users of the "เปิดเป็น" row. */
 export const SIGNED_IN_USERS: DevUserKey[] = DEV_USERS.filter((u) => u.email !== null).map((u) => u.key);
 
 /** `teacher` → `http://teacher.localhost:3000/dev/open?as=teacher&…`: signs that address in, then opens the page. */

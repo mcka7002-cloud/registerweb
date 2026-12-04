@@ -7,6 +7,9 @@ export interface BranchRow {
   name: string;
   address: string | null;
   tax_id: string | null;
+  legal_name: string | null;
+  /** Revenue Department branch code, 5 digits; 00000 = head office. */
+  tax_branch_code: string | null;
   vat_enabled: boolean;
   vat_inclusive: boolean;
   vat_rate: number;
@@ -18,7 +21,7 @@ export async function listBranches(): Promise<BranchRow[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("branches")
-    .select("id, code, name, address, tax_id, branch_settings(vat_enabled, vat_inclusive, vat_rate, promptpay_id, bank_account)")
+    .select("id, code, name, address, tax_id, legal_name, tax_branch_code, branch_settings(vat_enabled, vat_inclusive, vat_rate, promptpay_id, bank_account)")
     .order("code");
   if (error) console.error("[listBranches]", error);
   return (data ?? []).map((b) => {
@@ -29,6 +32,8 @@ export async function listBranches(): Promise<BranchRow[]> {
       name: b.name,
       address: b.address,
       tax_id: b.tax_id,
+      legal_name: b.legal_name,
+      tax_branch_code: b.tax_branch_code,
       vat_enabled: s?.vat_enabled ?? false,
       vat_inclusive: s?.vat_inclusive ?? true,
       vat_rate: Number(s?.vat_rate ?? 7),
@@ -43,7 +48,7 @@ export async function getBranch(id: string): Promise<(BranchRow & { updated_at: 
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("branches")
-    .select("id, code, name, address, tax_id, branch_settings(vat_enabled, vat_inclusive, vat_rate, promptpay_id, bank_account, updated_at)")
+    .select("id, code, name, address, tax_id, legal_name, tax_branch_code, branch_settings(vat_enabled, vat_inclusive, vat_rate, promptpay_id, bank_account, updated_at)")
     .eq("id", id)
     .maybeSingle();
   if (error) console.error("[getBranch]", error);
@@ -55,6 +60,8 @@ export async function getBranch(id: string): Promise<(BranchRow & { updated_at: 
     name: data.name,
     address: data.address,
     tax_id: data.tax_id,
+    legal_name: data.legal_name,
+    tax_branch_code: data.tax_branch_code,
     vat_enabled: s?.vat_enabled ?? false,
     vat_inclusive: s?.vat_inclusive ?? true,
     vat_rate: Number(s?.vat_rate ?? 7),
@@ -62,6 +69,25 @@ export async function getBranch(id: string): Promise<(BranchRow & { updated_at: 
     bank_account: s?.bank_account ?? null,
     updated_at: s?.updated_at ?? null,
   };
+}
+
+/** Who last changed a branch or its settings (D7); null when nothing was changed since the history began (MVP2.2). */
+export async function getBranchLastEdit(id: string): Promise<{ by: string | null; at: string } | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("audit_logs")
+    .select("created_at, actor_id")
+    .eq("branch_id", id)
+    .in("entity", ["branches", "branch_settings"])
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) console.error("[getBranchLastEdit]", error);
+  if (!data) return null;
+  const { data: actor } = data.actor_id
+    ? await supabase.from("profiles").select("full_name").eq("id", data.actor_id).maybeSingle()
+    : { data: null };
+  return { by: actor?.full_name ?? null, at: data.created_at };
 }
 
 export async function listBranchOptions(): Promise<{ id: string; code: string; name: string }[]> {

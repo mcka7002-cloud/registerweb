@@ -182,7 +182,8 @@ function pickOrder(rows: OrderRow[], studentId: string): PortalOrder | null {
 export interface PortalReceipt {
   id: string;
   docNo: string;
-  issuedAt: string;
+  /** Day the school received the money (YYYY-MM-DD). */
+  paidOn: string;
   total: number;
   voided: boolean;
 }
@@ -200,7 +201,7 @@ export async function listStudentReceipts(studentId: string): Promise<PortalRece
 
   const { data, error } = await supabase
     .from("documents")
-    .select("id, doc_no, issued_at, total, status")
+    .select("id, doc_no, paid_on, total, status")
     .in("order_id", orderIds)
     .order("issued_at", { ascending: false })
     .limit(20);
@@ -208,7 +209,7 @@ export async function listStudentReceipts(studentId: string): Promise<PortalRece
   return (data ?? []).map((d) => ({
     id: d.id,
     docNo: d.doc_no,
-    issuedAt: d.issued_at,
+    paidOn: d.paid_on,
     total: Number(d.total),
     voided: d.status === "void",
   }));

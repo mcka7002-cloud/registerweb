@@ -22,12 +22,18 @@ export function usersFor(who: string): DevUserKey[] {
   if (who.includes("cloud")) return [];
   if (who.includes("ยังไม่เข้าสู่ระบบ")) return ["guest"];
   if (who.startsWith("ทุก role")) return SIGNED_IN_USERS;
+  if (who.startsWith("admin คนที่ 2")) return ["admin2"];
   if (who.startsWith("admin")) return ["admin"];
   if (who.startsWith("ผู้จัดการ")) return ["manager"];
   if (who.startsWith("ครู")) return ["teacher"];
   if (who.startsWith("ผู้ปกครอง")) return ["parent"];
   if (who.startsWith("kiosk")) return ["kiosk"];
   return [];
+}
+
+/** Folder names that hold a demo script (`mvp1`, `mvp2`, `mvp2.2`, …), oldest round first. */
+export function demoFolders(names: string[]): string[] {
+  return names.filter((name) => /^mvp\d+(\.\d+)?$/.test(name)).sort((a, b) => Number(a.slice(3)) - Number(b.slice(3)));
 }
 
 /** Reads a demo script: the first heading and the rows of its step table (`| 7.1 | ใคร | ทำอะไร | ต้องเห็น |`). */

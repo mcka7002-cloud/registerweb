@@ -15,6 +15,7 @@ import { cn, formatThaiDate, formatThaiDateTimeText, todayInBangkok } from "@/li
 import { ageInYears } from "../format";
 import { getRegistration, listRegistrationsForReview, type Guardian, type RegistrationListRow } from "../queries";
 import { ApproveForm } from "./approve-form";
+import { ConsentList } from "./consent-list";
 import { StudentPhoto } from "./student-photo";
 
 export type RegistrationTab = "new" | "trial" | "all";
@@ -74,7 +75,7 @@ export async function RegistrationWorkspace({ tab, selectedId }: { tab: Registra
       {rows.length === 0 && !selected ? (
         <EmptyState title={t("registrations.empty")} />
       ) : (
-        <div className="grid items-start gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
           <ul className="grid gap-2.5" aria-label={t("registrations.title")}>
             {rows.map((r) => {
               const active = r.id === selected?.id;
@@ -134,7 +135,7 @@ async function RegistrationDetail({ id }: { id: string }) {
   };
 
   return (
-    <article aria-label={title} className="grid min-w-0 gap-6 rounded-xl border bg-card p-5 sm:p-7">
+    <article aria-label={title} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 rounded-xl border bg-card p-5 sm:p-7">
       <header className="flex flex-wrap items-center gap-4">
         {hasPhoto ? (
           <StudentPhoto path={photo_path as string} alt={fullName} className="size-[72px] rounded-full border-0" />
@@ -163,16 +164,8 @@ async function RegistrationDetail({ id }: { id: string }) {
           </Row>
           <Row label={t("fields.gender")}>{show("gender", p.gender)}</Row>
           <Row label={t("review.branch")}>{reg.branch?.name ?? "–"}</Row>
-          <div className="flex items-center gap-3 py-[7px] text-label">
-            <span className="min-w-0 flex-1 text-muted-foreground">{t("review.pdpa")}</span>
-            <StatusPill tone={reg.pdpa_consent ? "ok" : "neutral"}>{reg.pdpa_consent ? t("review.consentYes") : t("review.consentNo")}</StatusPill>
-          </div>
-          <div className="flex items-center gap-3 py-[7px] text-label">
-            <span className="min-w-0 flex-1 text-muted-foreground">{t("review.publish")}</span>
-            <StatusPill tone={reg.publish_consent ? "ok" : "neutral"}>
-              {reg.publish_consent ? t("review.consentYes") : t("review.consentNo")}
-            </StatusPill>
-          </div>
+          <Row label={t("fields.medical_notes")}>{show("medical_notes", p.medical_notes)}</Row>
+          <ConsentList on="application" consents={reg.consents} />
         </section>
         <section aria-labelledby={`par-${reg.id}`}>
           <h3 id={`par-${reg.id}`} className="text-meta font-semibold text-muted-foreground">
@@ -202,7 +195,7 @@ async function RegistrationDetail({ id }: { id: string }) {
       </div>
 
       {open && trial ? (
-        <section className="grid gap-3 border-t pt-6" aria-labelledby={`trial-${reg.id}`}>
+        <section className="grid grid-cols-[minmax(0,1fr)] gap-3 border-t pt-6" aria-labelledby={`trial-${reg.id}`}>
           <h3 id={`trial-${reg.id}`} className="text-card-title font-semibold">
             {tt("book.inlineTitle")}
           </h3>
@@ -240,7 +233,12 @@ async function RegistrationDetail({ id }: { id: string }) {
             {t("review.approveTitle")}
           </summary>
           <p className="mb-4 text-meta text-muted-foreground">{t("review.approveHint")}</p>
-          <ApproveForm registrationId={reg.id} payload={reg.payload} recommendedTemplateId={recommendedTemplateId} />
+          <ApproveForm
+            registrationId={reg.id}
+            payload={reg.payload}
+            healthConsent={reg.health_consent}
+            recommendedTemplateId={recommendedTemplateId}
+          />
         </details>
       ) : (
         <section className="grid gap-3 border-t pt-6">

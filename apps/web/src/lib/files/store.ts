@@ -1,4 +1,5 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { reportError } from "@/lib/report-error";
 import type { FileBucket } from "./access";
 
 /** The part of the R2 binding API we use (keeps Workers types out of the Next.js type space). */
@@ -20,8 +21,14 @@ function filesBucket(): R2BucketLike {
 
 const key = (bucket: FileBucket, path: string) => `${bucket}/${path}`;
 
+/** Stores a file. A failure is counted for the alert (`/api/health`), because without storage no parent can pay, and thrown. */
 export async function putFile(bucket: FileBucket, path: string, file: File): Promise<void> {
-  await filesBucket().put(key(bucket, path), await file.arrayBuffer(), { httpMetadata: { contentType: file.type } });
+  try {
+    await filesBucket().put(key(bucket, path), await file.arrayBuffer(), { httpMetadata: { contentType: file.type } });
+  } catch (err) {
+    await reportError(`files:${bucket}`, "UPLOAD_FAILED");
+    throw err;
+  }
 }
 
 export async function getFile(bucket: FileBucket, path: string): Promise<R2Object | null> {

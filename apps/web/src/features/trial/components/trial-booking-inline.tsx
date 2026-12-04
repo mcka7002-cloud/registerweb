@@ -55,7 +55,7 @@ export function TrialBookingInline({
 
   return (
     <div className="grid gap-3">
-      <div className="flex flex-col gap-3 md:flex-row md:items-end">
+      <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-end">
         <Field label={t("day")} htmlFor={`trial-day-${registrationId}`} className="md:flex-1">
           <Select value={day} onValueChange={pickDay}>
             <SelectTrigger id={`trial-day-${registrationId}`} className="w-full">

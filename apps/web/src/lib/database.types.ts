@@ -5,7 +5,21 @@ export type Database = {
   
   "public": {
           Tables: {
-            "attendance_teachers": {
+            "app_errors": {
+                  Row: {
+                    "code": string,"created_at": string,"digest": string | null,"id": number,"place": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code": string,"created_at"?: string,"digest"?: string | null,"id"?: never,"place": string
+                  }
+                  Update: {
+                    "code"?: string,"created_at"?: string,"digest"?: string | null,"id"?: never,"place"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"attendance_teachers": {
                   Row: {
                     "class_session_id": string,"recorded_at": string,"recorded_by": string | null,"teacher_id": string
                   }
@@ -243,14 +257,14 @@ isOneToOne: true
                   ]
                 },"branches": {
                   Row: {
-                    "address": string | null,"code": string,"created_at": string,"id": string,"name": string,"open_hours": Json | null,"tax_id": string | null
+                    "address": string | null,"code": string,"created_at": string,"id": string,"legal_name": string | null,"name": string,"open_hours": Json | null,"tax_branch_code": string | null,"tax_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"code": string,"created_at"?: string,"id"?: string,"name": string,"open_hours"?: Json | null,"tax_id"?: string | null
+                    "address"?: string | null,"code": string,"created_at"?: string,"id"?: string,"legal_name"?: string | null,"name": string,"open_hours"?: Json | null,"tax_branch_code"?: string | null,"tax_id"?: string | null
                   }
                   Update: {
-                    "address"?: string | null,"code"?: string,"created_at"?: string,"id"?: string,"name"?: string,"open_hours"?: Json | null,"tax_id"?: string | null
+                    "address"?: string | null,"code"?: string,"created_at"?: string,"id"?: string,"legal_name"?: string | null,"name"?: string,"open_hours"?: Json | null,"tax_branch_code"?: string | null,"tax_id"?: string | null
                   }
                   Relationships: [
                     
@@ -431,6 +445,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"consent_log": {
+                  Row: {
+                    "created_at": string,"given_by": string | null,"granted": boolean,"id": number,"kind": string,"note": string | null,"registration_id": string | null,"student_id": string | null,"version": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"given_by"?: string | null,"granted": boolean,"id"?: never,"kind": string,"note"?: string | null,"registration_id"?: string | null,"student_id"?: string | null,"version"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"given_by"?: string | null,"granted"?: boolean,"id"?: never,"kind"?: string,"note"?: string | null,"registration_id"?: string | null,"student_id"?: string | null,"version"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "consent_log_given_by_fkey"
+      columns: ["given_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "consent_log_registration_id_fkey"
+      columns: ["registration_id"]
+isOneToOne: false
+      referencedRelation: "registrations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "consent_log_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"data_requests": {
                   Row: {
                     "created_at": string,"id": string,"kind": string,"processed_at": string | null,"processed_by": string | null,"requested_by": string,"status": Database["public"]['Enums']["approval_status"],"student_id": string
@@ -485,14 +531,14 @@ isOneToOne: false
                   ]
                 },"documents": {
                   Row: {
-                    "branch_id": string,"customer_address": string | null,"customer_name": string,"customer_tax_id": string | null,"doc_no": string,"doc_type": Database["public"]['Enums']["doc_type"],"id": string,"issued_at": string,"issued_by": string | null,"order_id": string,"status": Database["public"]['Enums']["doc_status"],"subtotal": number,"total": number,"vat_amount": number,"vat_inclusive": boolean,"vat_rate": number,"void_reason": string | null,"void_requested_at": string | null,"void_requested_by": string | null,"voided_at": string | null,"voided_by": string | null
+                    "branch_id": string,"customer_address": string | null,"customer_name": string,"customer_tax_id": string | null,"doc_no": string,"doc_type": Database["public"]['Enums']["doc_type"],"id": string,"issued_at": string,"issued_by": string | null,"order_id": string,"paid_on": string,"seller_address": string | null,"seller_branch": string | null,"seller_branch_code": string | null,"seller_name": string | null,"seller_tax_id": string | null,"status": Database["public"]['Enums']["doc_status"],"subtotal": number,"total": number,"vat_amount": number,"vat_inclusive": boolean,"vat_rate": number,"void_reason": string | null,"void_requested_at": string | null,"void_requested_by": string | null,"voided_at": string | null,"voided_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "branch_id": string,"customer_address"?: string | null,"customer_name": string,"customer_tax_id"?: string | null,"doc_no": string,"doc_type": Database["public"]['Enums']["doc_type"],"id"?: string,"issued_at"?: string,"issued_by"?: string | null,"order_id": string,"status"?: Database["public"]['Enums']["doc_status"],"subtotal": number,"total": number,"vat_amount"?: number,"vat_inclusive"?: boolean,"vat_rate"?: number,"void_reason"?: string | null,"void_requested_at"?: string | null,"void_requested_by"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                    "branch_id": string,"customer_address"?: string | null,"customer_name": string,"customer_tax_id"?: string | null,"doc_no": string,"doc_type": Database["public"]['Enums']["doc_type"],"id"?: string,"issued_at"?: string,"issued_by"?: string | null,"order_id": string,"paid_on": string,"seller_address"?: string | null,"seller_branch"?: string | null,"seller_branch_code"?: string | null,"seller_name"?: string | null,"seller_tax_id"?: string | null,"status"?: Database["public"]['Enums']["doc_status"],"subtotal": number,"total": number,"vat_amount"?: number,"vat_inclusive"?: boolean,"vat_rate"?: number,"void_reason"?: string | null,"void_requested_at"?: string | null,"void_requested_by"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
                   }
                   Update: {
-                    "branch_id"?: string,"customer_address"?: string | null,"customer_name"?: string,"customer_tax_id"?: string | null,"doc_no"?: string,"doc_type"?: Database["public"]['Enums']["doc_type"],"id"?: string,"issued_at"?: string,"issued_by"?: string | null,"order_id"?: string,"status"?: Database["public"]['Enums']["doc_status"],"subtotal"?: number,"total"?: number,"vat_amount"?: number,"vat_inclusive"?: boolean,"vat_rate"?: number,"void_reason"?: string | null,"void_requested_at"?: string | null,"void_requested_by"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                    "branch_id"?: string,"customer_address"?: string | null,"customer_name"?: string,"customer_tax_id"?: string | null,"doc_no"?: string,"doc_type"?: Database["public"]['Enums']["doc_type"],"id"?: string,"issued_at"?: string,"issued_by"?: string | null,"order_id"?: string,"paid_on"?: string,"seller_address"?: string | null,"seller_branch"?: string | null,"seller_branch_code"?: string | null,"seller_name"?: string | null,"seller_tax_id"?: string | null,"status"?: Database["public"]['Enums']["doc_status"],"subtotal"?: number,"total"?: number,"vat_amount"?: number,"vat_inclusive"?: boolean,"vat_rate"?: number,"void_reason"?: string | null,"void_requested_at"?: string | null,"void_requested_by"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -701,6 +747,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"job_runs": {
+                  Row: {
+                    "job": string,"ran_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "job": string,"ran_at": string
+                  }
+                  Update: {
+                    "job"?: string,"ran_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"memberships": {
                   Row: {
                     "created_at": string,"expires_on": string,"id": string,"kind": string,"order_item_id": string | null,"starts_on": string,"student_id": string,"voided_at": string | null,"waive_reason": string | null,"waived_by": string | null
@@ -799,14 +859,14 @@ isOneToOne: false
                   ]
                 },"orders": {
                   Row: {
-                    "account_id": string | null,"branch_id": string,"created_at": string,"created_by": string,"discount": number,"id": string,"pay_method": Database["public"]['Enums']["payment_method"] | null,"promotion_id": string | null,"reject_reason": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"slip_path": string | null,"status": Database["public"]['Enums']["order_status"],"subtotal": number,"total": number,"vat_amount": number
+                    "account_id": string | null,"branch_id": string,"created_at": string,"created_by": string,"discount": number,"id": string,"pay_method": Database["public"]['Enums']["payment_method"] | null,"promotion_id": string | null,"reject_reason": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"slip_path": string | null,"status": Database["public"]['Enums']["order_status"],"subtotal": number,"total": number,"transferred_on": string | null,"vat_amount": number,"vat_inclusive": boolean | null,"vat_rate": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "account_id"?: string | null,"branch_id": string,"created_at"?: string,"created_by": string,"discount"?: number,"id"?: string,"pay_method"?: Database["public"]['Enums']["payment_method"] | null,"promotion_id"?: string | null,"reject_reason"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"slip_path"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"subtotal"?: number,"total"?: number,"vat_amount"?: number
+                    "account_id"?: string | null,"branch_id": string,"created_at"?: string,"created_by": string,"discount"?: number,"id"?: string,"pay_method"?: Database["public"]['Enums']["payment_method"] | null,"promotion_id"?: string | null,"reject_reason"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"slip_path"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"subtotal"?: number,"total"?: number,"transferred_on"?: string | null,"vat_amount"?: number,"vat_inclusive"?: boolean | null,"vat_rate"?: number | null
                   }
                   Update: {
-                    "account_id"?: string | null,"branch_id"?: string,"created_at"?: string,"created_by"?: string,"discount"?: number,"id"?: string,"pay_method"?: Database["public"]['Enums']["payment_method"] | null,"promotion_id"?: string | null,"reject_reason"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"slip_path"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"subtotal"?: number,"total"?: number,"vat_amount"?: number
+                    "account_id"?: string | null,"branch_id"?: string,"created_at"?: string,"created_by"?: string,"discount"?: number,"id"?: string,"pay_method"?: Database["public"]['Enums']["payment_method"] | null,"promotion_id"?: string | null,"reject_reason"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"slip_path"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"subtotal"?: number,"total"?: number,"transferred_on"?: string | null,"vat_amount"?: number,"vat_inclusive"?: boolean | null,"vat_rate"?: number | null
                   }
                   Relationships: [
                     {
@@ -1157,14 +1217,14 @@ isOneToOne: false
                   ]
                 },"registrations": {
                   Row: {
-                    "account_id": string | null,"branch_id": string,"created_at": string,"id": string,"payload": NonNullable<Json>,"pdpa_consent": boolean,"publish_consent": boolean,"reject_reason": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"status": Database["public"]['Enums']["registration_status"],"student_id": string | null,"trial_at": string | null,"trial_attended_at": string | null,"trial_notes": Json | null,"trial_session_id": string | null
+                    "account_id": string | null,"branch_id": string,"consent_version": string | null,"created_at": string,"health_consent": boolean,"id": string,"payload": NonNullable<Json>,"pdpa_consent": boolean,"publish_consent": boolean,"reject_reason": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"status": Database["public"]['Enums']["registration_status"],"student_id": string | null,"trial_at": string | null,"trial_attended_at": string | null,"trial_notes": Json | null,"trial_session_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "account_id"?: string | null,"branch_id": string,"created_at"?: string,"id"?: string,"payload": NonNullable<Json>,"pdpa_consent": boolean,"publish_consent"?: boolean,"reject_reason"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["registration_status"],"student_id"?: string | null,"trial_at"?: string | null,"trial_attended_at"?: string | null,"trial_notes"?: Json | null,"trial_session_id"?: string | null
+                    "account_id"?: string | null,"branch_id": string,"consent_version"?: string | null,"created_at"?: string,"health_consent"?: boolean,"id"?: string,"payload": NonNullable<Json>,"pdpa_consent": boolean,"publish_consent"?: boolean,"reject_reason"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["registration_status"],"student_id"?: string | null,"trial_at"?: string | null,"trial_attended_at"?: string | null,"trial_notes"?: Json | null,"trial_session_id"?: string | null
                   }
                   Update: {
-                    "account_id"?: string | null,"branch_id"?: string,"created_at"?: string,"id"?: string,"payload"?: NonNullable<Json>,"pdpa_consent"?: boolean,"publish_consent"?: boolean,"reject_reason"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["registration_status"],"student_id"?: string | null,"trial_at"?: string | null,"trial_attended_at"?: string | null,"trial_notes"?: Json | null,"trial_session_id"?: string | null
+                    "account_id"?: string | null,"branch_id"?: string,"consent_version"?: string | null,"created_at"?: string,"health_consent"?: boolean,"id"?: string,"payload"?: NonNullable<Json>,"pdpa_consent"?: boolean,"publish_consent"?: boolean,"reject_reason"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["registration_status"],"student_id"?: string | null,"trial_at"?: string | null,"trial_attended_at"?: string | null,"trial_notes"?: Json | null,"trial_session_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -1387,14 +1447,14 @@ isOneToOne: false
                   ]
                 },"students": {
                   Row: {
-                    "anonymized_at": string | null,"belt_rank_id": number,"birth_date": string,"branch_id": string,"code": string,"created_at": string,"emergency_name": string | null,"emergency_phone": string | null,"exam_counter": number,"exam_eligible_at": string | null,"first_name": string,"first_name_en": string,"gender": string | null,"height_cm": number | null,"id": string,"last_name": string,"last_name_en": string,"medical_notes": string | null,"membership_expires_on": string | null,"nickname": string | null,"pdpa_consent_at": string | null,"photo_path": string | null,"publish_consent": boolean,"status": Database["public"]['Enums']["student_status"],"trial_used_at": string | null,"uniform_size": string | null,"weight_kg": number | null
+                    "anonymized_at": string | null,"belt_rank_id": number,"birth_date": string,"branch_id": string,"code": string,"created_at": string,"emergency_name": string | null,"emergency_phone": string | null,"exam_counter": number,"exam_eligible_at": string | null,"first_name": string,"first_name_en": string,"gender": string | null,"health_consent_at": string | null,"height_cm": number | null,"id": string,"last_name": string,"last_name_en": string,"medical_notes": string | null,"membership_expires_on": string | null,"nickname": string | null,"pdpa_consent_at": string | null,"photo_path": string | null,"publish_consent": boolean,"status": Database["public"]['Enums']["student_status"],"trial_used_at": string | null,"uniform_size": string | null,"weight_kg": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "anonymized_at"?: string | null,"belt_rank_id"?: number,"birth_date": string,"branch_id": string,"code": string,"created_at"?: string,"emergency_name"?: string | null,"emergency_phone"?: string | null,"exam_counter"?: number,"exam_eligible_at"?: string | null,"first_name": string,"first_name_en": string,"gender"?: string | null,"height_cm"?: number | null,"id"?: string,"last_name": string,"last_name_en": string,"medical_notes"?: string | null,"membership_expires_on"?: string | null,"nickname"?: string | null,"pdpa_consent_at"?: string | null,"photo_path"?: string | null,"publish_consent"?: boolean,"status"?: Database["public"]['Enums']["student_status"],"trial_used_at"?: string | null,"uniform_size"?: string | null,"weight_kg"?: number | null
+                    "anonymized_at"?: string | null,"belt_rank_id"?: number,"birth_date": string,"branch_id": string,"code": string,"created_at"?: string,"emergency_name"?: string | null,"emergency_phone"?: string | null,"exam_counter"?: number,"exam_eligible_at"?: string | null,"first_name": string,"first_name_en": string,"gender"?: string | null,"health_consent_at"?: string | null,"height_cm"?: number | null,"id"?: string,"last_name": string,"last_name_en": string,"medical_notes"?: string | null,"membership_expires_on"?: string | null,"nickname"?: string | null,"pdpa_consent_at"?: string | null,"photo_path"?: string | null,"publish_consent"?: boolean,"status"?: Database["public"]['Enums']["student_status"],"trial_used_at"?: string | null,"uniform_size"?: string | null,"weight_kg"?: number | null
                   }
                   Update: {
-                    "anonymized_at"?: string | null,"belt_rank_id"?: number,"birth_date"?: string,"branch_id"?: string,"code"?: string,"created_at"?: string,"emergency_name"?: string | null,"emergency_phone"?: string | null,"exam_counter"?: number,"exam_eligible_at"?: string | null,"first_name"?: string,"first_name_en"?: string,"gender"?: string | null,"height_cm"?: number | null,"id"?: string,"last_name"?: string,"last_name_en"?: string,"medical_notes"?: string | null,"membership_expires_on"?: string | null,"nickname"?: string | null,"pdpa_consent_at"?: string | null,"photo_path"?: string | null,"publish_consent"?: boolean,"status"?: Database["public"]['Enums']["student_status"],"trial_used_at"?: string | null,"uniform_size"?: string | null,"weight_kg"?: number | null
+                    "anonymized_at"?: string | null,"belt_rank_id"?: number,"birth_date"?: string,"branch_id"?: string,"code"?: string,"created_at"?: string,"emergency_name"?: string | null,"emergency_phone"?: string | null,"exam_counter"?: number,"exam_eligible_at"?: string | null,"first_name"?: string,"first_name_en"?: string,"gender"?: string | null,"health_consent_at"?: string | null,"height_cm"?: number | null,"id"?: string,"last_name"?: string,"last_name_en"?: string,"medical_notes"?: string | null,"membership_expires_on"?: string | null,"nickname"?: string | null,"pdpa_consent_at"?: string | null,"photo_path"?: string | null,"publish_consent"?: boolean,"status"?: Database["public"]['Enums']["student_status"],"trial_used_at"?: string | null,"uniform_size"?: string | null,"weight_kg"?: number | null
                   }
                   Relationships: [
                     {
@@ -1562,6 +1622,9 @@ isOneToOne: false
 "_parse_import_date":
 { Args: { "p": string }; Returns: string
                            },
+"app_health":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "approve_registration":
 { Args: { "p_registration": string,"p_student": Json }; Returns: Json
                            },
@@ -1609,6 +1672,9 @@ isOneToOne: false
 "link_parent":
 { Args: { "p_email": string,"p_student": string }; Returns: Json
                            },
+"log_app_error":
+{ Args: { "p_code": string,"p_digest": string,"p_place": string }; Returns: undefined
+                           },
 "membership_active":
 { Args: { "on_date"?: string,"s": string }; Returns: boolean
                            },
@@ -1640,19 +1706,27 @@ isOneToOne: false
 { Args: { "p_reason": string,"p_registration": string }; Returns: Json
                            },
 "request_package_purchase":
-{ Args: { "p_method": Database["public"]['Enums']["payment_method"],"p_slip_path": string,"p_student": string,"p_template": string,"p_with_membership": boolean }; Returns: Json
+{ Args: { "p_method": Database["public"]['Enums']["payment_method"],"p_slip_path": string,"p_student": string,"p_template": string,"p_transferred_on"?: string,"p_with_membership": boolean }; Returns: Json
                            },
 "request_void_document":
 { Args: { "p_document": string,"p_reason": string }; Returns: Json
                            },
 "review_order":
-{ Args: { "p_approve": boolean,"p_order": string,"p_reason": string }; Returns: Json
+{ Args: { "p_approve": boolean,"p_order": string,"p_reason": string,"p_transferred_on"?: string }; Returns: Json
                            },
 "review_void_document":
 { Args: { "p_approve": boolean,"p_document": string,"p_reason": string }; Returns: Json
                            },
+"sales_month":
+{ Args: { "p_branch": string,"p_log": boolean,"p_month": string }; Returns: {
+              "branch_code": string,"branch_name": string,"customer_name": string,"doc_no": string,"document_id": string,"issued_on": string,"items": string,"method": Database["public"]['Enums']["payment_method"],"paid_on": string,"seller_branch_code": string,"seller_name": string,"seller_tax_id": string,"sold_in_other_month": boolean,"status": Database["public"]['Enums']["doc_status"],"subtotal": number,"total": number,"vat_amount": number,"void_reason": string,"voided_on": string
+            }[]
+                           },
 "sell_package":
 { Args: { "p_method": Database["public"]['Enums']["payment_method"],"p_student": string,"p_template": string,"p_with_membership": boolean }; Returns: Json
+                           },
+"set_consent":
+{ Args: { "p_granted": boolean,"p_kind": string,"p_note": string,"p_student": string,"p_version": string }; Returns: Json
                            },
 "set_session_teachers":
 { Args: { "p_session": string,"p_teachers": (string)[],"p_whole_schedule": boolean }; Returns: Json

@@ -1,9 +1,10 @@
 name: Prod health check
 
-# Daily: the app answers and Supabase is not paused. A failed run emails the repo owner (GitHub default).
+# Every 30 minutes: the app answers, it has not thrown 5 or more errors in the last hour, the nightly job ran, and
+# Supabase is not paused. A failed run emails the repo owner (GitHub default).
 on:
   schedule:
-    - cron: "0 1 * * *" # 08:00 Bangkok, before classes
+    - cron: "*/30 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -18,6 +19,10 @@ jobs:
         run: |
           code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 20 "${{ vars.APP_URL }}/login")
           echo "app /login → $code"; test "$code" = "200"
+      - name: App errors and nightly job (docs/mvp2.2/contracts.md, S-010)
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 20 "${{ vars.APP_URL }}/api/health")
+          echo "app /api/health → $code"; test "$code" = "200"
       - name: Supabase auth (fails when the project is paused)
         run: |
           code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 20 -H "apikey: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}" "${{ vars.NEXT_PUBLIC_SUPABASE_URL }}/auth/v1/health")

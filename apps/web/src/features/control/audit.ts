@@ -1,3 +1,4 @@
+import type { Database } from "@/lib/database.types";
 import { todayInBangkok } from "@/lib/utils";
 
 /** Every `audit_logs.action` the migrations write; each has a Thai label at `control.audit.actions.<action>`. */
@@ -22,21 +23,132 @@ export const AUDIT_ACTIONS = [
   "void_document",
   "import_students",
   "link_parent",
+  "create_setting",
+  "update_setting",
+  "delete_setting",
+  "set_consent",
+  "export_sales",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
-export const AUDIT_ENTITIES = [
-  "attendances",
-  "registrations",
-  "students",
+/** Tables with the `audit_direct_write` trigger (docs/mvp2.2/contracts.md); each has a Thai label at `control.audit.tables.<table>`. */
+export const AUDIT_TABLES = [
+  "belt_ranks",
+  "branch_settings",
+  "branches",
+  "class_schedules",
   "class_sessions",
-  "orders",
-  "student_packages",
-  "bookings",
-  "documents",
+  "competition_results",
+  "competitions",
+  "exam_rounds",
+  "exam_topics",
+  "holidays",
+  "package_templates",
+  "payroll_runs",
+  "posts",
+  "price_settings",
+  "product_variants",
+  "products",
+  "profile_branches",
+  "profiles",
+  "promotions",
+  "review_queue",
+  "teacher_days",
+  "teachers",
+  "transactions",
+  "uniform_sizes",
 ] as const;
 
-/** `data` keys shown in the details column (in this order); ids are left out. */
+/** Columns nobody types in: never shown and never counted. */
+export const TECHNICAL_COLUMNS = ["id", "created_at", "updated_at"] as const;
+
+/** How a stored value is written on screen. `limit` and `scope` have a meaning when empty (ไม่จำกัด, ทุกสาขา); `private` never shows one. */
+export type ValueKind =
+  | "text"
+  | "money"
+  | "percent"
+  | "yesNo"
+  | "time"
+  | "weekday"
+  | "role"
+  | "branch"
+  | "scope"
+  | "person"
+  | "price"
+  | "language"
+  | "limit"
+  | "private";
+
+type Tables = Database["public"]["Tables"];
+/** Every column of a table, so a column added by a later migration does not compile until it has a label. */
+type AllColumns<T extends keyof Tables> = Record<Exclude<keyof Tables[T]["Row"], (typeof TECHNICAL_COLUMNS)[number]>, ValueKind>;
+
+/**
+ * Tables with a screen: every column in the order shown, each with a Thai label at `control.audit.columns.<table>.<column>`.
+ * Columns of the other tables are only counted. `students` lists what `update_student` can change.
+ */
+export const AUDIT_COLUMNS = {
+  branches: {
+    name: "text",
+    legal_name: "text",
+    tax_id: "text",
+    tax_branch_code: "text",
+    address: "text",
+    code: "text",
+    open_hours: "private",
+  } satisfies AllColumns<"branches">,
+  branch_settings: {
+    branch_id: "branch",
+    vat_enabled: "yesNo",
+    vat_inclusive: "yesNo",
+    vat_rate: "percent",
+    promptpay_id: "text",
+    bank_account: "text",
+  } satisfies AllColumns<"branch_settings">,
+  package_templates: {
+    name: "text",
+    price: "money",
+    sessions: "limit",
+    duration_days: "text",
+    makeup_allowed: "text",
+    branch_id: "scope",
+    is_active: "yesNo",
+    sort_order: "text",
+  } satisfies AllColumns<"package_templates">,
+  price_settings: { key: "price", amount: "money", branch_id: "scope" } satisfies AllColumns<"price_settings">,
+  class_schedules: {
+    branch_id: "branch",
+    weekday: "weekday",
+    starts_at: "time",
+    ends_at: "time",
+    capacity: "limit",
+    is_active: "yesNo",
+  } satisfies AllColumns<"class_schedules">,
+  profiles: {
+    role: "role",
+    full_name: "text",
+    email: "text",
+    locale: "language",
+    line_user_id: "private",
+    notify_channels: "private",
+  } satisfies AllColumns<"profiles">,
+  profile_branches: { profile_id: "person", branch_id: "branch" } satisfies AllColumns<"profile_branches">,
+  students: {
+    nickname: "text",
+    first_name: "text",
+    last_name: "text",
+    first_name_en: "text",
+    last_name_en: "text",
+    height_cm: "text",
+    weight_kg: "text",
+    uniform_size: "text",
+    medical_notes: "private",
+    emergency_name: "private",
+    emergency_phone: "private",
+  } satisfies Partial<AllColumns<"students">>,
+};
+
+/** `data` keys of the other actions shown in the details column (in this order); ids are left out. */
 export const AUDIT_FIELDS = [
   "doc_no",
   "total",
@@ -53,6 +165,13 @@ export const AUDIT_FIELDS = [
   "to",
   "with_membership",
   "packages",
+  "transferred_on",
+  "paid_on",
+  "kind",
+  "granted",
+  "by",
+  "month",
+  "rows",
   "request_reason",
   "reason",
   "note",
