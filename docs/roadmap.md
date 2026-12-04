@@ -63,13 +63,11 @@ after the demo run on staging. Receipts (#27) are on `main` too; what is left of
 | **MVP4b** | Payroll: rates, record of who taught, own teaching days, month close, pay, expense row | #22, #23, #24 | Spec v1, answers 118–121 |
 | | Payslip, withholding tax, social security | #100 | answer 108 |
 
-Known traps, checked in the code on 2026-12-04:
-- `record_checkin` adds 1 to `exam_counter` for **every** class. MVP3a must count Basic only, before MVP4a.
-- The CSV import has no exam-count column, so imported students start at 0. Fix in MVP3a, before real exams.
+Known traps, checked in the code on 2026-12-05 (three more were fixed in MVP3a: exam count, import, early renewal):
 - Nothing writes `attendance_teachers`, so `build_teacher_days` would mark every teacher absent. MVP4b starts there.
 - A holiday added after classes are generated does not cancel them, and there is no holiday screen (MVP3b).
 - `is_makeup` / `makeup_used` exist as columns, but no function uses them (MVP3b).
-- `queue_after` is never set, so a package renewed early does not wait for the old one to finish (MVP3a).
+- A booking that ends as "ขาด" does not use up a session, because `sessions_used` counts check-ins only (MVP3b, with leave).
 - No function changes a student's belt after approval or import (MVP4a).
 
 MVP4a and MVP4b run side by side after one shared migration. MVP4b waits for the labour-law answer (112).

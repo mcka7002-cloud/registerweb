@@ -9,7 +9,7 @@ Supabase ของระบบ: `supabase/migrations` (schema, RLS, ฟังก
 | `pnpm db:test` | รัน migrations บน Postgres เปล่า + `supabase/tests/*_test.sql` ทุกไฟล์ (ใช้ `DATABASE_URL`) |
 | `pnpm db:types` | สร้าง TypeScript types ให้ `apps/web` |
 
-`pnpm db:reset` รัน `supabase/seed.sql` ด้วย: สาขา BKK, ตารางคลาส, ผู้ใช้ทดสอบ `*@demo.test` (รหัสผ่านอยู่ในหัวไฟล์ seed, local เท่านั้น)
+`pnpm db:reset` รัน `supabase/seed.sql` ด้วย: สาขา BKK และ TWO, ตารางคลาส, ผู้ใช้ทดสอบ `*@demo.test` (รหัสผ่านอยู่ในหัวไฟล์ seed, local เท่านั้น)
 
 > **ห้ามรัน `seed.sql` บน cloud** (สร้างบัญชีที่มีรหัสผ่านเขียนไว้ในไฟล์ และ repo นี้เป็น public)
 
@@ -21,7 +21,7 @@ Supabase ของระบบ: `supabase/migrations` (schema, RLS, ฟังก
 2. แก้อีเมลใน `DECLARE` ด้านบนของไฟล์
 3. วางทั้งไฟล์ใน Supabase → SQL Editor → Run (ทำทั้งหมดหรือไม่ทำเลย)
 
-ได้: สาขา BKK (VAT 7% รวมในราคา), คลาส จ./พ./ศ. 17:00 และ ส. 10:00 ล่วงหน้า 4 สัปดาห์, กำหนด role และสาขา,
+ได้: สาขา BKK (VAT 7% รวมในราคา), คลาส จ./พ./ศ. 17:00 และ ส. 10:00 ล่วงหน้า 4 สัปดาห์, สาขาสอง `TWO` ที่มีคลาสทุกประเภท, กำหนด role และสาขา,
 นักเรียนตัวอย่าง 2 คนที่ขายแพ็กเกจ + ค่าสมาชิกและจองคลาสแล้ว และใบสมัครรออนุมัติ 1 ใบไว้สาธิต
 รันซ้ำได้ (นักเรียนตัวอย่างสร้างครั้งเดียว) · ไม่มีสคริปต์ลบ เพราะใบเสร็จ การชำระเงิน และ audit ลบไม่ได้
 
