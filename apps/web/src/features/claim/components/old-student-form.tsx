@@ -130,13 +130,22 @@ function OldStudentForm({
       return;
     }
     startTransition(async () => {
-      const res = await addOldStudent({ branchId: branch.id, row: oldStudentRow(form, packages) });
+      let res: Awaited<ReturnType<typeof addOldStudent>>;
+      try {
+        res = await addOldStudent({ branchId: branch.id, row: oldStudentRow(form, packages) });
+      } catch (err) {
+        // No answer: the student may have been made all the same.
+        console.error("[OldStudentForm]", err);
+        toast.error(t("sendFailed"));
+        return;
+      }
       if (!res.ok) {
         toast.error(tRoot(errorKey(res.code)));
         return;
       }
       const { errors: wrong, created } = res.data;
       if (created) {
+        toast.dismiss();
         onCreated({ ...created, name: `${form.first_name.trim()} ${form.last_name.trim()}`, branch });
         window.scrollTo({ top: 0 });
         return;
@@ -164,7 +173,7 @@ function OldStudentForm({
   return (
     <>
       <PageHeader title={t("title")} description={t("lead")} desktopTitleOnly />
-      <form ref={formRef} onSubmit={submit} className="grid gap-6" noValidate>
+      <form ref={formRef} onSubmit={submit} className="grid grid-cols-[minmax(0,1fr)] gap-6" noValidate>
         <Card className={GROUP}>
           <h2 className={GROUP_TITLE}>{t("student")}</h2>
           <div className="grid items-start gap-4 sm:grid-cols-2">
@@ -229,7 +238,10 @@ function OldStudentForm({
             <h2 className={GROUP_TITLE}>{t("carry")}</h2>
             <p className="text-meta text-muted-foreground">{t("carryHint")}</p>
           </div>
-          <Field {...field("package")} hint={branch && packages.length === 0 ? t("noPackages", { branch: branch.name }) : undefined}>
+          <Field
+            {...field("package")}
+            hint={branch && packages.length === 0 ? t("noPackages", { branch: branch.name }) : chosen ? undefined : t("noPackageHint")}
+          >
             <Select value={chosen?.id ?? NO_PACKAGE} onValueChange={(v) => set("package", v === NO_PACKAGE ? "" : v)} disabled={!branch}>
               <SelectTrigger {...control("package")} className="w-full">
                 <SelectValue />

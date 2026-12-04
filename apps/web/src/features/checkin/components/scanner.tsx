@@ -19,6 +19,8 @@ import {
   type CheckinResult,
 } from "../kiosk";
 import type { SessionBoard } from "../queries";
+import { useKioskClaim } from "../use-kiosk-claim";
+import { ClaimPanel } from "./claim-panel";
 import { ClassPanel, type RecentCheckin } from "./class-panel";
 import { Keypad } from "./keypad";
 import { ResultScreen, type Outcome } from "./result-screen";
@@ -61,7 +63,7 @@ interface Shown {
 }
 
 /**
- * The kiosk (Figma K1, K1b, K1c and the result screens K2–K3f).
+ * The kiosk (Figma K1, K1b, K1c, K7 and the result screens K2–K3f).
  * A Bluetooth scanner types the code like a keyboard and presses Enter. The code field keeps focus, and a
  * window key listener catches keys when focus is elsewhere (after a tap on a result), so no tap is needed first.
  */
@@ -97,6 +99,9 @@ export function Scanner({
   const t = useTranslations("checkin");
   const router = useRouter();
   const online = useOnline();
+  /** K7: a teacher opened a QR for a parent. It takes the scan area; the result screens lie over it. */
+  const { claim, close: closeClaim } = useKioskClaim(branchId);
+  const showKeypad = online && !claim;
 
   const inputRef = useRef<HTMLInputElement>(null);
   const codeRef = useRef("");
@@ -327,7 +332,7 @@ export function Scanner({
       />
 
       <main
-        className={cn("flex min-w-0 flex-1 flex-col gap-7 px-8 py-10 lg:px-14 lg:py-12", !online && "justify-center")}
+        className={cn("flex min-w-0 flex-1 flex-col gap-7 px-8 py-10 lg:px-14 lg:py-12", !online && !claim && "justify-center")}
       >
         {!online ? (
           <div className="flex w-full items-center gap-4 rounded-2xl border-[1.5px] border-warning-foreground bg-warning px-6 py-4">
@@ -339,21 +344,25 @@ export function Scanner({
           </div>
         ) : null}
 
-        <section className="flex w-full flex-col items-center gap-2.5 rounded-3xl border-4 border-gold bg-card px-8 py-7 text-center">
-          <ScanLine size={88} className="text-gold-foreground" strokeWidth={1.5} absoluteStrokeWidth aria-hidden />
-          <h2 className="text-[32px] leading-[1.35] text-foreground lg:text-display lg:leading-[1.35]">{t("scan.title")}</h2>
-          <p className="text-xl text-muted-foreground">{t("scan.hint")}</p>
-        </section>
+        {claim ? (
+          <ClaimPanel claim={claim} onClose={closeClaim} />
+        ) : (
+          <section className="flex w-full flex-col items-center gap-2.5 rounded-3xl border-4 border-gold bg-card px-8 py-7 text-center">
+            <ScanLine size={88} className="text-gold-foreground" strokeWidth={1.5} absoluteStrokeWidth aria-hidden />
+            <h2 className="text-[32px] leading-[1.35] text-foreground lg:text-display lg:leading-[1.35]">{t("scan.title")}</h2>
+            <p className="text-xl text-muted-foreground">{t("scan.hint")}</p>
+          </section>
+        )}
 
         <form
           onSubmit={(e) => {
             e.preventDefault();
             void submit(codeRef.current);
           }}
-          // Offline (K1b) shows no keypad, but the field stays so a scan still reaches it and shows K3d.
-          className={online ? "flex w-full flex-col gap-7" : "sr-only"}
+          // Offline (K1b) and beside a QR (K7) there is no keypad, but the field stays: a scan still reaches it.
+          className={showKeypad ? "flex w-full flex-col gap-7" : "sr-only"}
         >
-          <label htmlFor="kiosk-code" className={online ? "text-xl font-semibold text-muted-foreground" : undefined}>
+          <label htmlFor="kiosk-code" className={showKeypad ? "text-xl font-semibold text-muted-foreground" : undefined}>
             {t("scan.forgot")}
           </label>
           <input
@@ -370,12 +379,12 @@ export function Scanner({
             enterKeyHint="go"
             placeholder={t("scan.placeholder")}
             className={
-              online
+              showKeypad
                 ? "h-[88px] w-full min-w-0 rounded-[20px] bg-card px-7 text-[26px] leading-[1.35] tracking-wide text-foreground caret-primary outline-none placeholder:text-muted-foreground"
                 : "w-px"
             }
           />
-          {online ? (
+          {showKeypad ? (
             <Keypad
               // Tapped only if the whole code was: digits added to a typed or scanned code leave it as it is.
               onDigit={(d) => setCode(keypadAppend(codeRef.current, d), codeRef.current === "" || tappedRef.current)}

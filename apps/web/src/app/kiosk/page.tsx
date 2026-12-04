@@ -5,6 +5,7 @@ import { BrandLogo, Mascot } from "@/components/brand";
 import { SignOutButton } from "@/components/sign-out-button";
 import { Button } from "@/components/ui/button";
 import { StatusPill } from "@/components/ui/status-pill";
+import { ClaimWatcher } from "@/features/checkin/components/claim-panel";
 import { Scanner } from "@/features/checkin/components/scanner";
 import { bangkokTimeOfDay, hhmm, pickCurrentSession } from "@/features/checkin/kiosk";
 import { getSessionBoard, listKioskBranches, listSessions } from "@/features/checkin/queries";
@@ -95,7 +96,10 @@ export default async function KioskPage({
     return (
       <KioskFrame title={`${t("chooseSession")} · ${branch.name}`} subtitle={todayLabel} logoAlt={logoAlt}>
         {sessions.length === 0 ? (
-          <p className="text-2xl text-muted-foreground">{t("noSessions")}</p>
+          <>
+            <p className="text-2xl text-muted-foreground">{t("noSessions")}</p>
+            <ClaimWatcher branchId={branch.id} />
+          </>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {sessions.map((s) => (

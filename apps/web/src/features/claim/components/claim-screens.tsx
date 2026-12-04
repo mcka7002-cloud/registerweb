@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { LogOut } from "lucide-react";
 import { BrandLogo } from "@/components/brand";
 import { Button } from "@/components/ui/button";
+import { Phrases } from "@/features/portal/components/screen-parts";
 import type { Me } from "@/lib/auth";
 import { claimPath } from "../details";
 
@@ -41,8 +42,12 @@ async function Notice({ title, body, children }: { title: string; body: string; 
       <div className="flex w-full flex-col items-start gap-7 px-7">
         <BrandLogo alt={t("logoAlt")} priority className="h-[79px]" />
         <div className="grid w-full gap-2.5">
-          <h1 className="text-[1.875rem] leading-[1.35]">{title}</h1>
-          <p className="text-body text-muted-foreground">{body}</p>
+          <h1 className="text-[1.875rem] leading-[1.35]">
+            <Phrases text={title} />
+          </h1>
+          <p className="text-body text-muted-foreground">
+            <Phrases text={body} />
+          </p>
         </div>
       </div>
       <div className="min-h-10 flex-1" />

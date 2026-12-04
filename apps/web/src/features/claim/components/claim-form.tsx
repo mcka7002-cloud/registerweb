@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Check } from "lucide-react";
@@ -88,7 +89,6 @@ function ConsentBox({
  */
 export function ClaimForm({ token, info }: { token: string; info: ClaimInfo }) {
   const t = useTranslations("claim.link");
-  const tConsent = useTranslations("register.fields");
   const tRoot = useTranslations();
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
@@ -96,6 +96,9 @@ export function ClaimForm({ token, info }: { token: string; info: ClaimInfo }) {
   const [problem, setProblem] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
+  /** The wording of the application form: in the first person for an adult (`register.adult`), where it has one. */
+  const consent = (key: "pdpaTitle" | "pdpa" | "pdpaLink" | "healthTitle" | "health" | "publishTitle" | "publish") =>
+    tRoot(info.adult && tRoot.has(`register.adult.${key}`) ? `register.adult.${key}` : `register.fields.${key}`);
   const textFor = (code: string) => (t.has(`errors.${code}`) ? t(`errors.${code}`) : tRoot(errorKey(code)));
 
   function refuse(code: string, fields: ClaimField[]) {
@@ -121,6 +124,7 @@ export function ClaimForm({ token, info }: { token: string; info: ClaimInfo }) {
         return;
       }
       if (res.ok) {
+        toast.dismiss();
         toast.success(t("done", { name: info.nickname ?? info.name }));
         // replace: the link is used up, so "back" must not return to it
         router.replace(`/portal?s=${res.studentId}`);
@@ -185,8 +189,8 @@ export function ClaimForm({ token, info }: { token: string; info: ClaimInfo }) {
               {field("medical_notes", { required: false, maxLength: 1000 })}
               <ConsentBox
                 name="health"
-                title={tConsent("healthTitle")}
-                body={tConsent("health")}
+                title={consent("healthTitle")}
+                body={consent("health")}
                 error={errorOf("health")}
                 onTick={() => clear("health")}
               />
@@ -217,8 +221,8 @@ export function ClaimForm({ token, info }: { token: string; info: ClaimInfo }) {
           <h2 className={GROUP_TITLE}>{t("consent")}</h2>
           <ConsentBox
             name="pdpa"
-            title={tConsent("pdpaTitle")}
-            body={tConsent("pdpa")}
+            title={consent("pdpaTitle")}
+            body={consent("pdpa")}
             required
             error={errorOf("pdpa")}
             onTick={() => clear("pdpa")}
@@ -230,13 +234,13 @@ export function ClaimForm({ token, info }: { token: string; info: ClaimInfo }) {
               rel="noopener"
               className="ml-[34px] inline-flex min-h-11 w-fit items-center text-meta font-medium text-primary underline underline-offset-4"
             >
-              {tConsent("pdpaLink")}
+              {consent("pdpaLink")}
             </a>
           </ConsentBox>
           <ConsentBox
             name="publish"
-            title={tConsent("publishTitle")}
-            body={tConsent("publish")}
+            title={consent("publishTitle")}
+            body={consent("publish")}
             error={errorOf("publish")}
             onTick={() => clear("publish")}
           />
@@ -244,7 +248,21 @@ export function ClaimForm({ token, info }: { token: string; info: ClaimInfo }) {
       ) : null}
 
       <div className="sticky bottom-0 z-30 -mx-5 mt-auto grid gap-3 border-t bg-card px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        {problem ? <ErrorBox title={t("failed")} body={textFor(problem)} /> : null}
+        {problem ? (
+          <ErrorBox
+            title={t("failed")}
+            body={
+              <>
+                {textFor(problem)}
+                {problem === "ALREADY_LINKED" ? (
+                  <Link href="/portal" className="flex min-h-11 w-fit items-center font-semibold text-primary underline underline-offset-4">
+                    {t("toPortal")}
+                  </Link>
+                ) : null}
+              </>
+            }
+          />
+        ) : null}
         <Button type="submit" size="lg" disabled={pending} className="w-full">
           {pending ? t("submitting") : t("submit")}
         </Button>

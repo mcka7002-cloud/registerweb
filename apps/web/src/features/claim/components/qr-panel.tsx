@@ -121,7 +121,7 @@ export function QrPanel({
   const KioskIcon = onKiosk ? CircleAlert : MonitorSmartphone;
   return (
     <div className={cn("flex flex-col gap-5", !narrow && "lg:flex-row lg:items-start lg:gap-8")}>
-      <div className="grid shrink-0 justify-items-center gap-1 self-center lg:self-start">
+      <div className={cn("grid shrink-0 justify-items-center gap-1 self-center", !narrow && "lg:self-start")}>
         <ClaimQr token={claim.token} alt={t("alt", { name: studentName })} className="w-[220px] p-6" />
         <Button type="button" variant="ghost" className="min-h-11 text-muted-foreground" onClick={copyLink}>
           <Link2 aria-hidden />
