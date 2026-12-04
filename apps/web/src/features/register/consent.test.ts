@@ -67,6 +67,16 @@ describe("consentAnswer", () => {
   });
 });
 
+describe("the consent texts of an adult (#110)", () => {
+  it("speak for the student, never for a child or a parent", () => {
+    const { pdpaTitle, pdpa, healthTitle, health, publishTitle, publish } = register.adult;
+    for (const text of [pdpaTitle, pdpa, healthTitle, health, publishTitle, publish]) {
+      expect(text).toContain("ฉัน");
+      expect(text).not.toMatch(/ผู้ปกครอง|ลูก/);
+    }
+  });
+});
+
 describe("the archive of consent texts", () => {
   it("holds every text of the current version, word for word", () => {
     const file = path.resolve(__dirname, `../../../../../docs/privacy/consent-${CONSENT_VERSION}-th.md`);

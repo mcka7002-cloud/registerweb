@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Check, Plus, Trash2 } from "lucide-react";
@@ -9,10 +9,12 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useRunAction } from "@/features/admin/use-run-action";
+import { isAdult } from "@/features/register/age";
 import { approveRegistration } from "../actions";
 import type { RegistrationPayload } from "../queries";
 import { TextField } from "./text-field";
 
+/** Field, input type, required ("adult" = only from 20 years old, who has no guardian to call). */
 const STUDENT_FIELDS = [
   ["first_name", "text", true],
   ["last_name", "text", true],
@@ -24,8 +26,9 @@ const STUDENT_FIELDS = [
   ["weight_kg", "number", false],
   ["uniform_size", "text", false],
   ["medical_notes", "text", false],
-  ["emergency_name", "text", false],
-  ["emergency_phone", "tel", false],
+  ["phone", "tel", "adult"],
+  ["emergency_name", "text", "adult"],
+  ["emergency_phone", "tel", "adult"],
 ] as const;
 type FieldKey = (typeof STUDENT_FIELDS)[number][0] | "gender";
 
@@ -74,6 +77,12 @@ export function ApproveForm({
     })),
   );
 
+  const [guardianMissing, setGuardianMissing] = useState(false);
+  const addGuardianRef = useRef<HTMLButtonElement>(null);
+
+  // From the date in the form: the teacher may correct it here.
+  const adult = isAdult(fields.birth_date);
+  const noGuardianError = guardianMissing && !adult && guardians.length === 0;
   const noteDropped = !healthConsent && str(payload.medical_notes).trim() !== "";
   const healthHint = noteDropped ? t("review.noteNotKept") : healthConsent ? undefined : t("review.noHealthConsent");
 
@@ -83,6 +92,11 @@ export function ApproveForm({
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (!adult && guardians.length === 0) {
+      setGuardianMissing(true);
+      addGuardianRef.current?.focus();
+      return;
+    }
     run(
       () =>
         approveRegistration({
@@ -119,7 +133,7 @@ export function ApproveForm({
             id={`a-${k}`}
             label={t(`fields.${k}`)}
             type={type}
-            required={required}
+            required={required === "adult" ? adult : required}
             disabled={k === "medical_notes" && !healthConsent}
             hint={k === "medical_notes" ? healthHint : undefined}
             value={fields[k]}
@@ -143,6 +157,7 @@ export function ApproveForm({
 
       <fieldset className="grid gap-4">
         <legend className="mb-2 font-semibold">{t("review.guardians")}</legend>
+        {adult && guardians.length === 0 ? <p className="text-label text-muted-foreground">{t("detail.noGuardiansAdult")}</p> : null}
         {guardians.map((g, i) => (
           <div key={i} className="grid gap-4 rounded-md border p-3 sm:grid-cols-2">
             <div className="flex items-center justify-between sm:col-span-2">
@@ -150,7 +165,7 @@ export function ApproveForm({
               <Button
                 type="button"
                 variant="ghost"
-                size="sm"
+                className="min-h-11"
                 onClick={() => setGuardians((gs) => gs.filter((_, j) => j !== i))}
               >
                 <Trash2 /> {t("review.removeGuardian")}
@@ -164,17 +179,24 @@ export function ApproveForm({
         ))}
         {guardians.length < 2 ? (
           <Button
+            ref={addGuardianRef}
             type="button"
             variant="outline"
-            className="justify-self-start"
+            className="min-h-11 justify-self-start"
+            aria-describedby={noGuardianError ? "a-guardian-error" : undefined}
             onClick={() => setGuardians((gs) => [...gs, { full_name: "", nickname: "", relation: "", phones: "" }])}
           >
             <Plus /> {t("review.addGuardian")}
           </Button>
         ) : null}
+        {noGuardianError ? (
+          <p id="a-guardian-error" role="alert" className="text-label font-semibold text-primary">
+            {t("review.guardianRequired")}
+          </p>
+        ) : null}
       </fieldset>
 
-      <Button type="submit" disabled={pending} className="justify-self-start">
+      <Button type="submit" disabled={pending} className="min-h-11 justify-self-start">
         <Check /> {t("review.approve")}
       </Button>
     </form>
