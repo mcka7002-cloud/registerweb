@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { Hand, ScanLine } from "lucide-react";
+import { Hand, ScanLine, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { StatusPill } from "@/components/ui/status-pill";
 import { BeltIcon } from "@/features/belts/belt";
 import { ageInYears } from "@/features/students/format";
 import type { SessionTrialRow } from "@/features/trial/queries";
 import { cn } from "@/lib/utils";
-import type { RosterRow } from "../queries";
+import type { RosterRow } from "../roster";
 import { CareSheet } from "./care-sheet";
 import { CheckinSheet } from "./checkin-sheet";
 import { VoidAttendanceDialog } from "./void-attendance-dialog";
@@ -18,7 +18,7 @@ const timeBkk = (iso: string) =>
 /**
  * Class roster (Figma T1 "Roster"): white card, one row per student — belt, nickname (with the "ข้อควรระวัง" mark, T1c)
  * over full name, and on the right "มาแล้ว HH:MM" or the "เช็คชื่อแทน" sheet. Trial students (not students yet) follow
- * with a gold pill and "ประเมิน".
+ * with a gold pill and "ประเมิน". A student who moved to another branch keeps a row without name, belt or actions.
  * `detailed` (the class page) adds each check-in's method, reason, who recorded it, and the admin's void button.
  */
 export async function RosterList({
@@ -56,18 +56,28 @@ export async function RosterList({
         const { student, bookingStatus, attendances } = r;
         const active = attendances.filter((a) => !a.voided_at);
         const arrived = active[0];
-        const showCheckin = canCheckin && !arrived && bookingStatus === "booked";
+        const showCheckin = student !== null && canCheckin && !arrived && bookingStatus === "booked";
         return (
-          <li key={student.id} className="grid grid-cols-[minmax(0,1fr)] gap-2 py-3">
+          <li key={r.key} className="grid grid-cols-[minmax(0,1fr)] gap-2 py-3">
             <div className="flex items-center gap-3">
-              <BeltIcon rankId={student.beltRankId} title={student.belt ?? undefined} className="h-[17px]" />
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <p className="max-w-full truncate text-body font-semibold">{student.nickname ?? student.name}</p>
-                  {student.care ? <CareSheet name={student.nickname ?? student.name} care={student.care} /> : null}
-                </div>
-                <p className="truncate text-meta text-muted-foreground">{student.nickname ? student.name : student.code}</p>
-              </div>
+              {student ? (
+                <>
+                  <BeltIcon rankId={student.beltRankId} title={student.belt ?? undefined} className="h-[17px]" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <p className="max-w-full truncate text-body font-semibold">{student.nickname ?? student.name}</p>
+                      {student.care ? <CareSheet name={student.nickname ?? student.name} care={student.care} /> : null}
+                    </div>
+                    <p className="truncate text-meta text-muted-foreground">{student.nickname ? student.name : student.code}</p>
+                  </div>
+                </>
+              ) : (
+                <>
+                  {/* as wide as the belt in the other rows */}
+                  <UserRound className="h-[17px] w-[25px] shrink-0 text-subtle-foreground" aria-hidden />
+                  <p className="min-w-0 flex-1 text-label text-muted-foreground">{tr("movedAway")}</p>
+                </>
+              )}
               {arrived ? (
                 <StatusPill tone="ok">{t("arrived", { time: timeBkk(arrived.recorded_at) })}</StatusPill>
               ) : showCheckin ? (

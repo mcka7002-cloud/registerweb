@@ -33,9 +33,12 @@ const SUBJECT_COLUMNS: Record<string, string> = {
   students: "first_name, last_name",
 };
 
+/** Actions on a student without "changes": the history still has to say which student. */
+const NAMED_ACTIONS = new Set(["set_consent", "move_student", "add_old_student", "open_claim", "claim_student", "unlink_parent"]);
+
 type SubjectRow = { action: string; entity: string; entity_id: string | null; data: Record<string, unknown> | null };
 const hasSubject = (r: SubjectRow): r is SubjectRow & { entity_id: string } =>
-  r.entity_id !== null && r.entity in SUBJECT_COLUMNS && (r.action === "set_consent" || (!!r.data && "changes" in r.data));
+  r.entity_id !== null && r.entity in SUBJECT_COLUMNS && (NAMED_ACTIONS.has(r.action) || (!!r.data && "changes" in r.data));
 
 async function listSubjects(rows: SubjectRow[]): Promise<Map<string, Record<string, unknown>>> {
   const wanted = rows.filter(hasSubject);
@@ -100,7 +103,10 @@ export async function listAuditLogs(f: AuditFilters): Promise<{ rows: AuditRow[]
       .filter((v): v is string => typeof v === "string");
   const [people, branches, subjects] = await Promise.all([
     profileNames([...page.map((r) => r.actor_id), ...idsIn("profile_id")]),
-    branchNames(idsIn("branch_id")),
+    branchNames([
+      ...idsIn("branch_id"),
+      ...page.flatMap((r) => [r.data?.from_branch, r.data?.to_branch]).filter((v): v is string => typeof v === "string"),
+    ]),
     listSubjects(page),
   ]);
   return {
