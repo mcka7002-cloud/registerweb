@@ -146,7 +146,7 @@ async function RegistrationDetail({ id }: { id: string }) {
             <User className="size-7 text-muted-foreground" />
           </span>
         )}
-        <div className="grid min-w-0 flex-1 gap-0.5">
+        <div className="grid min-w-[60%] flex-1 gap-0.5 sm:min-w-0">
           <h2 className="font-heading text-2xl font-medium">{title}</h2>
           <p className="text-meta text-muted-foreground">
             {t("review.sent", { date: formatThaiDateTimeText(reg.created_at) })} · {hasPhoto ? t("review.hasPhoto") : t("review.noPhoto")}

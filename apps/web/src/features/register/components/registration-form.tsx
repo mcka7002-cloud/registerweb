@@ -145,6 +145,7 @@ function ConsentBox({
 }) {
   const [on, setOn] = useState(false);
   const error = on ? undefined : problem;
+  const [titleText, optional] = title.split(/ (?=\()/);
   const invalid = error != null;
   return (
     <div className="grid gap-1.5">
@@ -171,7 +172,9 @@ function ConsentBox({
         </span>
         <span className="grid min-w-0 flex-1 gap-0.5">
           <span className="text-label font-medium">
-            {title}
+            {titleText}
+            {/* Goes to the next line as a whole, like the star. */}
+            {optional ? <> <span className="inline-block">{optional}</span></> : null}
             {required ? <span aria-hidden>{"\u00a0*"}</span> : null}
           </span>
           <span className="text-meta text-muted-foreground">{body}</span>
