@@ -58,7 +58,7 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
       ) : null}
       {current.classesRequired ? <ExamCard done={current.examCounter} required={current.classesRequired} /> : null}
       <ClassesCard student={current} />
-      <ConsentSection studentId={current.id} consents={consents} />
+      <ConsentSection studentId={current.id} adult={current.adult} consents={consents} />
       {waiting.length > 0 ? <WaitingCard items={waiting} /> : null}
     </div>
   );

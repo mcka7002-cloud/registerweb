@@ -451,6 +451,8 @@ select pg_temp.check((select bool_and(g = w) from (values
    (pg_temp.reg(jsonb_build_object('birth_date', (pg_temp.today() - interval '20 years')::date)), 'EMERGENCY_REQUIRED'),
    (pg_temp.reg(jsonb_build_object('birth_date', (pg_temp.today() - interval '20 years')::date + 1)), 'GUARDIAN_REQUIRED')) t(g, w)), 'เด็กต้องมีผู้ปกครอง · ครบ 20 ปีวันนี้ต้องมีเบอร์ตัวเองและผู้ติดต่อฉุกเฉิน');
 select pg_temp.as_user('a0000000-0000-0000-0000-000000000003');
+select pg_temp.check(pg_temp.err($q$select public.approve_registration((select id from public.registrations where payload ->> 'birth_date' = '2017-01-01'), '{"guardians":[]}')$q$) = 'GUARDIAN_REQUIRED'
+  and pg_temp.err($q$select public.approve_registration((select id from public.registrations where payload ->> 'birth_date' = '1997-01-01'), '{"emergency_phone":""}')$q$) = 'EMERGENCY_REQUIRED', 'ตอนอนุมัติก็เอาผู้ปกครองของเด็ก หรือผู้ติดต่อฉุกเฉินของผู้ใหญ่ออกไม่ได้');
 select (public.approve_registration((select id from public.registrations where payload ->> 'birth_date' = '1997-01-01'), '{}') ->> 'student_id') as adult \gset
 select pg_temp.check((select phone = '0812345678' and emergency_name = 'เอ' and emergency_phone = '0812345670' from public.students where id = :'adult')
   and not exists (select 1 from public.guardians where student_id = :'adult'), 'อนุมัติผู้ใหญ่: เก็บเบอร์ตัวเองและผู้ติดต่อฉุกเฉิน ไม่มีผู้ปกครอง');

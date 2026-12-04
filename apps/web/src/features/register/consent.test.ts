@@ -81,7 +81,9 @@ describe("the archive of consent texts", () => {
   it("holds every text of the current version, word for word", () => {
     const file = path.resolve(__dirname, `../../../../../docs/privacy/consent-${CONSENT_VERSION}-th.md`);
     const archive = readFileSync(file, "utf8");
-    const { pdpaTitle, pdpa, healthTitle, health, publishTitle, publish } = register.fields;
-    for (const text of [pdpaTitle, pdpa, healthTitle, health, publishTitle, publish]) expect(archive).toContain(text);
+    for (const texts of [register.fields, register.adult]) {
+      const { pdpaTitle, pdpa, healthTitle, health, publishTitle, publish } = texts;
+      for (const text of [pdpaTitle, pdpa, healthTitle, health, publishTitle, publish]) expect(archive).toContain(text);
+    }
   });
 });

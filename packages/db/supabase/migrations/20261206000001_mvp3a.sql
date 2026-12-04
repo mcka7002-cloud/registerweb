@@ -606,7 +606,7 @@ end $$;
 create trigger registrations_contacts before insert on public.registrations
   for each row when (current_user = 'authenticated') execute function public.registrations_contacts();
 
--- เหมือนเดิม + students.phone
+-- เหมือนเดิม + students.phone + ตรวจว่ามีคนให้ติดต่อ (ครูแก้ใบสมัครก่อนอนุมัติได้ จึงเอาผู้ปกครองคนสุดท้ายออกไม่ได้)
 create or replace function public.approve_registration(p_registration uuid, p_student jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
@@ -632,6 +632,7 @@ begin
      or coalesce(src ->> 'birth_date', '') = '' then
     raise exception 'FIELDS_REQUIRED';
   end if;
+  perform public._check_contacts((src ->> 'birth_date')::date, src);
 
   v_notes := nullif(btrim(coalesce(src ->> 'medical_notes', '')), '');
   if v_notes is not null and not r.health_consent then raise exception 'HEALTH_CONSENT_REQUIRED'; end if;

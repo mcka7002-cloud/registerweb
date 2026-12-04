@@ -16,6 +16,7 @@ import { CancelBookingButton } from "@/features/booking/components/cancel-bookin
 import { listBookingsFrom, listUpcomingSessions, type SessionOption } from "@/features/booking/queries";
 import { ParentAccounts } from "@/features/claim/components/parent-accounts";
 import { MoveBranchButton } from "@/features/move/components/move-branch-button";
+import { isAdult } from "@/features/register/age";
 import { getStudentConsents } from "@/features/register/consent-queries";
 import { getStudentExtras } from "@/features/students/detail-queries";
 import { ConsentList } from "@/features/students/components/consent-list";
@@ -380,7 +381,7 @@ export default async function StudentPage({
               {t("detail.guardians")}
             </h2>
             {student.guardians.length === 0 ? (
-              <p className="text-label text-muted-foreground">{t("detail.noGuardians")}</p>
+              <p className="text-label text-muted-foreground">{t(isAdult(student.birth_date, today) ? "detail.noGuardiansAdult" : "detail.noGuardians")}</p>
             ) : (
               student.guardians.map((g) => (
                 <div key={g.id} className="grid gap-2">
