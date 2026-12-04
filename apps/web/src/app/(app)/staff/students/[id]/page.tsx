@@ -268,15 +268,15 @@ export default async function StudentPage({
               <p className="text-label text-muted-foreground">{t("detail.noPackages")}</p>
             ) : (
               <div className="relative overflow-x-auto rounded-2xl border">
-                <table className="w-full min-w-[620px] text-label">
+                <table className="w-full min-w-[540px] text-label">
                   <thead className="bg-muted text-left text-meta font-semibold text-muted-foreground">
                     <tr>
-                      <th className="px-5 py-2.5 font-semibold">{t("detail.pkgCol")}</th>
-                      <th className="px-2.5 py-2.5 text-right font-semibold">{t("detail.usedCol")}</th>
-                      <th className="px-2.5 py-2.5 font-semibold">{t("detail.startCol")}</th>
-                      <th className="px-2.5 py-2.5 font-semibold">{t("detail.expiryCol")}</th>
-                      <th className="px-2.5 py-2.5 font-semibold">{t("detail.statusCol")}</th>
-                      <th className="px-5 py-2.5">
+                      <th className="py-2.5 pr-2 pl-4 font-semibold">{t("detail.pkgCol")}</th>
+                      <th className="px-2 py-2.5 text-right font-semibold">{t("detail.usedCol")}</th>
+                      <th className="px-2 py-2.5 font-semibold">{t("detail.startCol")}</th>
+                      <th className="px-2 py-2.5 font-semibold">{t("detail.expiryCol")}</th>
+                      <th className="px-2 py-2.5 font-semibold">{t("detail.statusCol")}</th>
+                      <th className="py-2.5 pr-4 pl-2">
                         <span className="sr-only">{t("detail.receipt")}</span>
                       </th>
                     </tr>
@@ -286,31 +286,33 @@ export default async function StudentPage({
                       const doc = p.order_item_id ? extras.receipts[p.order_item_id] : undefined;
                       return (
                         <tr key={p.id} className="border-t">
-                          <td className="px-5 py-3.5 font-medium">
+                          <td className="py-3.5 pr-2 pl-4 font-medium">
                             {pkgLabel(p)}
-                            {p.weekly_limit ? (
-                              <span className="block text-meta font-normal text-muted-foreground">{tc("package.perWeek", { count: p.weekly_limit })}</span>
+                            {p.weekly_limit || p.carried_over ? (
+                              <span className="block text-meta font-normal text-muted-foreground">
+                                {[p.weekly_limit ? tc("package.perWeek", { count: p.weekly_limit }) : null, p.carried_over ? tc("package.carriedOver") : null]
+                                  .filter(Boolean)
+                                  .join(" · ")}
+                              </span>
                             ) : null}
                           </td>
-                          <td className="px-2.5 py-3.5 text-right tabular-nums">
+                          <td className="px-2 py-3.5 text-right whitespace-nowrap tabular-nums">
                             {p.sessions_total == null ? p.sessions_used : `${p.sessions_used} / ${p.sessions_total + p.bonus_sessions}`}
                           </td>
-                          <td className="px-2.5 py-3.5 text-muted-foreground">{p.starts_on ? formatThaiDate(p.starts_on) : t("detail.notStartedShort")}</td>
-                          <td className="px-2.5 py-3.5 text-muted-foreground">{p.expires_on ? formatThaiDate(p.expires_on) : "–"}</td>
-                          <td className="px-2.5 py-3.5">
+                          <td className="px-2 py-3.5 text-muted-foreground">{p.starts_on ? formatThaiDate(p.starts_on) : t("detail.notStartedShort")}</td>
+                          <td className="px-2 py-3.5 text-muted-foreground">{p.expires_on ? formatThaiDate(p.expires_on) : "–"}</td>
+                          <td className="px-2 py-3.5">
                             {waiting.has(p.id) ? (
                               <StatusPill tone="warn">{tc("package.waiting")}</StatusPill>
                             ) : (
                               <StatusPill tone={PKG_TONE[p.status] ?? "neutral"}>{t(`detail.packageStatus.${p.status}`)}</StatusPill>
                             )}
                           </td>
-                          <td className="px-5 py-3.5 text-right">
+                          <td className="py-3.5 pr-4 pl-2 text-right">
                             {doc ? (
                               <Link href={`/receipts/${doc}`} className="font-semibold text-primary underline-offset-4 hover:underline">
                                 {t("detail.receipt")}
                               </Link>
-                            ) : p.carried_over ? (
-                              <span className="text-meta whitespace-nowrap text-muted-foreground">{tc("package.carriedOver")}</span>
                             ) : null}
                           </td>
                         </tr>

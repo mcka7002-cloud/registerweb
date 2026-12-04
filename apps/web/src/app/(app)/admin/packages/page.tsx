@@ -84,10 +84,10 @@ export default async function PackagesPage() {
             <DataTable>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
-                  <TableHead className={TH}>{t("name")}</TableHead>
+                  <TableHead className={cn(TH, "min-w-[168px]")}>{t("name")}</TableHead>
                   <TableHead className={cn(TH, "w-[126px] text-right")}>{t("price")}</TableHead>
                   <TableHead className={cn(TH, "w-[116px] text-right")}>{t("perWeek")}</TableHead>
-                  <TableHead className={cn(TH, "w-[106px] text-right")}>{t("duration")}</TableHead>
+                  <TableHead className={cn(TH, "w-[106px] text-right max-lg:hidden")}>{t("duration")}</TableHead>
                   <TableHead className={cn(TH, "w-[106px] text-right")}>{t("makeupAllowed")}</TableHead>
                   <TableHead className={cn(TH, "w-[146px]")}>{t("soldAt")}</TableHead>
                   <TableHead className={cn(TH, "w-[116px]")}>{t("status")}</TableHead>
@@ -113,7 +113,8 @@ export default async function PackagesPage() {
                       <TableCell className={cn(TD, "text-right tabular-nums")}>
                         {p.weekly_limit ? t("times", { count: p.weekly_limit }) : t("noLimit")}
                       </TableCell>
-                      <TableCell className={cn(TD, "text-right text-muted-foreground")}>
+                      {/* the name says it too: a narrow iPad leaves it out */}
+                      <TableCell className={cn(TD, "text-right text-muted-foreground max-lg:hidden")}>
                         {t("days", { count: p.duration_days })}
                       </TableCell>
                       <TableCell className={cn(TD, "text-right text-muted-foreground tabular-nums")}>

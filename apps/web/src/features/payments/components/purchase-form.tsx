@@ -11,7 +11,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Segmented } from "@/components/ui/segmented";
 import { StatusPill } from "@/components/ui/status-pill";
-import { ErrorBox, InlineNote } from "@/features/portal/components/screen-parts";
+import { ErrorBox, InlineNote, Phrases } from "@/features/portal/components/screen-parts";
 import { packageLabel } from "@/lib/class-label";
 import { packageChoice } from "@/lib/package-groups";
 import { cn, formatBaht, formatThaiDate, todayInBangkok } from "@/lib/utils";
@@ -266,7 +266,9 @@ export function PurchaseForm({
                   />
                   <RadioMark on={on} />
                   <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="text-body font-semibold text-balance">{label(x)}</span>
+                    <span className="text-body font-semibold">
+                      <Phrases text={label(x)} />
+                    </span>
                     {x.id === lastTemplateId ? <StatusPill tone="gold">{t("regular")}</StatusPill> : null}
                     {x.weekly_limit ? (
                       <span className="w-full text-meta text-muted-foreground">{tc("package.perWeek", { count: x.weekly_limit })}</span>
