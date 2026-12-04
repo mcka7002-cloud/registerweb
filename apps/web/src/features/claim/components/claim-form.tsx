@@ -96,9 +96,9 @@ export function ClaimForm({ token, info }: { token: string; info: ClaimInfo }) {
   const [problem, setProblem] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  /** The wording of the application form: in the first person for an adult (`register.adult`), where it has one. */
-  const consent = (key: "pdpaTitle" | "pdpa" | "pdpaLink" | "healthTitle" | "health" | "publishTitle" | "publish") =>
-    tRoot(info.adult && tRoot.has(`register.adult.${key}`) ? `register.adult.${key}` : `register.fields.${key}`);
+  /** The consent texts of the application form (features/register/consent.ts); an adult reads them in the first person. */
+  const consent = (key: "pdpaTitle" | "pdpa" | "healthTitle" | "health" | "publishTitle" | "publish") =>
+    tRoot(info.adult ? `register.adult.${key}` : `register.fields.${key}`);
   const textFor = (code: string) => (t.has(`errors.${code}`) ? t(`errors.${code}`) : tRoot(errorKey(code)));
 
   function refuse(code: string, fields: ClaimField[]) {
@@ -234,7 +234,7 @@ export function ClaimForm({ token, info }: { token: string; info: ClaimInfo }) {
               rel="noopener"
               className="ml-[34px] inline-flex min-h-11 w-fit items-center text-meta font-medium text-primary underline underline-offset-4"
             >
-              {consent("pdpaLink")}
+              {tRoot("register.fields.pdpaLink")}
             </a>
           </ConsentBox>
           <ConsentBox
