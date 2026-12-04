@@ -16,7 +16,7 @@ export function ClaimPanel({ claim, onClose }: { claim: KioskClaim; onClose: () 
       >
         <ClaimQr token={claim.token} alt={t("alt", { name: claim.name })} className="w-full max-w-[340px] p-9" />
         <h2 className="max-w-full text-[32px] leading-[1.35] break-words text-foreground lg:text-display lg:leading-[1.35]">
-          {t("title", { name: claim.name })}
+          {t(claim.adult ? "titleAdult" : "title", { name: claim.name })}
         </h2>
         <p className="text-xl text-muted-foreground">{t("hint")}</p>
       </section>

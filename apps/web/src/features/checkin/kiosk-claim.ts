@@ -4,6 +4,8 @@ export interface KioskClaim {
   token: string;
   /** Nickname, else first name. */
   name: string;
+  /** 20 or older: scans it for themselves, not a parent. */
+  adult?: boolean;
   show_until: string;
 }
 

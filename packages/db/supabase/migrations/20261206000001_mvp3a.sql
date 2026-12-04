@@ -1031,7 +1031,8 @@ language plpgsql stable security definer set search_path = public as $$
 begin
   if not (public.has_branch(p_branch) and (public.is_staff() or public.my_role() = 'kiosk')) then raise exception 'FORBIDDEN'; end if;
   return (select jsonb_build_object('student_id', st.id, 'token', c.token,
-                                    'name', coalesce(nullif(btrim(st.nickname), ''), st.first_name), 'show_until', c.show_until)
+                                    'name', coalesce(nullif(btrim(st.nickname), ''), st.first_name),
+                                    'adult', public._is_adult(st.birth_date), 'show_until', c.show_until)
             from public.student_claims c join public.students st on st.id = c.student_id
            where st.branch_id = p_branch and c.used_at is null and c.expires_at > now() and c.show_until > now()
            order by c.show_until desc limit 1);

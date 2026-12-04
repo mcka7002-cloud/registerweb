@@ -343,7 +343,7 @@ select pg_temp.as_user('a0000000-0000-0000-0000-000000000003');
 select (public.open_student_claim(:'plu') ->> 'token') as tok \gset
 select pg_temp.check(:'tok' ~ '^[0-9a-f]{32}$' and public.open_student_claim(:'plu') ->> 'token' = :'tok', 'เปิดซ้ำได้ QR เดิม');
 select pg_temp.as_user('a0000000-0000-0000-0000-000000000008');
-select pg_temp.check((select k ->> 'token' = :'tok' and k ->> 'name' = 'ปลื้ม' from public.kiosk_claim('b0000000-0000-0000-0000-000000000001') k), 'เครื่องเช็คชื่อของสาขาเห็น QR');
+select pg_temp.check((select k ->> 'token' = :'tok' and k ->> 'name' = 'ปลื้ม' and k ->> 'adult' = 'false' from public.kiosk_claim('b0000000-0000-0000-0000-000000000001') k), 'เครื่องเช็คชื่อของสาขาเห็น QR');
 select pg_temp.check(pg_temp.err($q$select public.kiosk_claim('b0000000-0000-0000-0000-000000000002')$q$) = 'FORBIDDEN', 'เครื่องเช็คชื่อดู QR ของสาขาอื่นไม่ได้');
 select public.hide_student_claim(:'plu');
 select pg_temp.check(public.kiosk_claim('b0000000-0000-0000-0000-000000000001') is null, 'ปิดบน iPad แล้วไม่แสดง');
