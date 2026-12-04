@@ -8,6 +8,7 @@
 |---|---|---|
 | เจ้าของบัญชี | ผู้พัฒนา (บัญชีฟรี) | **โรงเรียน** (ผู้พัฒนาได้รับเชิญเป็น admin) |
 | เว็บ (Cloudflare Workers) | `registerweb-web-staging`, `registerweb-site-staging` · Workers Free | `registerweb-web-production`, `registerweb-site-production` · Workers Paid $5/เดือน |
+| ที่อยู่เว็บ | web <https://registerweb-web-staging.mcka7002.workers.dev> · site <https://registerweb-site-staging.mcka7002.workers.dev> | web `https://app.<โดเมน>` · site `https://<โดเมน>` |
 | ฐานข้อมูล (Supabase, สิงคโปร์) | Free · หยุดเองเมื่อไม่ใช้ 7 วัน | Free ไปก่อน · อัปเกรด Pro เมื่อถึงเกณฑ์ (ข้อ 9) |
 | ไฟล์สลิป/รูป (R2) | `registerweb-files-staging` | `registerweb-files` |
 | สำรองข้อมูล | ไม่มี (ข้อมูลทดสอบ) | ทุกคืน 02:00 → R2 `registerweb-backups` (เข้ารหัส) |
@@ -46,7 +47,12 @@
    (staging สร้างด้วยสคริปต์ได้: `bash packages/db/scripts/staging-up.sh`)
 2. Project Settings → API Keys: คัดลอก **Project URL** และ **publishable key** (`sb_publishable_…`) หรือ anon key แบบเก่า
    **ห้ามใช้ secret key / service_role ในเว็บ** (ขั้นตอน deploy ตรวจและหยุดให้)
-3. Account → Access Tokens: สร้าง token สำหรับ CI
+3. Account → Access Tokens: สร้าง token สำหรับ CI แบบจำกัดสิทธิ์ เลือกเฉพาะโปรเจกต์นี้ และให้สิทธิ์ **Read only** เท่านี้
+   - Project settings · API keys · API key secrets · Database → **Connection pooling**
+   - prod เพิ่ม Advisors (ขั้นตอนตรวจความปลอดภัยก่อนขึ้น prod ใช้)
+   - ขาด Connection pooling → deploy หยุดที่ขั้น migration ขึ้นว่า "IPv6 is not supported"
+   - แก้สิทธิ์ทีหลังไม่ได้ ต้องสร้าง token ใหม่ · ถ้าตั้งวันหมดอายุ (นานสุด 1 ปี) ให้จดวันไว้ เพราะหมดอายุแล้ว deploy ไม่ได้
+   - token นี้ใช้กับ `staging-up.sh` ไม่ได้ เพราะสคริปต์ต้องสร้างโปรเจกต์ใหม่
 4. prod: Connect → **Session pooler** connection string (IPv4) ใส่รหัสผ่าน → ใช้เป็น `PROD_DB_URL` ของงานสำรองข้อมูล
 5. Organization → Legal Documents: เซ็น **DPA** (PDPA, ดูข้อ 1.6)
 
@@ -56,12 +62,17 @@
 2. Authorized redirect URI: `https://<project-ref>.supabase.co/auth/v1/callback` · แยก client ของ staging และ prod
 3. Supabase → Authentication → Sign In / Providers → Google: ใส่ Client ID / Secret
 4. Supabase → Authentication → URL Configuration
-   - Site URL: `https://app.<โดเมน>` (staging: `https://staging-app.<โดเมน>`)
-   - Redirect URLs: `https://app.<โดเมน>/auth/callback` (staging ตามกัน)
+   - Site URL: prod `https://app.<โดเมน>` · staging `https://registerweb-web-staging.mcka7002.workers.dev`
+   - Redirect URLs: Site URL ตามด้วย `/auth/callback`
+5. Google Cloud Console → OAuth consent screen → Audience
+   - staging: ใช้สถานะ **Testing** ได้ ไม่ต้องเพิ่ม Test users เพราะแอปขอแค่อีเมลและโปรไฟล์ ([เงื่อนไขของ Google](https://support.google.com/cloud/answer/15549945)) · ถ้าวันหลังแอปขอสิทธิ์อื่นเพิ่ม ต้องเพิ่มอีเมลผู้ทดสอบทุกคน
+   - prod: กด **Publish app** ก่อนเปิดใช้ · Google อาจต้องตรวจก่อนจึงจะแสดงชื่อและโลโก้โรงเรียน ให้เผื่อเวลาไว้
+6. Supabase → Authentication → Sign In / Providers → **ปิด Email** ทั้ง staging และ prod เพราะแอปเข้าสู่ระบบด้วย Google อย่างเดียว
+   - **อย่าปิด "Allow new users to sign up"** เพราะมีผลกับ Google ด้วย ผู้ปกครองใหม่จะเข้าไม่ได้
 
 ### 1.4 โดเมนของเว็บ
 
-เพิ่ม routes ใน `apps/web/wrangler.jsonc` และ `apps/site/wrangler.jsonc` ในแต่ละ env (commit ผ่าน PR):
+staging ไม่ต้องใช้โดเมน ใช้ที่อยู่ `workers.dev` ที่ Cloudflare ให้มา (ข้อ 0) · prod: เพิ่ม routes ใน `apps/web/wrangler.jsonc` และ `apps/site/wrangler.jsonc` (commit ผ่าน PR):
 
 ```jsonc
 "production": {
@@ -70,7 +81,7 @@
 }
 ```
 
-แนะนำ: web = `app.<โดเมน>` · site = `<โดเมน>` และ `www.<โดเมน>` · staging ใส่ `staging-` นำหน้า
+แนะนำ: web = `app.<โดเมน>` · site = `<โดเมน>` และ `www.<โดเมน>`
 
 ### 1.5 GitHub
 
@@ -89,7 +100,6 @@ Settings → Environments → สร้าง `staging` และ `production`
 | `R2_BACKUP_ACCESS_KEY_ID` / `R2_BACKUP_SECRET_ACCESS_KEY` | secret | | ✓ | backup (ข้อ 1.1-7) |
 | `NEXT_PUBLIC_SUPABASE_URL` | variable | ✓ | ✓ | build |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | variable | ✓ | ✓ | build (publishable / anon เท่านั้น) |
-| `NEXT_PUBLIC_DEFAULT_BRANCH_ID` | variable | ✓ | ✓ | ฟอร์มลงทะเบียน |
 | `NEXT_PUBLIC_REGISTER_URL` | variable | ✓ | ✓ | ปุ่ม "สมัครเรียน" บน site เช่น `https://app.<โดเมน>/register` |
 | `APP_URL` | variable | | ✓ | health check เช่น `https://app.<โดเมน>` |
 
@@ -104,7 +114,12 @@ Settings → Environments → สร้าง `staging` และ `production`
 
 1. staging หยุดอยู่? Supabase Dashboard → โปรเจกต์ → **Restore project** (ประมาณ 2 นาที) · กู้ไม่ได้ (หยุดเกิน 90 วัน) → ใช้ `staging-up.sh`
 2. GitHub → Actions → **Deploy** → Run workflow → เลือก branch → Run
-3. ตรวจ: เปิด `staging-app.<โดเมน>/login` → เข้าสู่ระบบ Google → ทำตาม `docs/mvp2/demo-th.md` และ `docs/mvp2.2/demo-th.md` · `staging-app.<โดเมน>/api/health` ต้องขึ้น `{"ok":true}`
+3. ตรวจ: <https://registerweb-web-staging.mcka7002.workers.dev/api/health> ต้องขึ้น `{"ok":true}`
+4. ข้อมูลเดโม (ครั้งแรก หรือเมื่อ `cloud_demo.sql` เปลี่ยน)
+   - ใช้บัญชี Google 4 บัญชี: admin, admin คนที่ 2, ครู, ผู้ปกครอง · เข้าสู่ระบบที่ [`/login`](https://registerweb-web-staging.mcka7002.workers.dev/login) คนละ 1 ครั้ง
+   - Supabase → **เลือกโปรเจกต์ `registerweb-staging-…` ที่แถบบนก่อน** (ระวังอยู่ผิดโปรเจกต์ ห้ามรันบน prod) → SQL Editor → วาง `packages/db/supabase/demo/cloud_demo.sql` → แก้อีเมลใน SQL Editor → Run
+   - repo เป็น public: อย่า commit ไฟล์ที่ใส่อีเมลจริงแล้ว
+5. ทดสอบตาม `docs/mvp2/demo-th.md` และ `docs/mvp2.2/demo-th.md`
 
 ## 3. ขึ้น prod (release)
 
