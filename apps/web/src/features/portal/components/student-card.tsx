@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Award, Calendar, ChevronRight, History, User } from "lucide-react";
+import { Award, User } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { addDays, classesToExam } from "@registerweb/domain";
 import { Button } from "@/components/ui/button";
@@ -7,9 +7,8 @@ import { Card } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
 import { BeltChip } from "@/features/belts/belt";
 import { StudentPhoto } from "@/features/students/components/student-photo";
-import { packageLabel as labelOf, sessionKind } from "@/lib/class-label";
+import { packageLabel as labelOf } from "@/lib/class-label";
 import { cn, formatThaiDate, todayInBangkok } from "@/lib/utils";
-import { formatClassDay, hhmm } from "../format";
 import type { PortalPackage, PortalStudent } from "../queries";
 
 /** Avatar 56: the student's photo, or the Figma placeholder (sunken circle, user glyph 26). */
@@ -34,8 +33,15 @@ export async function packageLabel(p: Pick<PortalPackage, "sessionsTotal" | "dur
  * M2 "Student card": name, code · branch, belt; then ครั้งที่เหลือ first as a big Mitr number, expiry on the right,
  * a progress bar, the package line and the one red button "ซื้อแพ็กเกจ / ต่ออายุสมาชิก". The numbers are the package in
  * use; the others (another class type, or a renewal that waits) have a line of their own, because sessions do not add up.
+ * While the M2c card asks to pick the regular days, the buy button steps back to the secondary style (`outline`).
  */
-export async function StudentSummaryCard({ student: s }: { student: PortalStudent }) {
+export async function StudentSummaryCard({
+  student: s,
+  buyVariant = "default",
+}: {
+  student: PortalStudent;
+  buyVariant?: "default" | "outline";
+}) {
   const [t, tc] = await Promise.all([getTranslations("portal"), getTranslations()]);
   const today = todayInBangkok();
   const [current, ...others] = s.packages;
@@ -134,7 +140,7 @@ export async function StudentSummaryCard({ student: s }: { student: PortalStuden
         </ul>
       ) : null}
 
-      <Button asChild size="lg" className="w-full">
+      <Button asChild size="lg" variant={buyVariant} className="w-full">
         <Link href={`/portal/buy/${s.id}`}>{t("buy")}</Link>
       </Button>
     </Card>
@@ -158,47 +164,6 @@ export async function ExamCard({ done, required }: { done: number; required: num
         ))}
       </div>
       <p className="text-meta text-muted-foreground">{t("attended", { done: filled, required })}</p>
-    </Card>
-  );
-}
-
-/** M2 "Classes card": booked classes with a "จองแล้ว" pill, then the link to history and receipts. */
-export async function ClassesCard({ student: s }: { student: PortalStudent }) {
-  const [t, tc] = await Promise.all([getTranslations("portal"), getTranslations()]);
-  return (
-    <Card className="gap-2 p-5">
-      <h2 className="font-sans text-[1.0625rem] font-semibold">{t("bookings.title")}</h2>
-      {s.bookings.length === 0 ? (
-        <p className="py-2 text-label">{t("bookings.empty")}</p>
-      ) : (
-        <ul className="flex flex-col">
-          {s.bookings.map((b) => (
-            <li key={b.id} className="flex items-center gap-3 border-b py-3 last:border-b-0">
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
-                <Calendar className="size-5" aria-hidden />
-              </span>
-              <span className="grid min-w-0 flex-1">
-                <span className="text-label font-medium">{formatClassDay(b.classDate)}</span>
-                <span className="text-meta text-muted-foreground">
-                  {t("time", { start: hhmm(b.startsAt), end: hhmm(b.endsAt) })}
-                  {" · "}
-                  {sessionKind(tc, { class_type: b.classType, age_min: b.ageMin, age_max: b.ageMax })}
-                  {s.branchName ? ` · ${s.branchName}` : ""}
-                </span>
-              </span>
-              <StatusPill tone="ok">{t("bookings.booked")}</StatusPill>
-            </li>
-          ))}
-        </ul>
-      )}
-      <Link
-        href={`/portal/history/${s.id}`}
-        className="-mx-2 flex min-h-11 items-center gap-2 rounded-md px-2 text-label font-medium text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
-      >
-        <History className="size-[18px] shrink-0" aria-hidden />
-        <span className="flex-1">{t("history.link")}</span>
-        <ChevronRight className="size-[18px] shrink-0" aria-hidden />
-      </Link>
     </Card>
   );
 }
