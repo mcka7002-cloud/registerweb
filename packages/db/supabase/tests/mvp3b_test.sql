@@ -517,6 +517,24 @@ select pg_temp.as_user('a0000000-0000-0000-0000-000000000006');
 select pg_temp.check(pg_temp.err($q$select public.update_my_phones(array['0811111111'])$q$) = 'NO_GUARDIAN', 'บัญชีที่ไม่มีแถวผู้ปกครองแก้ไม่ได้');
 select pg_temp.as_user('a0000000-0000-0000-0000-000000000003');
 select pg_temp.check(pg_temp.err($q$select public.update_my_phones(array['0811111111'])$q$) = 'FORBIDDEN', 'เจ้าหน้าที่ใช้หน้านี้ไม่ได้');
+reset role;
+-- ครูอนุมัติใบสมัครของผู้ปกครองคนที่ 6: ผู้ปกครองคนที่ 1 ผูกกับบัญชีที่สมัคร คนที่ 2 ไม่ผูก
+insert into public.registrations (id, branch_id, account_id, payload, pdpa_consent, publish_consent) values
+  ('e3000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000006',
+   '{"first_name":"ด.ช.ใหม่","last_name":"ทดสอบ","first_name_en":"Mai","last_name_en":"Test","birth_date":"2017-01-01",
+     "guardians":[{"full_name":"คุณพ่อ","relation":"พ่อ","phones":["0866666666"]},{"full_name":"คุณยาย","relation":"ยาย","phones":["0877777777"]}]}', true, false);
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000003');
+set local role authenticated;
+select public.approve_registration('e3000000-0000-0000-0000-000000000001', '{}');
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000006');
+select (public.update_my_phones(array['0866666666', '0866666667']) ->> 'updated')::int as up6 \gset
+reset role;
+select pg_temp.check(:up6 = 1 and (select array_agg(g.account_id::text || ':' || array_to_string(g.phones, ',') order by g.sort_order) from public.guardians g
+                                    join public.registrations r on r.student_id = g.student_id where r.id = 'e3000000-0000-0000-0000-000000000001')
+                                 = array['a0000000-0000-0000-0000-000000000006:0866666666,0866666667', null],
+  'อนุมัติใบสมัครแล้ว ผู้ปกครองคนที่ 1 ผูกกับบัญชีที่สมัคร จึงแก้เบอร์ตัวเองได้ · คนที่ 2 ไม่เปลี่ยน');
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000003');
+set local role authenticated;
 select pg_temp.check((select count(*) = 1 and bool_and(before = array['0812345678'] and after = array['0812345678', '0897654321']
                                                      and changed_by = 'a0000000-0000-0000-0000-000000000005')
                         from public.guardian_phone_changes where student_id = :'k1'), 'ครูเห็นประวัติเบอร์ที่ผู้ปกครองแก้');
