@@ -31,6 +31,7 @@ export async function getMyGuardianRows(accountId: string): Promise<MyGuardianRo
 export interface GuardianPhoneHistory {
   /** the guardian row's own account; null = no linked account */
   accountId: string | null;
+  guardianName: string;
   /** newest first */
   changes: (PhoneChange & { id: string })[];
 }
@@ -45,9 +46,13 @@ export async function getPhoneHistory(studentId: string, guardianId: string): Pr
       .eq("student_id", studentId)
       .eq("guardian_id", guardianId)
       .order("changed_at", { ascending: false }),
-    supabase.from("guardians").select("account_id").eq("id", guardianId).maybeSingle(),
+    supabase.from("guardians").select("account_id, full_name").eq("id", guardianId).maybeSingle(),
   ]);
   if (changes.error) console.error("[getPhoneHistory] changes", changes.error.code);
   if (guardian.error) console.error("[getPhoneHistory] guardian", guardian.error.code);
-  return { accountId: guardian.data?.account_id ?? null, changes: changes.data ?? [] };
+  return {
+    accountId: guardian.data?.account_id ?? null,
+    guardianName: guardian.data?.full_name ?? "",
+    changes: changes.data ?? [],
+  };
 }

@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { errorKey } from "@/lib/utils";
 import { recordInjury } from "../actions";
 import { bkkParts, injuryFieldErrors, type InjuryField, type InjuryInput, type InjuryProblem } from "../format";
+import { useFocusInvalid } from "../use-focus-invalid";
 import { InjuryFieldsSection } from "./injury-fields";
 
 export interface InjuryStudentOption {
@@ -57,6 +58,8 @@ export function InjuryForm({
   });
   const [errors, setErrors] = useState<Partial<Record<InjuryField, InjuryProblem>>>({});
   const [formError, setFormError] = useState<string | null>(null);
+  const [refusals, setRefusals] = useState(0);
+  const formRef = useFocusInvalid<HTMLFormElement>(refusals);
   const student = students.find((s) => s.id === studentId) ?? null;
 
   function change(patch: Partial<InjuryInput>) {
@@ -82,6 +85,7 @@ export function InjuryForm({
     setFormError(null);
     if (!student) {
       setErrors((x) => ({ ...x, student: "required" }));
+      setRefusals((n) => n + 1);
       return;
     }
     startTransition(async () => {
@@ -102,13 +106,15 @@ export function InjuryForm({
         return;
       }
       const fieldErrors = injuryFieldErrors(res.code, values);
-      if (Object.keys(fieldErrors).length > 0) setErrors(fieldErrors);
-      else setFormError(tr(errorKey(res.code)));
+      if (Object.keys(fieldErrors).length > 0) {
+        setErrors(fieldErrors);
+        setRefusals((n) => n + 1);
+      } else setFormError(tr(errorKey(res.code)));
     });
   }
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+    <form ref={formRef} onSubmit={submit} noValidate className="flex flex-col gap-4">
       <Field label={t("fields.student")} htmlFor="injury-student" error={errors.student ? t("errors.student.required") : undefined}>
         <Select
           value={studentId}

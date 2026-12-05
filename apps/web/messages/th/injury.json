@@ -17,7 +17,7 @@
     "helpersPlaceholder": "เช่น ครูเอ, ครูบี",
     "informed": "แจ้งผู้ปกครองเวลา",
     "informedHint": "กดโทรแล้วระบบใส่เวลาให้ แก้เองได้",
-    "informedOnDate": "โทรวันที่ {date} · กดโทรแล้วระบบใส่เวลาให้ แก้เองได้"
+    "informedOnDate": "โทรวันที่ {date}"
   },
   "callTo": "โทรหา{who} {phone}",
   "titled": "คุณ{relation}",

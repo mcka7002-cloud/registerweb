@@ -24,15 +24,20 @@ export function InjuryFieldsSection({
   values: InjuryInput;
   onChange: (patch: Partial<InjuryInput>) => void;
   errors: Partial<Record<InjuryField, InjuryProblem>>;
+  /** T5's call button: it goes above the call time, whose hint then says the button fills it in */
   beforeInformed?: React.ReactNode;
 }) {
   const t = useTranslations("injury");
   const error = (f: InjuryField) => (errors[f] ? t(`errors.${f}.${errors[f]}`) : undefined);
   const id = (f: string) => `${idPrefix}-${f}`;
+  const otherDay = values.informedTime !== "" && values.informedDate !== "" && values.informedDate !== values.occurredDate;
   const informedHint =
-    values.informedDate && values.informedDate !== values.occurredDate
-      ? t("fields.informedOnDate", { date: formatThaiDate(values.informedDate) })
-      : t("fields.informedHint");
+    [
+      otherDay ? t("fields.informedOnDate", { date: formatThaiDate(values.informedDate) }) : null,
+      beforeInformed ? t("fields.informedHint") : null,
+    ]
+      .filter(Boolean)
+      .join(" · ") || undefined;
 
   return (
     <>
@@ -91,7 +96,7 @@ export function InjuryFieldsSection({
           value={values.informedTime}
           onChange={(e) => onChange({ informedTime: e.target.value })}
           aria-invalid={errors.informed ? true : undefined}
-          aria-describedby={errors.informed ? `${id("informed")}-error` : `${id("informed")}-hint`}
+          aria-describedby={errors.informed ? `${id("informed")}-error` : informedHint ? `${id("informed")}-hint` : undefined}
           className="tabular-nums"
         />
       </Field>

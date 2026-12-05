@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { errorKey } from "@/lib/utils";
+import { useFocusInvalid } from "@/features/injury/use-focus-invalid";
 import { updateMyPhones } from "../actions";
 import { formatPhone, phoneFieldErrors, type PhoneProblem } from "../phone";
 
@@ -31,6 +32,8 @@ export function PhoneForm({ phones }: { phones: string[] }) {
   const [errors, setErrors] = useState<Map<number, PhoneProblem>>(new Map());
   const [formError, setFormError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const [refusals, setRefusals] = useState(0);
+  const formRef = useFocusInvalid<HTMLFormElement>(refusals);
 
   function clearErrors() {
     setErrors(new Map());
@@ -66,13 +69,15 @@ export function PhoneForm({ phones }: { phones: string[] }) {
         return;
       }
       const fieldErrors = phoneFieldErrors(res.code, values);
-      if (fieldErrors.size > 0) setErrors(fieldErrors);
-      else setFormError(tr(errorKey(res.code)));
+      if (fieldErrors.size > 0) {
+        setErrors(fieldErrors);
+        setRefusals((n) => n + 1);
+      } else setFormError(tr(errorKey(res.code)));
     });
   }
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-1 flex-col gap-4">
+    <form ref={formRef} onSubmit={submit} noValidate className="flex flex-1 flex-col gap-4">
       {entries.map((e, n) => {
         const id = `phone-${e.key}`;
         const problem = errors.get(n);
@@ -116,7 +121,9 @@ export function PhoneForm({ phones }: { phones: string[] }) {
         <Button type="button" variant="ghost" onClick={add} className="-ml-2 min-h-11 w-fit text-label text-primary hover:text-primary">
           <Plus className="size-5" aria-hidden /> {t("add")}
         </Button>
-      ) : null}
+      ) : (
+        <p className="text-help text-muted-foreground">{t("full", { max: MAX_PHONES })}</p>
+      )}
 
       <div className="flex gap-3 rounded-md bg-muted px-4 py-3 text-meta text-muted-foreground">
         <Info className="mt-0.5 size-[18px] shrink-0" aria-hidden />

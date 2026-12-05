@@ -17,6 +17,7 @@ import {
 import { errorKey } from "@/lib/utils";
 import { editInjury } from "../actions";
 import { injuryFieldErrors, type InjuryField, type InjuryInput, type InjuryProblem } from "../format";
+import { useFocusInvalid } from "../use-focus-invalid";
 import { InjuryFieldsSection } from "./injury-fields";
 
 /** D3e "แก้ไข" on an injury record: the same fields as T5 → `edit_injury`, which keeps the old values. Nothing to delete. */
@@ -29,6 +30,8 @@ export function EditInjuryDialog({ reportId, studentId, initial }: { reportId: s
   const [errors, setErrors] = useState<Partial<Record<InjuryField, InjuryProblem>>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const [refusals, setRefusals] = useState(0);
+  const formRef = useFocusInvalid<HTMLFormElement>(refusals);
 
   function onOpenChange(next: boolean) {
     if (next) {
@@ -67,8 +70,10 @@ export function EditInjuryDialog({ reportId, studentId, initial }: { reportId: s
         return;
       }
       const fieldErrors = injuryFieldErrors(res.code, values);
-      if (Object.keys(fieldErrors).length > 0) setErrors(fieldErrors);
-      else setFormError(tr(errorKey(res.code)));
+      if (Object.keys(fieldErrors).length > 0) {
+        setErrors(fieldErrors);
+        setRefusals((n) => n + 1);
+      } else setFormError(tr(errorKey(res.code)));
     });
   }
 
@@ -80,7 +85,7 @@ export function EditInjuryDialog({ reportId, studentId, initial }: { reportId: s
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[92dvh] overflow-y-auto">
-        <form onSubmit={submit} noValidate className="grid gap-4">
+        <form ref={formRef} onSubmit={submit} noValidate className="grid gap-4">
           <DialogHeader className="pr-6 text-left">
             <DialogTitle className="leading-snug">{t("edit.title")}</DialogTitle>
             <DialogDescription>{t("edit.description")}</DialogDescription>
