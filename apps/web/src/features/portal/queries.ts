@@ -1,4 +1,5 @@
 import type { ClassType } from "@registerweb/domain";
+import { bookingMode, type BookingMode } from "@/features/booking/regular";
 import { isAdult } from "@/features/register/age";
 import { currentPackage } from "@/lib/current-package";
 import { createClient } from "@/lib/supabase/server";
@@ -18,6 +19,13 @@ export interface PortalPackage {
   expiresOn: string | null;
   /** Bought early: an older package of the same class type must be used up first. */
   waiting: boolean;
+  /** Classes a week (null = no limit). */
+  weeklyLimit: number | null;
+  mustStartBy: string;
+  /** The weekly classes picked once (M9) or set by a teacher (D3f); null = not chosen. */
+  regularSchedules: string[] | null;
+  /** How the package is booked, as SQL `_package_mode`. */
+  mode: BookingMode;
 }
 
 export interface PortalSession {
@@ -91,7 +99,7 @@ export async function loadPortal(accountId: string): Promise<PortalStudent[]> {
       .order("code"),
     supabase
       .from("student_packages")
-      .select("id, student_id, name, sessions_total, sessions_used, bonus_sessions, duration_days, class_types, starts_on, expires_on, created_at")
+      .select("id, student_id, name, sessions_total, sessions_used, bonus_sessions, duration_days, class_types, starts_on, expires_on, must_start_by, weekly_limit, regular_schedules, created_at")
       .in("student_id", ids)
       .eq("status", "active")
       .order("created_at"),
@@ -148,6 +156,10 @@ export async function loadPortal(accountId: string): Promise<PortalStudent[]> {
       startsOn: p.starts_on,
       expiresOn: p.expires_on,
       waiting: waiting.has(p.id),
+      weeklyLimit: p.weekly_limit,
+      mustStartBy: p.must_start_by,
+      regularSchedules: p.regular_schedules,
+      mode: bookingMode(p),
     }));
   };
 

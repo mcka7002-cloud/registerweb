@@ -1,4 +1,4 @@
-import { addDays } from "@registerweb/domain";
+import { addDays, type ClassType } from "@registerweb/domain";
 import type { ClassKind } from "@/lib/class-label";
 import { createClient } from "@/lib/supabase/server";
 
