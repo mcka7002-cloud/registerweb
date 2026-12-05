@@ -110,16 +110,17 @@ Blank answers in the sheet mean the recommendation stands; these are built now.
 | `regular_class_options(p_package uuid)` | linked parent, staff of branch | What M9 and D3f list | see below | `FORBIDDEN`, `NOT_WEEKLY` |
 | `choose_regular_classes(p_package uuid, p_schedules uuid[], p_first date, p_commit boolean)` | linked parent, staff of branch | Picks the weekly classes once and books them (`p_commit = false` = M9b preview, books nothing) | see below | see below |
 | `change_regular_classes(p_package uuid, p_schedules uuid[], p_from date, p_commit boolean)` | staff of branch (answer 129) | Moves the weekly classes from a date (D3f); `false` = preview | see below | see below |
-| `bookable_sessions(p_package uuid)` | linked parent | M9c list: sessions from today to the package's last bookable day (at most today + 27) of its types, fitting the child's age | `{left, booked, last_day, sessions: [{id, class_date, starts_at, ends_at, class_type, age_min, age_max, mine, full}]}` | `FORBIDDEN`, `NOT_SINGLE`, `PACKAGE_EXPIRED` |
+| `bookable_sessions(p_package uuid)` | linked parent, staff of branch | M9c list: sessions from today to the package's last bookable day (at most today + 27) of its types, fitting the child's age | `{left, booked, last_day, sessions: [{id, class_date, starts_at, ends_at, class_type, age_min, age_max, mine, full}]}` | `FORBIDDEN`, `NOT_SINGLE`, `PACKAGE_EXPIRED` |
 | `portal_book_session(p_package uuid, p_session uuid)` | linked parent | Books one class of a single-mode package: age check, then `_book_sessions` | `{booked: 1}` | `FORBIDDEN`, `NOT_SINGLE`, `AGE_MISMATCH` + those of `book_sessions` |
 | `post_notice(p_branch uuid, p_body text, p_show_until date)` | admin (any branch or null); manager (own branch, not null) | Posts at once | `{id}` | `FORBIDDEN`, `BODY_REQUIRED`, `BODY_TOO_LONG`, `BAD_DATE` |
 | `take_down_notice(p_notice uuid)` | admin; manager for their own branch's notices (not all-branch) | Sets `taken_down_*` | `{}` | `FORBIDDEN`, `ALREADY_DOWN` |
+| `list_notices()` | staff | D12 rows of their branches and all-branch ones, newest first, with names (a manager cannot read an admin's profile) | `{id, branch_id, branch_name, body, show_until, created_at, created_by_name, taken_down_at, taken_down_by_name, status: live/ended/down, can_take_down}` | — |
 | `follow_up_list(p_branch uuid)` | staff; null = every branch they have | D11 rows, see below | rows | `FORBIDDEN` |
 | `follow_up_count()` | staff | Number of rows for the menu badge | int | — |
 | `log_follow_up_call(p_student uuid, p_result follow_up_result, p_note text)` | staff who see the student | One call row | `{id}` | `FORBIDDEN`, `NOTE_TOO_LONG` |
 | `record_injury(p_student uuid, p_session uuid, p_fields jsonb)` | staff who see the student | T5. With a session, the student must be booked or checked in there | `{id}` | `FORBIDDEN`, `NOT_IN_CLASS`, `FIELDS_REQUIRED`, `TOO_LONG`, `BAD_TIME` |
 | `edit_injury(p_report uuid, p_fields jsonb)` | the writer, a manager of the branch, admin | Saves the old fields in `injury_report_edits`, `edit_count + 1` | `{}` | `FORBIDDEN`, `FIELDS_REQUIRED`, `TOO_LONG`, `BAD_TIME`, `NO_CHANGE` |
-| `student_injuries(p_student uuid, p_recent boolean)` | linked parent, staff who see the student | Records newest first with the writer's and last editor's names; `p_recent` = only the last 7 days (the home card) | rows | `FORBIDDEN` |
+| `student_injuries(p_student uuid, p_recent boolean)` | linked parent, staff who see the student | Records newest first with the writer's and last editor's names and the class; staff also get `created_by`, `can_edit` and `edits: [{edited_at, edited_by_name, before}]`; `p_recent` = only the last 7 days (the home card) | jsonb array | `FORBIDDEN` |
 | `update_my_phones(p_phones text[])` | role `customer` | Sets the numbers on every guardian row of this account, first = main; one `guardian_phone_changes` row per changed guardian row | `{updated}` | `FORBIDDEN`, `NO_GUARDIAN`, `PHONES_REQUIRED`, `TOO_MANY_PHONES`, `BAD_PHONE`, `DUPLICATE_PHONE` |
 
 `p_fields` of the injury functions: `{occurred_at, what_happened, care_given, helpers, parent_informed_at}`. `BAD_TIME`:
@@ -167,8 +168,10 @@ or has a session not yet checked in (booked or not).
 - Not listed when a `quit` call is newer than the last check-in and the newest package.
 - Contact: the first guardian (`sort_order` 1) and their main number; for an adult, the student's own `phone`.
 
-**`student_injuries`** for a parent leaves out `created_by` and `updated_by` ids and the edit history; the history is staff-only
-(`injury_report_edits` by RLS).
+**`student_injuries`** for a parent leaves out staff ids, `can_edit` and the edit history; parents cannot read
+`injury_reports` or `injury_report_edits` directly.
+
+**Bookings by parents** keep `created_by` = the parent; the class list and history show them like staff bookings.
 
 ### SQL tests (at least)
 Every refusal above and its nearest accepted case; a weekly pick of 8 sessions that crosses a holiday (skipped, `short_by` 1 at
