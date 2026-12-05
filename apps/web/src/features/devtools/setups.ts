@@ -13,6 +13,7 @@ export const SETUPS = [
   { name: "membership_expired", opens: { user: "parent", page: "student" } },
   { name: "slip_waiting", opens: { user: "teacher", page: "payments" } },
   { name: "exam_ready", opens: { user: "parent", page: "student" } },
+  { name: "pick_days", opens: { user: "parent", page: "student" } },
 ] as const satisfies readonly { name: string; opens: { user: DevUserKey; page: string } }[];
 
 export type SetupName = (typeof SETUPS)[number]["name"];

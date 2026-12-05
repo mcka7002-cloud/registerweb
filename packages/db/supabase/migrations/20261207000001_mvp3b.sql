@@ -765,7 +765,9 @@ begin
              where a.student_id = st.id and a.voided_at is null and not a.is_trial) as last_att,
            (select max(a.scanned_at) from public.attendances a
              where a.student_id = st.id and a.voided_at is null and not a.is_trial) as last_att_at,
-           (select min(p.paid_on) from public.student_packages p
+           -- ยอดยกมาจากระบบเดิม: วันจ่ายย้อนหลังตามวันหมดอายุ จึงนับจากวันที่นำเข้า
+           (select min(case when p.carried_over then greatest(p.paid_on, (p.created_at at time zone 'Asia/Bangkok')::date) else p.paid_on end)
+              from public.student_packages p
              where p.student_id = st.id and p.status = 'active'
                and not (p.expires_on is not null and p.expires_on < v_today)
                and not (p.starts_on is null and p.must_start_by < v_today)

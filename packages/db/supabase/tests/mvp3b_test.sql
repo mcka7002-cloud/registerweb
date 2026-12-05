@@ -372,6 +372,10 @@ select pg_temp.came(:'fe', pg_temp.pkg(:'fe', 2, 25, 10), 20);
 select pg_temp.pkg(:'ff', 1, 14, null);
 select pg_temp.pkg(:'fg', 1, 40, -10, 'expired');
 select pg_temp.came(:'fh', pg_temp.pkg(:'fh', 1, 40, 5), 30);
+-- fi นำเข้าวันนี้ ยอดยกมาวันจ่ายย้อนหลัง 20 วัน: ยังไม่ขึ้น
+select pg_temp.kid(1, 'fi') as fi \gset
+select pg_temp.pkg(:'fi', 1, 20, null) as fip \gset
+update public.student_packages set carried_over = true where id = :'fip';
 insert into public.orders (id, branch_id, created_by, status, slip_path) values
   ('d3000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000003', 'pending_review', 'x/y.png');
 insert into public.order_items (order_id, item_type, student_id, description, unit_price, amount)
@@ -380,14 +384,14 @@ insert into public.guardians (student_id, full_name, relation, phones) values (:
 
 select pg_temp.as_user('a0000000-0000-0000-0000-000000000003');
 set local role authenticated;
-create temp table fl as select * from public.follow_up_list(null) where student_id in (:'fa', :'fb', :'fc', :'fd', :'fe', :'ff', :'fg', :'fh');
+create temp table fl as select * from public.follow_up_list(null) where student_id in (:'fa', :'fb', :'fc', :'fd', :'fe', :'ff', :'fg', :'fh', :'fi');
 select pg_temp.check((select array_agg(student_id order by days desc, name) from fl) = array[:'fh', :'fa', :'ff', :'fc']::uuid[]
   and (select reason = 'absent' and days = 15 and since = pg_temp.today() - 15 and last_attended = pg_temp.today() - 15
          and contact_name = 'มาลี' and contact_relation = 'แม่' and phone = '0811111111' and last_call is null from fl where student_id = :'fa')
   and (select reason = 'absent' and days = 14 and last_attended is null from fl where student_id = :'ff')
   and (select reason = 'not_renewed' and days = 8 from fl where student_id = :'fc')
   and (select phone = '0899999999' and contact_name is null from fl where student_id = :'fh'),
-  'ครูสาขาหลัก: ไม่มา 14 วันขึ้นไป แพ็กหมด 7 วันขึ้นไป (13 และ 6 วันยังไม่ขึ้น · มีสลิปรอตรวจไม่ขึ้น · สาขาอื่นไม่ขึ้น) ผู้ใหญ่ใช้เบอร์ตัวเอง');
+  'ครูสาขาหลัก: ไม่มา 14 วันขึ้นไป แพ็กหมด 7 วันขึ้นไป (13 และ 6 วันยังไม่ขึ้น · มีสลิปรอตรวจ นำเข้าวันนี้ หรือสาขาอื่นไม่ขึ้น) ผู้ใหญ่ใช้เบอร์ตัวเอง');
 drop table fl;
 select pg_temp.check(pg_temp.err($q$select * from public.follow_up_list('b0000000-0000-0000-0000-000000000002')$q$) = 'FORBIDDEN',
   'ครูดูรายชื่อของสาขาอื่นไม่ได้');
