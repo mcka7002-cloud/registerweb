@@ -53,7 +53,13 @@
       "open_claim": "เปิด QR ให้ผู้ปกครอง",
       "claim_student": "ผู้ปกครองเชื่อมกับลูกผ่าน QR",
       "unlink_parent": "ยกเลิกการเชื่อมบัญชีผู้ปกครอง",
-      "move_student": "ย้ายนักเรียนไปอีกสาขา"
+      "move_student": "ย้ายนักเรียนไปอีกสาขา",
+      "choose_regular": "เลือกวันเรียนประจำ",
+      "change_regular": "เปลี่ยนคาบประจำ",
+      "post_notice": "ลงประกาศถึงผู้ปกครอง",
+      "take_down_notice": "เอาประกาศลง",
+      "record_injury": "บันทึกการบาดเจ็บ",
+      "edit_injury": "แก้บันทึกการบาดเจ็บ"
     },
     "otherAction": "รายการอื่น",
     "withdrawVoid": "ถอนคำขอยกเลิกใบเสร็จ",

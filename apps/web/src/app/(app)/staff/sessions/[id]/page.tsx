@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { ChevronLeft } from "lucide-react";
+import { Bandage, ChevronLeft } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
 import { FocusHeader } from "@/components/focus-header";
 import { PageHeader } from "@/components/page-header";
@@ -108,6 +108,13 @@ export default async function RosterPage({ params }: { params: Promise<{ id: str
         today={todayInBangkok()}
       />
       {canCheckin ? <p className="mt-3 text-meta text-muted-foreground">{tt("note")}</p> : null}
+      {!session.cancelled && rows.length > 0 ? (
+        <Button asChild variant="outline" size="lg" className="mt-4 w-full lg:w-fit">
+          <Link href={`/staff/sessions/${session.id}/injury`}>
+            <Bandage aria-hidden /> {t("injury")}
+          </Link>
+        </Button>
+      ) : null}
     </>
   );
 }

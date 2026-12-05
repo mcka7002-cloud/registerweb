@@ -4,6 +4,8 @@ import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { OrderNotice } from "@/features/payments/components/pending-order-notice";
+import { ParentInjuryCard } from "@/features/injury/components/parent-injury-card";
+import { ParentNotices } from "@/features/notices/components/parent-notices";
 import { ConsentSection } from "@/features/portal/components/consent-section";
 import { NoStudentScreen } from "@/features/portal/components/no-student";
 import { ClassesCard, ExamCard, StudentSummaryCard } from "@/features/portal/components/student-card";
@@ -46,6 +48,8 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
     <div className="flex flex-col gap-4 pb-2">
       <h1 className="sr-only">{t("title")}</h1>
       <StudentSwitcher students={students} currentId={current.id} />
+      <ParentNotices studentId={current.id} />
+      <ParentInjuryCard studentId={current.id} />
       <StudentSummaryCard student={current} />
       {current.order ? (
         <OrderNotice

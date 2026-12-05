@@ -1,7 +1,7 @@
 import { getRequestConfig } from "next-intl/server";
 
 /** Feature namespaces; each is loaded from messages/th/<feature>.json under its own key. */
-export const FEATURE_NAMESPACES = ["admin", "students", "sales", "booking", "checkin", "portal", "register", "payments", "attendance", "trial", "control", "card", "import", "privacy", "cashier", "receipt", "accounting", "claim", "move"] as const;
+export const FEATURE_NAMESPACES = ["admin", "students", "sales", "booking", "checkin", "portal", "register", "payments", "attendance", "trial", "control", "card", "import", "privacy", "cashier", "receipt", "accounting", "claim", "move", "notices", "followup", "injury", "contact"] as const;
 
 /**
  * Texts of the local test panel (/dev). They live outside `messages/`, because every file there goes into the server
