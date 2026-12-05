@@ -97,6 +97,10 @@ Blank answers in the sheet mean the recommendation stands; these are built now.
 - `guardian_phone_changes`: `id`, `guardian_id`, `student_id`, `before text[]`, `after text[]`, `changed_by`, `changed_at`.
   RLS select: `staff_sees_student(student_id)`.
 - Audit labels for every new action (`features/control/audit*`).
+- Guardian link (found while building): `approve_registration` never set `guardians.account_id`, so no parent who
+  signed up through the form could use `update_my_phones`. A trigger on `registrations` links the first guardian
+  (`sort_order` 1) to the applying customer account when the application is approved; approved students are back-filled.
+  Accounts linked later by email (`link_parent`) still have no guardian row of their own and see the branch note on M10.
 
 ### RPC functions (security definer, role check first, granted to `authenticated` unless stated)
 
