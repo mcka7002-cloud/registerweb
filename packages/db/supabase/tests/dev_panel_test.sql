@@ -90,6 +90,13 @@ truncate s;
 insert into s select public.dev_setup('exam_ready');
 select pg_temp.check(public.exam_eligible((select (j ->> 'student_id')::uuid from s)), 'dev exam_ready: สอบเลื่อนสายได้');
 
+truncate s;
+insert into s select public.dev_setup('pick_days');
+select pg_temp.check((select p.regular_schedules is null and p.weekly_limit = 2 and p.status = 'active'
+                        and not exists (select 1 from public.bookings b where b.student_package_id = p.id)
+                        from public.student_packages p where p.student_id = (select (j ->> 'student_id')::uuid from s)),
+  'dev pick_days: จ่ายแล้ว ยังไม่มีวันเรียน ให้ผู้ปกครองเลือกเอง');
+
 select pg_temp.check(pg_temp.err($$select public.dev_setup('nope')$$) = 'BAD_INPUT', 'dev: ชื่อชุดไม่รู้จัก = BAD_INPUT');
 select pg_temp.check(coalesce(auth.uid()::text, '') = '', 'dev: ไม่ค้างเป็นผู้ใช้อื่นหลังทำเสร็จ');
 

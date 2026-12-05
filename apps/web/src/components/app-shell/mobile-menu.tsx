@@ -24,7 +24,7 @@ export function MobileMenu({
 }) {
   const t = useTranslations("nav");
   const [open, setOpen] = useState(false);
-  const total = (counts.registrations ?? 0) + (counts.payments ?? 0);
+  const total = (counts.registrations ?? 0) + (counts.payments ?? 0) + (counts.followUp ?? 0);
 
   return (
     <DialogPrimitive.Root open={open} onOpenChange={setOpen}>

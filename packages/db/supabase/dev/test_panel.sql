@@ -85,7 +85,8 @@ begin
     ('other_branch', 'แพ็กเกจสาขาอื่น', 'OtherBranch', 'บีม'),
     ('membership_expired', 'สมาชิกหมดอายุ', 'Membership', 'มายด์'),
     ('slip_waiting', 'สลิปรอตรวจ', 'Slip', 'ต้นไม้'),
-    ('exam_ready', 'พร้อมสอบเลื่อนสาย', 'Exam', 'แชมป์')) l(name, th, en, nickname)
+    ('exam_ready', 'พร้อมสอบเลื่อนสาย', 'Exam', 'แชมป์'),
+    ('pick_days', 'ยังไม่เลือกวันเรียน', 'PickDays', 'ต้นข้าว')) l(name, th, en, nickname)
    where l.name = p_name;
   if not found then raise exception 'BAD_INPUT'; end if;
 

@@ -701,6 +701,70 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"follow_up_calls": {
+                  Row: {
+                    "branch_id": string,"called_at": string,"called_by": string,"id": string,"note": string | null,"result": Database["public"]['Enums']["follow_up_result"],"student_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "branch_id": string,"called_at"?: string,"called_by": string,"id"?: string,"note"?: string | null,"result": Database["public"]['Enums']["follow_up_result"],"student_id": string
+                  }
+                  Update: {
+                    "branch_id"?: string,"called_at"?: string,"called_by"?: string,"id"?: string,"note"?: string | null,"result"?: Database["public"]['Enums']["follow_up_result"],"student_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "follow_up_calls_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "branches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "follow_up_calls_called_by_fkey"
+      columns: ["called_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "follow_up_calls_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"guardian_phone_changes": {
+                  Row: {
+                    "after": (string)[],"before": (string)[],"changed_at": string,"changed_by": string,"guardian_id": string,"id": string,"student_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "after": (string)[],"before": (string)[],"changed_at"?: string,"changed_by": string,"guardian_id": string,"id"?: string,"student_id": string
+                  }
+                  Update: {
+                    "after"?: (string)[],"before"?: (string)[],"changed_at"?: string,"changed_by"?: string,"guardian_id"?: string,"id"?: string,"student_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "guardian_phone_changes_changed_by_fkey"
+      columns: ["changed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "guardian_phone_changes_guardian_id_fkey"
+      columns: ["guardian_id"]
+isOneToOne: false
+      referencedRelation: "guardians"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "guardian_phone_changes_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"guardians": {
                   Row: {
                     "account_id": string | null,"full_name": string,"id": string,"nickname": string | null,"phones": (string)[],"relation": string,"sort_order": number,"student_id": string
@@ -747,6 +811,76 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"injury_report_edits": {
+                  Row: {
+                    "before": NonNullable<Json>,"edited_at": string,"edited_by": string,"id": string,"report_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "before": NonNullable<Json>,"edited_at"?: string,"edited_by": string,"id"?: string,"report_id": string
+                  }
+                  Update: {
+                    "before"?: NonNullable<Json>,"edited_at"?: string,"edited_by"?: string,"id"?: string,"report_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "injury_report_edits_edited_by_fkey"
+      columns: ["edited_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "injury_report_edits_report_id_fkey"
+      columns: ["report_id"]
+isOneToOne: false
+      referencedRelation: "injury_reports"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"injury_reports": {
+                  Row: {
+                    "branch_id": string,"care_given": string,"class_session_id": string | null,"created_at": string,"created_by": string,"edit_count": number,"helpers": string | null,"id": string,"occurred_at": string,"parent_informed_at": string | null,"student_id": string,"updated_at": string | null,"updated_by": string | null,"what_happened": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "branch_id": string,"care_given": string,"class_session_id"?: string | null,"created_at"?: string,"created_by": string,"edit_count"?: number,"helpers"?: string | null,"id"?: string,"occurred_at": string,"parent_informed_at"?: string | null,"student_id": string,"updated_at"?: string | null,"updated_by"?: string | null,"what_happened": string
+                  }
+                  Update: {
+                    "branch_id"?: string,"care_given"?: string,"class_session_id"?: string | null,"created_at"?: string,"created_by"?: string,"edit_count"?: number,"helpers"?: string | null,"id"?: string,"occurred_at"?: string,"parent_informed_at"?: string | null,"student_id"?: string,"updated_at"?: string | null,"updated_by"?: string | null,"what_happened"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "injury_reports_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "branches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "injury_reports_class_session_id_fkey"
+      columns: ["class_session_id"]
+isOneToOne: false
+      referencedRelation: "class_sessions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "injury_reports_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "injury_reports_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "injury_reports_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"job_runs": {
                   Row: {
                     "job": string,"ran_at": string
@@ -788,6 +922,38 @@ isOneToOne: false
     },{
       foreignKeyName: "memberships_waived_by_fkey"
       columns: ["waived_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"notices": {
+                  Row: {
+                    "body": string,"branch_id": string | null,"created_at": string,"created_by": string,"id": string,"show_until": string,"taken_down_at": string | null,"taken_down_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"branch_id"?: string | null,"created_at"?: string,"created_by": string,"id"?: string,"show_until": string,"taken_down_at"?: string | null,"taken_down_by"?: string | null
+                  }
+                  Update: {
+                    "body"?: string,"branch_id"?: string | null,"created_at"?: string,"created_by"?: string,"id"?: string,"show_until"?: string,"taken_down_at"?: string | null,"taken_down_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notices_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "branches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notices_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notices_taken_down_by_fkey"
+      columns: ["taken_down_by"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
@@ -1435,14 +1601,14 @@ isOneToOne: true
                   ]
                 },"student_packages": {
                   Row: {
-                    "bonus_sessions": number,"branch_id": string,"carried_over": boolean,"class_types": (Database["public"]['Enums']["class_type"])[],"created_at": string,"duration_days": number,"expires_on": string | null,"id": string,"makeup_allowed": number,"makeup_used": number,"must_start_by": string,"name": string,"opening_expires_on": string | null,"order_item_id": string | null,"paid_on": string,"price": number,"sessions_total": number | null,"sessions_used": number,"starts_on": string | null,"status": Database["public"]['Enums']["package_status"],"student_id": string,"template_id": string | null,"weekly_limit": number | null
+                    "bonus_sessions": number,"branch_id": string,"carried_over": boolean,"class_types": (Database["public"]['Enums']["class_type"])[],"created_at": string,"duration_days": number,"expires_on": string | null,"id": string,"makeup_allowed": number,"makeup_used": number,"must_start_by": string,"name": string,"opening_expires_on": string | null,"order_item_id": string | null,"paid_on": string,"price": number,"regular_schedules": (string)[] | null,"regular_set_at": string | null,"regular_set_by": string | null,"sessions_total": number | null,"sessions_used": number,"starts_on": string | null,"status": Database["public"]['Enums']["package_status"],"student_id": string,"template_id": string | null,"weekly_limit": number | null,"_package_mode": string | null
                   }
-                  ComputedFields: never
+                  ComputedFields: "_package_mode"
                   Insert: {
-                    "bonus_sessions"?: number,"branch_id": string,"carried_over"?: boolean,"class_types"?: (Database["public"]['Enums']["class_type"])[],"created_at"?: string,"duration_days": number,"expires_on"?: string | null,"id"?: string,"makeup_allowed"?: number,"makeup_used"?: number,"must_start_by": string,"name": string,"opening_expires_on"?: string | null,"order_item_id"?: string | null,"paid_on": string,"price": number,"sessions_total"?: number | null,"sessions_used"?: number,"starts_on"?: string | null,"status"?: Database["public"]['Enums']["package_status"],"student_id": string,"template_id"?: string | null,"weekly_limit"?: number | null
+                    "bonus_sessions"?: number,"branch_id": string,"carried_over"?: boolean,"class_types"?: (Database["public"]['Enums']["class_type"])[],"created_at"?: string,"duration_days": number,"expires_on"?: string | null,"id"?: string,"makeup_allowed"?: number,"makeup_used"?: number,"must_start_by": string,"name": string,"opening_expires_on"?: string | null,"order_item_id"?: string | null,"paid_on": string,"price": number,"regular_schedules"?: (string)[] | null,"regular_set_at"?: string | null,"regular_set_by"?: string | null,"sessions_total"?: number | null,"sessions_used"?: number,"starts_on"?: string | null,"status"?: Database["public"]['Enums']["package_status"],"student_id": string,"template_id"?: string | null,"weekly_limit"?: number | null
                   }
                   Update: {
-                    "bonus_sessions"?: number,"branch_id"?: string,"carried_over"?: boolean,"class_types"?: (Database["public"]['Enums']["class_type"])[],"created_at"?: string,"duration_days"?: number,"expires_on"?: string | null,"id"?: string,"makeup_allowed"?: number,"makeup_used"?: number,"must_start_by"?: string,"name"?: string,"opening_expires_on"?: string | null,"order_item_id"?: string | null,"paid_on"?: string,"price"?: number,"sessions_total"?: number | null,"sessions_used"?: number,"starts_on"?: string | null,"status"?: Database["public"]['Enums']["package_status"],"student_id"?: string,"template_id"?: string | null,"weekly_limit"?: number | null
+                    "bonus_sessions"?: number,"branch_id"?: string,"carried_over"?: boolean,"class_types"?: (Database["public"]['Enums']["class_type"])[],"created_at"?: string,"duration_days"?: number,"expires_on"?: string | null,"id"?: string,"makeup_allowed"?: number,"makeup_used"?: number,"must_start_by"?: string,"name"?: string,"opening_expires_on"?: string | null,"order_item_id"?: string | null,"paid_on"?: string,"price"?: number,"regular_schedules"?: (string)[] | null,"regular_set_at"?: string | null,"regular_set_by"?: string | null,"sessions_total"?: number | null,"sessions_used"?: number,"starts_on"?: string | null,"status"?: Database["public"]['Enums']["package_status"],"student_id"?: string,"template_id"?: string | null,"weekly_limit"?: number | null
                   }
                   Relationships: [
                     {
@@ -1456,6 +1622,12 @@ isOneToOne: false
       columns: ["order_item_id"]
 isOneToOne: false
       referencedRelation: "order_items"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "student_packages_regular_set_by_fkey"
+      columns: ["regular_set_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "student_packages_student_id_fkey"
@@ -1639,8 +1811,23 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "_check_contacts":
+            "_age_fits":
+{ Args: { "p_age": number,"p_max": number,"p_min": number }; Returns: boolean
+                           },
+"_age_on":
+{ Args: { "p_birth": string,"p_day": string }; Returns: number
+                           },
+"_book_plan":
+{ Args: { "p_package": string,"p_plan": Json }; Returns: number
+                           },
+"_book_sessions":
+{ Args: { "p_package": string,"p_sessions": (string)[] }; Returns: Json
+                           },
+"_check_contacts":
 { Args: { "p": Json,"p_birth": string }; Returns: undefined
+                           },
+"_check_regular_schedules":
+{ Args: { "p_age": number,"p_parent": boolean,"p_schedules": (string)[],"pk": Omit<Database["public"]['Tables']["student_packages"]['Row'], Database["public"]['Tables']["student_packages"]['ComputedFields']> }; Returns: undefined
                            },
 "_create_package_order":
 { Args: { "p_method": Database["public"]['Enums']["payment_method"],"p_slip": string,"p_status": Database["public"]['Enums']["order_status"],"p_student": string,"p_template": string,"p_with_membership": boolean }; Returns: string
@@ -1654,17 +1841,63 @@ isOneToOne: false
 "_dev_user":
 { Args: { "p_email": string }; Returns: string
                            },
+"_ensure_sessions":
+{ Args: { "p_from": string,"p_schedule": string,"p_to": string }; Returns: number
+                           },
 "_fulfill_order":
 { Args: { "p_order": string }; Returns: Json
+                           },
+"_generate_sessions":
+{ Args: { "p_branch": string,"p_from": string,"p_to": string }; Returns: number
                            },
 "_import_rows":
 { Args: { "p_branch": string,"p_commit": boolean,"p_rows": Json }; Returns: Json
                            },
+"_injury_fields":
+{ Args: { "p": Json,"p_created_at": string }; Returns: {
+              "branch_id": string,
+"care_given": string,
+"class_session_id": string | null,
+"created_at": string,
+"created_by": string,
+"edit_count": number,
+"helpers": string | null,
+"id": string,
+"occurred_at": string,
+"parent_informed_at": string | null,
+"student_id": string,
+"updated_at": string | null,
+"updated_by": string | null,
+"what_happened": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "injury_reports"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "_is_adult":
 { Args: { "p_birth": string }; Returns: boolean
                            },
+"_package_first_day":
+{ Args: { "p_package": string }; Returns: string
+                           },
+"_package_last_day":
+{ Args: { "p_package": string }; Returns: string
+                           },
+"_package_mode":
+{ Args: { "p": Omit<Database["public"]['Tables']["student_packages"]['Row'], Database["public"]['Tables']["student_packages"]['ComputedFields']> }; Returns: string
+                           },
 "_parse_import_date":
 { Args: { "p": string }; Returns: string
+                           },
+"_regular_plan":
+{ Args: { "p_count": number,"p_first_kept": string,"p_from": string,"p_package": string,"p_replace_from": string,"p_schedules": (string)[] }; Returns: {
+              "booked_count": number,"capacity": number,"class_date": string,"ends_at": string,"schedule_id": string,"session_id": string,"starts_at": string
+            }[]
+                           },
+"_was_regular":
+{ Args: { "p_except": string,"p_schedule": string,"p_student": string }; Returns: boolean
                            },
 "add_old_student":
 { Args: { "p_branch": string,"p_row": Json }; Returns: Json
@@ -1683,6 +1916,9 @@ isOneToOne: false
                            },
 "book_trial":
 { Args: { "p_registration": string,"p_session": string }; Returns: Json
+                           },
+"bookable_sessions":
+{ Args: { "p_package": string }; Returns: Json
                            },
 "branch_teaches":
 { Args: { "p_branch": string,"p_types": (Database["public"]['Enums']["class_type"])[] }; Returns: boolean
@@ -1715,6 +1951,12 @@ isOneToOne: false
 "cancel_booking":
 { Args: { "p_booking": string }; Returns: Json
                            },
+"change_regular_classes":
+{ Args: { "p_commit": boolean,"p_from": string,"p_package": string,"p_schedules": (string)[] }; Returns: Json
+                           },
+"choose_regular_classes":
+{ Args: { "p_commit": boolean,"p_first": string,"p_package": string,"p_schedules": (string)[] }; Returns: Json
+                           },
 "claim_info":
 { Args: { "p_token": string }; Returns: Json
                            },
@@ -1732,8 +1974,19 @@ isOneToOne: false
 "dev_setup":
 { Args: { "p_name": string }; Returns: Json
                            },
+"edit_injury":
+{ Args: { "p_fields": Json,"p_report": string }; Returns: Json
+                           },
 "exam_eligible":
 { Args: { "s": string }; Returns: boolean
+                           },
+"follow_up_count":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"follow_up_list":
+{ Args: { "p_branch"?: string }; Returns: {
+              "branch_id": string,"branch_name": string,"contact_name": string,"contact_relation": string,"days": number,"last_attended": string,"last_call": Json,"name": string,"nickname": string,"phone": string,"reason": string,"since": string,"student_id": string
+            }[]
                            },
 "generate_class_sessions":
 { Args: { "p_branch": string,"p_from": string,"p_to": string }; Returns: Json
@@ -1762,8 +2015,16 @@ isOneToOne: false
 "link_parent":
 { Args: { "p_email": string,"p_student": string }; Returns: Json
                            },
+"list_notices":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "body": string,"branch_id": string,"branch_name": string,"can_take_down": boolean,"created_at": string,"created_by_name": string,"id": string,"show_until": string,"status": string,"taken_down_at": string,"taken_down_by_name": string
+            }[]
+                           },
 "log_app_error":
 { Args: { "p_code": string,"p_digest": string,"p_place": string }; Returns: undefined
+                           },
+"log_follow_up_call":
+{ Args: { "p_note": string,"p_result": Database["public"]['Enums']["follow_up_result"],"p_student": string }; Returns: Json
                            },
 "membership_active":
 { Args: { "on_date"?: string,"s": string }; Returns: boolean
@@ -1792,14 +2053,26 @@ isOneToOne: false
 "package_blocked_by":
 { Args: { "p_date": string,"p_package": string }; Returns: string
                            },
+"portal_book_session":
+{ Args: { "p_package": string,"p_session": string }; Returns: Json
+                           },
+"post_notice":
+{ Args: { "p_body": string,"p_branch": string,"p_show_until": string }; Returns: Json
+                           },
 "purchase_options":
 { Args: { "p_student": string }; Returns: Json
                            },
 "record_checkin":
 { Args: { "p_barcode": string,"p_branch": string,"p_class_session": string,"p_client_uuid": string,"p_method"?: Database["public"]['Enums']["attendance_method"],"p_reason"?: string,"p_scanned_at": string,"p_source"?: Database["public"]['Enums']["attendance_source"] }; Returns: Json
                            },
+"record_injury":
+{ Args: { "p_fields": Json,"p_session": string,"p_student": string }; Returns: Json
+                           },
 "record_trial":
 { Args: { "p_attended": boolean,"p_notes": Json,"p_registration": string }; Returns: Json
+                           },
+"regular_class_options":
+{ Args: { "p_package": string }; Returns: Json
                            },
 "reject_registration":
 { Args: { "p_reason": string,"p_registration": string }; Returns: Json
@@ -1839,8 +2112,17 @@ isOneToOne: false
 "staff_sees_student":
 { Args: { "s": string }; Returns: boolean
                            },
+"student_injuries":
+{ Args: { "p_recent"?: boolean,"p_student": string }; Returns: Json
+                           },
+"take_down_notice":
+{ Args: { "p_notice": string }; Returns: Json
+                           },
 "unlink_parent":
 { Args: { "p_account": string,"p_reason": string,"p_student": string,"p_wrong_person": boolean }; Returns: Json
+                           },
+"update_my_phones":
+{ Args: { "p_phones": (string)[] }; Returns: Json
                            },
 "update_student":
 { Args: { "p_fields": Json,"p_student": string }; Returns: Json
@@ -1850,7 +2132,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "app_role": "admin"|"branch_manager"|"teacher"|"customer"|"kiosk","approval_status": "pending"|"approved"|"rejected","attendance_method": "scan"|"manual","attendance_source": "online"|"offline_sync","booking_status": "booked"|"attended"|"absent"|"cancelled","class_type": "basic"|"athletes"|"poomsae"|"run","doc_status": "issued"|"void","doc_type": "receipt"|"tax_invoice","employment_status": "probation"|"permanent","exam_round_status": "open"|"scored"|"closed","medal": "gold"|"silver"|"bronze"|"participant","notify_channel": "email"|"line","order_item_type": "package"|"membership"|"membership_renewal"|"product"|"exam_fee"|"exam_photo"|"card_fee","order_status": "draft"|"pending_review"|"approved"|"rejected","package_status": "active"|"expired"|"void","payment_method": "cash"|"transfer"|"promptpay"|"slip","payroll_status": "open"|"closed"|"paid","post_kind": "news"|"album"|"video"|"achievement","post_status": "draft"|"pending"|"published"|"archived","post_visibility": "public"|"customers","promo_kind": "percent"|"amount"|"sibling"|"bonus_sessions"|"multi_month","registration_status": "pending"|"trial_booked"|"approved"|"rejected","student_status": "active"|"inactive","txn_type": "income"|"expense"
+            "app_role": "admin"|"branch_manager"|"teacher"|"customer"|"kiosk","approval_status": "pending"|"approved"|"rejected","attendance_method": "scan"|"manual","attendance_source": "online"|"offline_sync","booking_status": "booked"|"attended"|"absent"|"cancelled","class_type": "basic"|"athletes"|"poomsae"|"run","doc_status": "issued"|"void","doc_type": "receipt"|"tax_invoice","employment_status": "probation"|"permanent","exam_round_status": "open"|"scored"|"closed","follow_up_result": "talked"|"no_answer"|"quit","medal": "gold"|"silver"|"bronze"|"participant","notify_channel": "email"|"line","order_item_type": "package"|"membership"|"membership_renewal"|"product"|"exam_fee"|"exam_photo"|"card_fee","order_status": "draft"|"pending_review"|"approved"|"rejected","package_status": "active"|"expired"|"void","payment_method": "cash"|"transfer"|"promptpay"|"slip","payroll_status": "open"|"closed"|"paid","post_kind": "news"|"album"|"video"|"achievement","post_status": "draft"|"pending"|"published"|"archived","post_visibility": "public"|"customers","promo_kind": "percent"|"amount"|"sibling"|"bonus_sessions"|"multi_month","registration_status": "pending"|"trial_booked"|"approved"|"rejected","student_status": "active"|"inactive","txn_type": "income"|"expense"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1966,7 +2248,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "app_role": ["admin", "branch_manager", "teacher", "customer", "kiosk"],"approval_status": ["pending", "approved", "rejected"],"attendance_method": ["scan", "manual"],"attendance_source": ["online", "offline_sync"],"booking_status": ["booked", "attended", "absent", "cancelled"],"class_type": ["basic", "athletes", "poomsae", "run"],"doc_status": ["issued", "void"],"doc_type": ["receipt", "tax_invoice"],"employment_status": ["probation", "permanent"],"exam_round_status": ["open", "scored", "closed"],"medal": ["gold", "silver", "bronze", "participant"],"notify_channel": ["email", "line"],"order_item_type": ["package", "membership", "membership_renewal", "product", "exam_fee", "exam_photo", "card_fee"],"order_status": ["draft", "pending_review", "approved", "rejected"],"package_status": ["active", "expired", "void"],"payment_method": ["cash", "transfer", "promptpay", "slip"],"payroll_status": ["open", "closed", "paid"],"post_kind": ["news", "album", "video", "achievement"],"post_status": ["draft", "pending", "published", "archived"],"post_visibility": ["public", "customers"],"promo_kind": ["percent", "amount", "sibling", "bonus_sessions", "multi_month"],"registration_status": ["pending", "trial_booked", "approved", "rejected"],"student_status": ["active", "inactive"],"txn_type": ["income", "expense"]
+            "app_role": ["admin", "branch_manager", "teacher", "customer", "kiosk"],"approval_status": ["pending", "approved", "rejected"],"attendance_method": ["scan", "manual"],"attendance_source": ["online", "offline_sync"],"booking_status": ["booked", "attended", "absent", "cancelled"],"class_type": ["basic", "athletes", "poomsae", "run"],"doc_status": ["issued", "void"],"doc_type": ["receipt", "tax_invoice"],"employment_status": ["probation", "permanent"],"exam_round_status": ["open", "scored", "closed"],"follow_up_result": ["talked", "no_answer", "quit"],"medal": ["gold", "silver", "bronze", "participant"],"notify_channel": ["email", "line"],"order_item_type": ["package", "membership", "membership_renewal", "product", "exam_fee", "exam_photo", "card_fee"],"order_status": ["draft", "pending_review", "approved", "rejected"],"package_status": ["active", "expired", "void"],"payment_method": ["cash", "transfer", "promptpay", "slip"],"payroll_status": ["open", "closed", "paid"],"post_kind": ["news", "album", "video", "achievement"],"post_status": ["draft", "pending", "published", "archived"],"post_visibility": ["public", "customers"],"promo_kind": ["percent", "amount", "sibling", "bonus_sessions", "multi_month"],"registration_status": ["pending", "trial_booked", "approved", "rejected"],"student_status": ["active", "inactive"],"txn_type": ["income", "expense"]
           }
         }
 } as const

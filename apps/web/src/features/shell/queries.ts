@@ -13,6 +13,14 @@ export async function countPendingPayments(): Promise<number> {
   return count ?? 0;
 }
 
+/** Children on the follow-up list of the caller's branches (MVP3b, D11), for the sidebar badge. */
+export async function countFollowUp(): Promise<number> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("follow_up_count");
+  if (error) console.error("[countFollowUp]", error);
+  return data ?? 0;
+}
+
 /** Names of the caller's branches, for "ครู · สาขาหลัก" under the name in the phone app bar. */
 export async function listMyBranchNames(me: Me): Promise<string[]> {
   if (me.branchIds.length === 0) return [];
@@ -23,16 +31,17 @@ export async function listMyBranchNames(me: Me): Promise<string[]> {
 }
 
 export interface ShellData {
-  counts: { registrations: number; payments: number };
+  counts: { registrations: number; payments: number; followUp: number };
   branchNames: string[];
 }
 
 /** Everything the staff shell shows besides the user: sidebar badge counts and branch names. */
 export async function loadStaffShell(me: Me): Promise<ShellData> {
-  const [registrations, payments, branchNames] = await Promise.all([
+  const [registrations, payments, followUp, branchNames] = await Promise.all([
     countOpenRegistrations(),
     countPendingPayments(),
+    countFollowUp(),
     listMyBranchNames(me),
   ]);
-  return { counts: { registrations, payments }, branchNames };
+  return { counts: { registrations, payments, followUp }, branchNames };
 }

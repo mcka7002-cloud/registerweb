@@ -5,6 +5,7 @@ import { EmptyState } from "@/components/empty-state";
 import { FocusHeader } from "@/components/focus-header";
 import { Card } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
+import { InjuryHistory } from "@/features/injury/components/injury-history";
 import { packageLabel } from "@/features/portal/components/student-card";
 import { formatClassDay, hhmm } from "@/features/portal/format";
 import { listStudentReceipts, loadPortal } from "@/features/portal/queries";
@@ -41,6 +42,7 @@ export default async function PortalHistoryPage({ params }: { params: Promise<{ 
         <p className="text-label text-muted-foreground">
           {s.fullName} · {t("code", { code: s.code })}
         </p>
+        <InjuryHistory studentId={s.id} />
   
         <Card className="gap-2 p-5">
           <h2 className="font-sans text-[1.0625rem] font-semibold">{t("packages.title")}</h2>

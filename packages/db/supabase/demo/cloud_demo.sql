@@ -1,4 +1,4 @@
--- RegisterWeb MVP1 + MVP2 + MVP2.2 + MVP3a: demo data for a CLOUD project (Supabase SQL Editor)
+-- RegisterWeb MVP1 + MVP2 + MVP2.2 + MVP3a + MVP3b: demo data for a CLOUD project (Supabase SQL Editor)
 --
 -- Safe for cloud: creates NO login accounts and stores NO passwords. It attaches demo data to real
 -- Google accounts that have already signed in to the app once (so their `profiles` row exists).
@@ -31,6 +31,10 @@
 --     BKK sells Basic only), two classes there today (every run). Once, "demo_tag": "mvp3a": student ณัท there with the
 --     Basic + Athletes package, and old student ใบบัว (OLD-101, no parent yet, 3 of 8 sessions left) at BKK to try the QR with.
 --     The QR needs a parent account that is not linked to her: your parent account works.
+--   * MVP3b (once, "demo_tag": "mvp3b"): ต้นน้ำ (10) at BKK with a paid 8-session package and no days picked, so the parent
+--     can pick the weekly classes; a morning-run package for ณัท to book one at a time; an injury record for ภูมิ from
+--     yesterday; one notice for each branch and one for all; and four children for the follow-up list (no class for 15+
+--     days, package ended 9 days ago, paid but never came), records only, with sample numbers 08000000xx.
 --   * Not set on purpose: the branch tax id. Fill in the school's real one in Admin → สาขา (the page shows a
 --     red note until it is set). Never put someone else's number here.
 --
@@ -67,6 +71,7 @@ declare
   v_reg_d   uuid := gen_random_uuid();
   v_reg_e   uuid := gen_random_uuid();
   v_reg_f   uuid := gen_random_uuid();
+  v_reg_g   uuid := gen_random_uuid();
   v_month   date := date_trunc('month', (now() at time zone 'Asia/Bangkok'))::date;
   v_order   uuid;
   v_doc     uuid;
@@ -341,6 +346,76 @@ begin
         'package', '8 ครั้ง / 30 วัน', 'sessions_left', '3', 'package_expires_on', (v_today + 14)::text)), true);
     end if;
     raise notice 'ณัท: สาขาสอง, Basic + Athletes · ใบบัว: old student without a parent';
+  end if;
+
+  -- ---------- 10. MVP3b: days not picked yet, a run package, an injury, notices, the follow-up list (once) ----------
+  if exists (select 1 from public.registrations where payload->>'demo_tag' = 'mvp3b') then
+    raise notice 'MVP3b demo data already exists; skipped.';
+  else
+    insert into public.registrations (id, branch_id, account_id, payload, pdpa_consent, publish_consent, consent_version, created_at) values
+      (v_reg_g, v_branch, v_parent,
+       '{"demo_tag":"mvp3b","first_name":"ด.ช.ต้นน้ำ","last_name":"ใจดี","first_name_en":"Tonnam","last_name_en":"Jaidee",
+         "nickname":"ต้นน้ำ","birth_date":"2016-02-10","gender":"male","height_cm":138,
+         "guardians":[{"full_name":"ผู้ปกครองตัวอย่าง","relation":"แม่","phones":["0800000001"]}]}',
+       true, false, '2026-12', now() - interval '3 days');
+    perform set_config('request.jwt.claims', json_build_object('sub', v_teacher, 'role', 'authenticated')::text, true);
+    perform set_config('request.jwt.claim.sub', v_teacher::text, true);
+    v_student := (public.approve_registration(v_reg_g, '{}'::jsonb) ->> 'student_id')::uuid;
+    perform public.sell_package(v_student,
+      (select id from public.package_templates where name = '8 ครั้ง / 30 วัน' and is_active limit 1), true, 'cash');
+
+    select student_id into v_student from public.registrations
+     where payload->>'demo_tag' = 'mvp1' and payload->>'nickname' = 'ภูมิ' and student_id is not null limit 1;
+    if v_student is not null then
+      perform public.record_injury(v_student, null, jsonb_build_object(
+        'occurred_at', now() - interval '1 day', 'what_happened', 'ล้มตอนฝึกเตะ ข้อเท้าซ้ายพลิก',
+        'care_given', 'ประคบเย็น 15 นาที นั่งพักจนจบคลาส เดินได้ปกติ', 'helpers', 'ครูประจำคลาส',
+        'parent_informed_at', now() - interval '1 day' + interval '15 minutes'));
+    end if;
+
+    select student_id into v_student from public.registrations
+     where payload->>'demo_tag' = 'mvp3a' and payload->>'nickname' = 'ณัท' and student_id is not null limit 1;
+    if v_student is not null then
+      perform set_config('request.jwt.claims', json_build_object('sub', coalesce(v_teacher2, v_admin), 'role', 'authenticated')::text, true);
+      perform set_config('request.jwt.claim.sub', coalesce(v_teacher2, v_admin)::text, true);
+      perform public.sell_package(v_student,
+        (select id from public.package_templates where name = 'วิ่งเช้า 5 ครั้ง / 30 วัน' and is_active limit 1), false, 'cash');
+    end if;
+
+    perform set_config('request.jwt.claims', json_build_object('sub', v_admin, 'role', 'authenticated')::text, true);
+    perform set_config('request.jwt.claim.sub', v_admin::text, true);
+    perform public.post_notice(v_branch, 'ที่จอดรถหน้ายิมปิดซ่อมถึงสิ้นเดือน กรุณาจอดที่ลานด้านหลังอาคาร', v_today + 14);
+    perform public.post_notice(null, 'รับชุดเทควันโดที่สั่งไว้ได้ที่เคาน์เตอร์ ตั้งแต่วันจันทร์หน้า', v_today + 20);
+    perform public.post_notice(v_two, 'เปิดรับสมัครแข่งรายการเยาวชน แจ้งชื่อกับครูภายในสัปดาห์นี้', v_today + 7);
+
+    -- follow-up list: past check-ins cannot go through the app, so these four are written directly
+    with kid(code, br, first, last, nick, birth, paid, started, expires, used, came, phones, rel, status) as (values
+      ('590001', v_branch, 'ด.ญ.แพรวา', 'ตั้งใจ', 'แพรวา', date '2017-01-20', 30, 28, 1, 2, 20, array['0800000011', '0800000012'], 'พ่อ', 'active'),
+      ('590002', v_branch, 'ด.ช.ณดล', 'รักเรียน', 'ณดล', date '2015-07-02', 40, 38, -9, 6, 12, array['0800000013'], 'แม่', 'expired'),
+      ('590003', v_branch, 'ด.ญ.มะปราง', 'สายใจ', 'มะปราง', date '2018-04-11', 15, null, null, 0, null, array['0800000014'], 'แม่', 'active'),
+      ('590004', v_two, 'ด.ช.ต้นกล้า', 'ใจดี', 'ต้นกล้า', date '2016-10-30', 25, 23, 6, 1, 16, array['0800000015'], 'แม่', 'active')
+    ), st as (
+      insert into public.students (branch_id, code, first_name, last_name, nickname, birth_date, membership_expires_on)
+      select br, code, first, last, nick, birth, v_today + 200 from kid
+      returning id, code
+    ), g as (
+      insert into public.guardians (student_id, full_name, relation, phones)
+      select st.id, 'ผู้ปกครองของ' || kid.nick, kid.rel, kid.phones from st join kid using (code)
+    ), pk as (
+      insert into public.student_packages (branch_id, student_id, template_id, name, price, sessions_total, sessions_used, duration_days,
+                                           paid_on, starts_on, expires_on, must_start_by, status, class_types, weekly_limit)
+      select kid.br, st.id, (select id from public.package_templates where name = '8 ครั้ง / 30 วัน'), '8 ครั้ง / 30 วัน', 2500, 8,
+             kid.used, 30, v_today - kid.paid, v_today - kid.started, v_today + kid.expires, v_today - kid.paid + 365,
+             kid.status::public.package_status, '{basic}', 2
+        from st join kid using (code)
+      returning id, student_id, branch_id
+    )
+    insert into public.attendances (branch_id, student_id, student_package_id, client_uuid, scanned_at, method)
+    select pk.branch_id, pk.student_id, pk.id, gen_random_uuid(), ((v_today - kid.came) + time '17:05') at time zone 'Asia/Bangkok', 'scan'
+      from pk join st on st.id = pk.student_id join kid using (code) where kid.came is not null;
+    insert into public.follow_up_calls (student_id, branch_id, result, called_by, called_at)
+    select id, branch_id, 'no_answer', v_teacher, now() - interval '2 days' from public.students where code = '590002';
+    raise notice 'ต้นน้ำ: pick the weekly days as the parent · follow-up list: แพรวา, ณดล, มะปราง (BKK), ต้นกล้า (TWO)';
   end if;
 
   perform set_config('request.jwt.claims', '', true);

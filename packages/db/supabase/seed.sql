@@ -254,3 +254,81 @@ select public.import_students('11111111-0000-0000-0000-000000000001', jsonb_buil
 
 select set_config('request.jwt.claims', '', false);
 select set_config('request.jwt.claim.sub', '', false);
+
+-- ---------- MVP3b: ต้นน้ำ (จ่ายแล้ว ยังไม่เลือกวันเรียน) · ณัทซื้อวิ่งเช้า · ประกาศ · บันทึกการบาดเจ็บ · รายชื่อติดตาม ----------
+-- คลาส 4 สัปดาห์ข้างหน้าของทุกสาขา เหมือนงานทุกคืน (ผู้ปกครองเลือกวันได้ถึงวันที่ +27)
+select public._generate_sessions(id, (now() at time zone 'Asia/Bangkok')::date, (now() at time zone 'Asia/Bangkok')::date + 27)
+  from public.branches;
+
+-- ต้นน้ำ 10 ขวบ: ไม่เห็นคลาสเสาร์ 4–8 ปี (ข้อ 57)
+insert into public.registrations (id, branch_id, account_id, payload, pdpa_consent, publish_consent, consent_version, created_at) values
+  ('33333333-0000-0000-0000-000000000006', '11111111-0000-0000-0000-000000000001', '22222222-0000-0000-0000-000000000004',
+   '{"first_name":"ด.ช.ต้นน้ำ","last_name":"ทดสอบ","first_name_en":"Tonnam","last_name_en":"Thodsob","nickname":"ต้นน้ำ",
+     "birth_date":"2016-02-10","gender":"male","height_cm":138,
+     "guardians":[{"full_name":"คุณแม่ ทดสอบ","relation":"แม่","phones":["0812345678"]}]}',
+   true, false, '2026-12', now() - interval '3 days');
+select set_config('request.jwt.claims', '{"sub":"22222222-0000-0000-0000-000000000003","role":"authenticated"}', false);
+select set_config('request.jwt.claim.sub', '22222222-0000-0000-0000-000000000003', false);
+select public.approve_registration('33333333-0000-0000-0000-000000000006', '{}');
+select public.sell_package(
+  (select student_id from public.registrations where id = '33333333-0000-0000-0000-000000000006'),
+  (select id from public.package_templates where name = '8 ครั้ง / 30 วัน'), true, 'cash');
+
+-- ครูบันทึกการบาดเจ็บของภูมิเมื่อวาน (การ์ดในหน้าแรกผู้ปกครอง 7 วัน)
+select public.record_injury(
+  (select student_id from public.registrations where id = '33333333-0000-0000-0000-000000000001'), null,
+  jsonb_build_object('occurred_at', now() - interval '1 day', 'what_happened', 'ล้มตอนฝึกเตะ ข้อเท้าซ้ายพลิก',
+                     'care_given', 'ประคบเย็น 15 นาที นั่งพักจนจบคลาส เดินได้ปกติ', 'helpers', 'ครูสมชาย',
+                     'parent_informed_at', now() - interval '1 day' + interval '15 minutes'));
+
+-- ณัท (สาขาสอง) ซื้อวิ่งเช้า 5 ครั้ง: ผู้ปกครองเลือกทีละครั้ง
+select set_config('request.jwt.claims', '{"sub":"22222222-0000-0000-0000-000000000008","role":"authenticated"}', false);
+select set_config('request.jwt.claim.sub', '22222222-0000-0000-0000-000000000008', false);
+select public.sell_package(
+  (select student_id from public.registrations where id = '33333333-0000-0000-0000-000000000005'),
+  (select id from public.package_templates where name = 'วิ่งเช้า 5 ครั้ง / 30 วัน'), false, 'cash');
+
+-- ประกาศ: ผู้จัดการลงของสาขาหลัก · แอดมินลงทุกสาขาและสาขาสอง
+select set_config('request.jwt.claims', '{"sub":"22222222-0000-0000-0000-000000000002","role":"authenticated"}', false);
+select set_config('request.jwt.claim.sub', '22222222-0000-0000-0000-000000000002', false);
+select public.post_notice('11111111-0000-0000-0000-000000000001', 'ที่จอดรถหน้ายิมปิดซ่อมถึงสิ้นเดือน กรุณาจอดที่ลานด้านหลังอาคาร',
+                          (now() at time zone 'Asia/Bangkok')::date + 14);
+select set_config('request.jwt.claims', '{"sub":"22222222-0000-0000-0000-000000000001","role":"authenticated"}', false);
+select set_config('request.jwt.claim.sub', '22222222-0000-0000-0000-000000000001', false);
+select public.post_notice(null, 'รับชุดเทควันโดที่สั่งไว้ได้ที่เคาน์เตอร์ ตั้งแต่วันจันทร์หน้า', (now() at time zone 'Asia/Bangkok')::date + 20);
+select public.post_notice('11111111-0000-0000-0000-000000000002', 'เปิดรับสมัครแข่งรายการเยาวชน แจ้งชื่อกับครูภายในสัปดาห์นี้',
+                          (now() at time zone 'Asia/Bangkok')::date + 7);
+select set_config('request.jwt.claims', '', false);
+select set_config('request.jwt.claim.sub', '', false);
+
+-- รายชื่อติดตาม (ข้อ 123): ข้อมูลย้อนหลังใส่ตรง เพราะคลาสในอดีตไม่มีในตาราง
+--   แพรวา ไม่มา 20 วัน · ณดล แพ็กหมด 9 วัน (ครูโทรแล้ว ไม่รับสาย) · มะปราง จ่ายแล้วไม่เคยมา 15 วัน · ต้นกล้า สาขาสอง ไม่มา 16 วัน
+with kid(code, br, first, last, nick, birth, paid, started, expires, used, came, phones, rel, status) as (values
+  ('590001', '11111111-0000-0000-0000-000000000001', 'ด.ญ.แพรวา', 'ตั้งใจ', 'แพรวา', date '2017-01-20', 30, 28, 1, 2, 20, array['0815550101', '0815550102'], 'พ่อ', 'active'),
+  ('590002', '11111111-0000-0000-0000-000000000001', 'ด.ช.ณดล', 'รักเรียน', 'ณดล', date '2015-07-02', 40, 38, -9, 6, 12, array['0892223344'], 'แม่', 'expired'),
+  ('590003', '11111111-0000-0000-0000-000000000001', 'ด.ญ.มะปราง', 'สายใจ', 'มะปราง', date '2018-04-11', 15, null, null, 0, null, array['0843210000'], 'แม่', 'active'),
+  ('590004', '11111111-0000-0000-0000-000000000002', 'ด.ช.ต้นกล้า', 'ใจดี', 'ต้นกล้า', date '2016-10-30', 25, 23, 6, 1, 16, array['0867778899'], 'แม่', 'active')
+), st as (
+  insert into public.students (branch_id, code, first_name, last_name, nickname, birth_date, membership_expires_on)
+  select br::uuid, code, first, last, nick, birth, (now() at time zone 'Asia/Bangkok')::date + 200 from kid
+  returning id, code
+), g as (
+  insert into public.guardians (student_id, full_name, relation, phones)
+  select st.id, 'ผู้ปกครองของ' || kid.nick, kid.rel, kid.phones from st join kid using (code)
+), pk as (
+  insert into public.student_packages (branch_id, student_id, template_id, name, price, sessions_total, sessions_used, duration_days,
+                                       paid_on, starts_on, expires_on, must_start_by, status, class_types, weekly_limit)
+  select kid.br::uuid, st.id, (select id from public.package_templates where name = '8 ครั้ง / 30 วัน'), '8 ครั้ง / 30 วัน', 2500, 8,
+         kid.used, 30, (now() at time zone 'Asia/Bangkok')::date - kid.paid,
+         (now() at time zone 'Asia/Bangkok')::date - kid.started, (now() at time zone 'Asia/Bangkok')::date + kid.expires,
+         (now() at time zone 'Asia/Bangkok')::date - kid.paid + 365, kid.status::public.package_status, '{basic}', 2
+    from st join kid using (code)
+  returning id, student_id, branch_id
+)
+insert into public.attendances (branch_id, student_id, student_package_id, client_uuid, scanned_at, method)
+select pk.branch_id, pk.student_id, pk.id, gen_random_uuid(),
+       (((now() at time zone 'Asia/Bangkok')::date - kid.came) + time '17:05') at time zone 'Asia/Bangkok', 'scan'
+  from pk join st on st.id = pk.student_id join kid using (code) where kid.came is not null;
+insert into public.follow_up_calls (student_id, branch_id, result, called_by, called_at)
+select id, branch_id, 'no_answer', '22222222-0000-0000-0000-000000000003', now() - interval '2 days'
+  from public.students where code = '590002';

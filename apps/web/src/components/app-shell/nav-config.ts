@@ -7,7 +7,9 @@ import {
   FileSpreadsheet,
   History,
   Import,
+  Megaphone,
   Package,
+  PhoneCall,
   Receipt,
   ScanLine,
   User,
@@ -37,9 +39,11 @@ export type NavKey =
   | "users"
   | "queue"
   | "sales"
-  | "audit";
+  | "audit"
+  | "followUp"
+  | "notices";
 
-export type CountKey = "registrations" | "payments";
+export type CountKey = "registrations" | "payments" | "followUp";
 
 export interface NavItem {
   href: string;
@@ -64,6 +68,14 @@ const DAILY: NavGroup = {
   ],
 };
 
+/** MVP3b (D3e): every staff role calls children on the follow-up list; only admins and managers post notices. */
+const FOLLOW_UP: NavItem = { href: "/staff/follow-up", key: "followUp", icon: PhoneCall, count: "followUp" };
+const NOTICES: NavItem = { href: "/staff/notices", key: "notices", icon: Megaphone };
+
+function daily(withNotices: boolean): NavGroup {
+  return { key: "groupDaily", items: [...DAILY.items, FOLLOW_UP, ...(withNotices ? [NOTICES] : [])] };
+}
+
 const KIOSK: NavItem = { href: "/kiosk", key: "kiosk", icon: ScanLine };
 const IMPORT: NavItem = { href: "/admin/import", key: "import", icon: Import };
 
@@ -85,11 +97,11 @@ const ADMIN: NavGroup = {
 export function navGroupsFor(role: Role): NavGroup[] {
   switch (role) {
     case "admin":
-      return [DAILY, ADMIN];
+      return [daily(true), ADMIN];
     case "branch_manager":
-      return [DAILY, { key: "groupTools", items: [KIOSK, IMPORT] }];
+      return [daily(true), { key: "groupTools", items: [KIOSK, IMPORT] }];
     case "teacher":
-      return [DAILY, { key: "groupTools", items: [KIOSK] }];
+      return [daily(false), { key: "groupTools", items: [KIOSK] }];
     default:
       return [];
   }

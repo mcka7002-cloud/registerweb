@@ -1,7 +1,7 @@
 import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 import common from "../../messages/th/common.json";
-import { ageGroupText, classTypesText, packageLabel, sessionKind, type Translate } from "./class-label";
+import { ageGroupText, classTypesText, packageLabel, sessionKind, timeRange, weekdaysText, type Translate } from "./class-label";
 
 const t = createTranslator({ locale: "th", messages: common }) as unknown as Translate;
 
@@ -27,5 +27,14 @@ describe("class labels", () => {
     expect(packageLabel(t, { class_types: ["basic", "athletes"], sessions: null, days: 30 })).toBe(
       "แพ็กเกจเบสิค + นักกีฬา ไม่จำกัดครั้ง / 30 วัน",
     );
+  });
+  it("names regular days Monday first, each once", () => {
+    expect(weekdaysText(t, [3, 1])).toBe("ทุกวันจันทร์และพุธ");
+    expect(weekdaysText(t, [0])).toBe("ทุกวันอาทิตย์");
+    expect(weekdaysText(t, [5, 1, 3, 1])).toBe("ทุกวันจันทร์ พุธ และศุกร์");
+    expect(weekdaysText(t, [0, 6])).toBe("ทุกวันเสาร์และอาทิตย์");
+  });
+  it("writes a class time range", () => {
+    expect(timeRange(t, "17:00:00", "18:00:00")).toBe("17:00–18:00 น.");
   });
 });

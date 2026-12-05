@@ -4,23 +4,31 @@ import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { OrderNotice } from "@/features/payments/components/pending-order-notice";
+import { ParentInjuryCard } from "@/features/injury/components/parent-injury-card";
+import { ParentNotices } from "@/features/notices/components/parent-notices";
+import { parseMonth } from "@/features/portal/calendar";
 import { ConsentSection } from "@/features/portal/components/consent-section";
 import { NoStudentScreen } from "@/features/portal/components/no-student";
-import { ClassesCard, ExamCard, StudentSummaryCard } from "@/features/portal/components/student-card";
+import { PickDaysCard } from "@/features/portal/components/pick-days-card";
+import { ContactLink, ScheduleCard } from "@/features/portal/components/schedule-card";
+import { ExamCard, StudentSummaryCard } from "@/features/portal/components/student-card";
 import { StudentSwitcher } from "@/features/portal/components/student-switcher";
 import { WaitingCard } from "@/features/portal/components/waiting-card";
 import { loadPortal } from "@/features/portal/queries";
+import { packageNeedingDays } from "@/features/portal/schedule-queries";
 import { getStudentConsents } from "@/features/register/consent-queries";
 import { listMyRegistrations } from "@/features/register/queries";
 import { requireRole } from "@/lib/auth";
+import { todayInBangkok } from "@/lib/utils";
 
 /**
- * M2 · ข้อมูลนักเรียน (Figma 186:307, M2b 213:765 with a rejected slip, M7 with the consents). One student at a time; the switcher picks
- * which (`?s=<student id>`). No linked student and nothing waiting = M1b (219:728).
+ * M2 · ข้อมูลนักเรียน (Figma 186:307, M2b 213:765 with a rejected slip, M7 with the consents; MVP3b M2c 344:1856 and M2d
+ * 344:2000). One student at a time; the switcher picks which (`?s=<student id>`), and `?m=YYYY-MM` the calendar month.
+ * No linked student and nothing waiting = M1b (219:728).
  */
-export default async function PortalPage({ searchParams }: { searchParams: Promise<{ s?: string }> }) {
+export default async function PortalPage({ searchParams }: { searchParams: Promise<{ s?: string; m?: string }> }) {
   const me = await requireRole("customer");
-  const [{ s: selectedId }, t] = await Promise.all([searchParams, getTranslations("portal")]);
+  const [{ s: selectedId, m }, t] = await Promise.all([searchParams, getTranslations("portal")]);
   const [students, registrations] = await Promise.all([loadPortal(me.id), listMyRegistrations(me.id)]);
   const waiting = registrations.filter((r) => r.status === "pending" || r.status === "trial_booked");
 
@@ -41,12 +49,16 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
   }
 
   const current = students.find((s) => s.id === selectedId) ?? students[0];
-  const consents = await getStudentConsents(current.id);
+  const today = todayInBangkok();
+  const [consents, needsDays] = await Promise.all([getStudentConsents(current.id), packageNeedingDays(current, today)]);
   return (
     <div className="flex flex-col gap-4 pb-2">
       <h1 className="sr-only">{t("title")}</h1>
       <StudentSwitcher students={students} currentId={current.id} />
-      <StudentSummaryCard student={current} />
+      <ParentNotices studentId={current.id} />
+      <ParentInjuryCard studentId={current.id} />
+      {needsDays ? <PickDaysCard student={current} pkg={needsDays} /> : null}
+      <StudentSummaryCard student={current} buyVariant={needsDays ? "outline" : "default"} />
       {current.order ? (
         <OrderNotice
           status={current.order.status}
@@ -57,7 +69,8 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
         />
       ) : null}
       {current.classesRequired ? <ExamCard done={current.examCounter} required={current.classesRequired} /> : null}
-      <ClassesCard student={current} />
+      <ScheduleCard student={current} month={parseMonth(m, today)} monthChosen={m !== undefined} today={today} />
+      <ContactLink />
       <ConsentSection studentId={current.id} adult={current.adult} consents={consents} />
       {waiting.length > 0 ? <WaitingCard items={waiting} /> : null}
     </div>

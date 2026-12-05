@@ -44,3 +44,20 @@ export function packageLabel(t: Translate, p: PackageKind): string {
     ? t("package.labelUnlimited", { types, days: p.days })
     : t("package.label", { types, sessions: p.sessions, days: p.days });
 }
+
+/** "17:00–18:00 น." from Postgres times ("17:00:00"). */
+export function timeRange(t: Translate, start: string, end: string): string {
+  return t("timeRange", { start: start.slice(0, 5), end: end.slice(0, 5) });
+}
+
+/**
+ * "ทุกวันจันทร์และพุธ" or "ทุกวันจันทร์ พุธ และศุกร์" from `class_schedules.weekday` values (0 = Sunday), Monday first,
+ * each day once. Every screen that names regular days uses this.
+ */
+export function weekdaysText(t: Translate, weekdays: readonly number[]): string {
+  const names = [...new Set(weekdays)].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map((d) => t(`weekday.${d}`));
+  if (names.length === 0) return "";
+  if (names.length === 1) return t("weekly.one", { a: names[0] });
+  if (names.length === 2) return t("weekly.two", { a: names[0], b: names[1] });
+  return t("weekly.many", { list: names.slice(0, -1).join(" "), last: names[names.length - 1] });
+}

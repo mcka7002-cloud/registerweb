@@ -33,6 +33,12 @@ export const AUDIT_ACTIONS = [
   "claim_student",
   "unlink_parent",
   "move_student",
+  "choose_regular",
+  "change_regular",
+  "post_notice",
+  "take_down_notice",
+  "record_injury",
+  "edit_injury",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

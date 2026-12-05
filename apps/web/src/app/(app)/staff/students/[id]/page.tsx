@@ -12,9 +12,13 @@ import { hhmm, showStaffCheckin } from "@/features/attendance/shared";
 import { BeltBadge } from "@/features/belts/belt";
 import { beltTag } from "@/features/belts/labels";
 import { BookSessionsDialog } from "@/features/booking/components/book-sessions-dialog";
+import { RegularClassCard } from "@/features/booking/components/regular-class-card";
 import { CancelBookingButton } from "@/features/booking/components/cancel-booking-button";
 import { listBookingsFrom, listUpcomingSessions, type SessionOption } from "@/features/booking/queries";
 import { ParentAccounts } from "@/features/claim/components/parent-accounts";
+import { PhoneHistoryNote } from "@/features/contact/components/phone-history-note";
+import { formatPhone } from "@/features/contact/phone";
+import { StudentInjuries } from "@/features/injury/components/student-injuries";
 import { MoveBranchButton } from "@/features/move/components/move-branch-button";
 import { isAdult } from "@/features/register/age";
 import { getStudentConsents } from "@/features/register/consent-queries";
@@ -260,6 +264,7 @@ export default async function StudentPage({
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="grid min-w-0 gap-6">
+          <RegularClassCard studentId={student.id} />
           <section className="grid gap-3 rounded-xl border bg-card p-6" aria-labelledby="pkg-title">
             <h2 id="pkg-title" className="text-card-title font-semibold">
               {t("detail.packages")}
@@ -375,6 +380,7 @@ export default async function StudentPage({
               </ul>
             )}
           </section>
+          <StudentInjuries studentId={student.id} />
         </div>
 
         <div className="grid gap-6">
@@ -399,11 +405,13 @@ export default async function StudentPage({
                       <p className="text-meta text-muted-foreground">{g.relation}</p>
                     </div>
                   </div>
-                  {g.phones.map((ph) => (
+                  {g.phones.map((ph, n) => (
                     <a key={ph} href={`tel:${ph}`} className="flex w-fit items-center gap-2.5 text-label hover:underline">
-                      <Phone className="size-[18px] text-muted-foreground" aria-hidden /> {ph}
+                      <Phone className="size-[18px] text-muted-foreground" aria-hidden /> {formatPhone(ph)}
+                      {n === 0 && g.phones.length > 1 ? <StatusPill tone="neutral">{t("detail.mainPhone")}</StatusPill> : null}
                     </a>
                   ))}
+                  <PhoneHistoryNote studentId={student.id} guardianId={g.id} />
                 </div>
               ))
             )}
