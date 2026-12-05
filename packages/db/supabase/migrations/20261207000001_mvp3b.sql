@@ -973,9 +973,35 @@ begin
   return jsonb_build_object('updated', n);
 end $$;
 
+-- ผู้ปกครองคนที่ 1 ของใบสมัครคือบัญชีที่ส่งใบสมัคร: ผูกแถวผู้ปกครองกับบัญชีนั้นตอนอนุมัติ ให้แก้เบอร์ของตัวเองได้
+-- (เดิมผูกเฉพาะตอนสแกน QR ของนักเรียนเก่า) · approve_registration เพิ่มแถวผู้ปกครองก่อนเปลี่ยนสถานะใบสมัคร
+create function public.registration_links_guardian() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  update public.guardians g set account_id = new.account_id
+   where g.student_id = new.student_id and g.sort_order = 1 and g.account_id is null
+     and exists (select 1 from public.profiles p where p.id = new.account_id and p.role = 'customer')
+     and not exists (select 1 from public.guardians o where o.student_id = new.student_id and o.account_id = new.account_id);
+  return null;
+end $$;
+create trigger registration_links_guardian after update of status on public.registrations
+  for each row when (new.status = 'approved' and old.status is distinct from 'approved'
+                     and new.student_id is not null and new.account_id is not null)
+  execute function public.registration_links_guardian();
+
+-- ใบสมัครที่อนุมัติไปแล้ว: ผูกแบบเดียวกัน (ไม่แตะแถวที่ผูกกับบัญชีอื่นแล้ว)
+update public.guardians g set account_id = r.account_id
+  from public.registrations r
+ where r.status = 'approved' and r.student_id = g.student_id and r.account_id is not null
+   and g.sort_order = 1 and g.account_id is null
+   and exists (select 1 from public.profiles p where p.id = r.account_id and p.role = 'customer')
+   and exists (select 1 from public.student_accounts sa where sa.student_id = r.student_id and sa.account_id = r.account_id)
+   and not exists (select 1 from public.guardians o where o.student_id = g.student_id and o.account_id = r.account_id);
+
 -- ============================================================
 -- 11. สิทธิ์
 -- ============================================================
+revoke execute on function public.registration_links_guardian() from public, anon, authenticated;
 revoke execute on function
   public._package_mode(public.student_packages), public._package_first_day(uuid), public._package_last_day(uuid),
   public._age_on(date, date), public._age_fits(int, smallint, smallint), public._generate_sessions(uuid, date, date),
