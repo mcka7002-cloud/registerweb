@@ -56,6 +56,7 @@ export function MonthCalendar({
   for (const c of classes) byDay.set(c.date, [...(byDay.get(c.date) ?? []), c]);
   const monthName = formatThaiDate(`${month}-01`, { month: "long", year: "numeric" });
   const chosen = selected ? (byDay.get(selected) ?? []) : [];
+  const todayLabel = <span className="text-[0.6875rem] leading-[1.1] font-medium">{t("today")}</span>;
   const arrow =
     "flex size-11 shrink-0 items-center justify-center rounded-md text-foreground hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none";
 
@@ -109,8 +110,8 @@ export function MonthCalendar({
               >
                 {d.day}
               </span>
-              <span className="flex h-3.5 items-center justify-center">{mark ? <Mark mark={mark} /> : null}</span>
-              {isToday ? <span className="-mt-1 text-[0.6875rem] leading-none font-medium">{t("today")}</span> : null}
+              <span className="flex h-3.5 items-center justify-center">{mark ? <Mark mark={mark} /> : isToday ? todayLabel : null}</span>
+              {isToday && mark ? todayLabel : null}
             </button>
           );
         })}

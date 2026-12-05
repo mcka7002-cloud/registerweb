@@ -155,26 +155,34 @@ export function ChangeRegularDialog({
         </DialogHeader>
 
         <div className="grid gap-2">
-          <Label htmlFor="regular-package">{t("package")}</Label>
-          <Select
-            value={packageId}
-            onValueChange={(v) => {
-              setPackageId(v);
-              reset(packages.find((p) => p.id === v));
-            }}
-            disabled={packages.length < 2}
-          >
-            <SelectTrigger id="regular-package" className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {packages.map((p) => (
-                <SelectItem key={p.id} value={p.id}>
-                  {p.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          {packages.length > 1 ? (
+            <>
+              <Label htmlFor="regular-package">{t("package")}</Label>
+              <Select
+                value={packageId}
+                onValueChange={(v) => {
+                  setPackageId(v);
+                  reset(packages.find((p) => p.id === v));
+                }}
+              >
+                <SelectTrigger id="regular-package" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {packages.map((p) => (
+                    <SelectItem key={p.id} value={p.id}>
+                      {p.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </>
+          ) : (
+            <>
+              <p className="text-label font-semibold">{t("package")}</p>
+              <p className="flex min-h-12 items-center rounded-md border bg-card px-3.5 py-2 text-body">{pkg?.label}</p>
+            </>
+          )}
           <p className="text-meta text-muted-foreground">{t("hint", { count: days, types: pkg?.types ?? "" })}</p>
         </div>
 

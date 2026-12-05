@@ -12,7 +12,7 @@ import { ConfirmDaysButton } from "@/features/booking/components/confirm-days-bu
 import { PickDaysForm } from "@/features/booking/components/pick-days-form";
 import { BarSummary, PickStepper, WarnBox } from "@/features/booking/components/portal-parts";
 import { getPackageForBooking, listHolidays, type RegularOptions } from "@/features/booking/queries";
-import { sharedTime } from "@/features/booking/regular";
+import { bookingMode, sharedTime } from "@/features/booking/regular";
 import { ChildRow } from "@/features/payments/purchase-ui";
 import { ErrorBox } from "@/features/portal/components/screen-parts";
 import { formatClassDay } from "@/features/portal/format";
@@ -61,6 +61,18 @@ export default async function PickDaysPage({
   const childName = pkg.student.nickname || pkg.student.full_name;
   const label = packageLabel(tc, { class_types: pkg.class_types, sessions: pkg.sessions_total, days: pkg.duration_days });
   const child = <ChildRow name={pkg.student.full_name} line={t("paid", { package: label })} />;
+
+  if (bookingMode(pkg) !== "weekly") {
+    return (
+      <>
+        <FocusHeader title={t("title")} backHref={home} />
+        <div className="flex flex-col gap-5">
+          <ErrorBox title={t("failedTitle")} body={tc(errorKey("NOT_WEEKLY"))} />
+          {back}
+        </div>
+      </>
+    );
+  }
 
   if (pkg.regular_schedules !== null || (await packageHasBookings(pkg.id))) {
     return (
