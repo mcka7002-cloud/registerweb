@@ -31,11 +31,9 @@ export async function NoticesList({ notices }: { notices: StaffNotice[] }) {
           const branch = n.branchName ?? t("allBranches");
           const until = formatThaiDate(n.showUntil);
           const posted = dayOf(n.createdAt);
-          const downLine =
+          const down =
             n.status === "down" && n.takenDownAt
-              ? n.takenDownByName
-                ? t("takenDownBy", { name: n.takenDownByName, date: dayOf(n.takenDownAt) })
-                : t("takenDownOn", { date: dayOf(n.takenDownAt) })
+              ? [n.takenDownByName ? t("takenDownBy", { name: n.takenDownByName }) : null, t("takenDownOn", { date: dayOf(n.takenDownAt) })]
               : null;
 
           return (
@@ -52,7 +50,13 @@ export async function NoticesList({ notices }: { notices: StaffNotice[] }) {
                     {branch} · {t("showUntilLine", { date: until })}
                   </span>
                 </div>
-                {downLine ? <span className="text-help text-muted-foreground">{downLine}</span> : null}
+                {down ? (
+                  <span className="grid text-help text-muted-foreground">
+                    {down.filter(Boolean).map((line) => (
+                      <span key={line}>{line}</span>
+                    ))}
+                  </span>
+                ) : null}
               </div>
 
               <div className="grid gap-0.5">
@@ -63,7 +67,7 @@ export async function NoticesList({ notices }: { notices: StaffNotice[] }) {
                 </span>
               </div>
 
-              <div className="flex xl:justify-end">
+              <div className={cn("flex xl:justify-end", !n.canTakeDown && "max-xl:hidden")}>
                 {n.canTakeDown ? (
                   <TakeDownButton noticeId={n.id} body={n.body} />
                 ) : (

@@ -7,7 +7,7 @@ import { CallDialog } from "./call-dialog";
 
 /** Desktop columns of D11; below xl each row stacks into a card with inline labels. */
 const COLS =
-  "xl:grid xl:grid-cols-[minmax(0,1.2fr)_minmax(150px,0.7fr)_120px_minmax(0,0.9fr)_minmax(0,1.3fr)_auto] xl:items-center xl:gap-4";
+  "xl:grid xl:grid-cols-[minmax(0,1.4fr)_minmax(150px,0.7fr)_120px_minmax(0,0.8fr)_minmax(0,1.3fr)_136px] xl:items-center xl:gap-4";
 
 const callDate = new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "short", timeZone: "Asia/Bangkok" });
 
@@ -96,7 +96,7 @@ export async function FollowUpList({ rows }: { rows: FollowUpRow[] }) {
                 )}
               </div>
 
-              <div className="pt-1 xl:pt-0">
+              <div className="pt-1 xl:flex xl:justify-end xl:pt-0">
                 <CallDialog
                   studentId={r.studentId}
                   name={shown}

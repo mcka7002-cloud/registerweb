@@ -15,7 +15,7 @@
     "ended": "หมดเวลาแล้ว",
     "down": "เอาลงแล้ว"
   },
-  "takenDownBy": "โดย {name} · {date}",
+  "takenDownBy": "โดย {name}",
   "takenDownOn": "เมื่อ {date}",
   "showUntilLine": "แสดงถึง {date}",
   "postedByLine": "ลงโดย {name} · {date}",
