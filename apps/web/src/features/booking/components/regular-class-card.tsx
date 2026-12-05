@@ -41,7 +41,6 @@ export async function RegularClassCard({ studentId }: { studentId: string }) {
           studentId={studentId}
           studentName={data.studentName}
           today={today}
-          isSet={isSet}
           bookedMost={data.bookedMost}
           packages={data.packages.map((x) => ({
             id: x.id,

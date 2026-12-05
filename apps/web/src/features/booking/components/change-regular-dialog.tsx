@@ -44,14 +44,12 @@ export function ChangeRegularDialog({
   studentId,
   studentName,
   today,
-  isSet,
   packages,
   bookedMost,
 }: {
   studentId: string;
   studentName: string;
   today: string;
-  isSet: boolean;
   packages: ChangeRegularPackage[];
   bookedMost: Record<string, number>;
 }) {
@@ -145,12 +143,12 @@ export function ChangeRegularDialog({
     >
       <DialogTrigger asChild>
         <Button variant="outline" className="min-h-11">
-          {isSet ? t("change") : t("set")}
+          {t("change")}
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[640px]">
         <DialogHeader>
-          <DialogTitle>{isSet ? t("dialogTitle", { name: studentName }) : t("dialogTitleSet", { name: studentName })}</DialogTitle>
+          <DialogTitle>{t("dialogTitle", { name: studentName })}</DialogTitle>
           <DialogDescription className="sr-only">{t("hint", { count: days, types: pkg?.types ?? "" })}</DialogDescription>
         </DialogHeader>
 
