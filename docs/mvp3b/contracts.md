@@ -233,7 +233,9 @@ the lead placed on portal pages where they are.
   class, previous and next month. Link "ข้อมูลติดต่อของฉัน (เบอร์โทร)" to `/portal/contact`.
 - `/portal/schedule/[packageId]` (M9 → M9b): days from `regular_class_options`, the first-day select lists dates on the chosen
   weekdays between `first_from` and `first_to`; step 2 shows the preview; confirm commits and returns home.
-- `/portal/book/[packageId]` (M9c): `bookable_sessions`, one tap books (`portal_book_session`), the count updates; no cancel.
+- `/portal/book/[packageId]` (M9c): `bookable_sessions`; as in Figma the parent ticks classes (at most what is left) and
+  presses "จอง N ครั้ง", which calls `portal_book_session` per class in date order and stops at the first refusal (the ones
+  before it stay booked, both are said); the count updates; no cancel.
 - Staff student page: `regular-class-card.tsx` (D3e "คาบประจำ": weekdays, time, package, booked until, who chose and when)
   and the D3f dialog from it, with pills คาบเดิม / เต็มแล้ว N คน / อายุไม่ตรงช่วง and the preview line before confirming.
 
