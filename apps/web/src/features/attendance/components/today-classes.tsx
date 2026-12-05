@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { CalendarDays } from "lucide-react";
+import { Bandage, CalendarDays } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { listSessionTrials } from "@/features/trial/queries";
@@ -100,6 +100,13 @@ export async function TodayClasses({
         <Button asChild variant="secondary" className="min-h-11">
           <Link href={`/staff/sessions/${selected.id}`}>{t("openRoster")}</Link>
         </Button>
+        {roster && !roster.session.cancelled && roster.rows.length > 0 ? (
+          <Button asChild variant="outline" className="min-h-11">
+            <Link href={`/staff/sessions/${selected.id}/injury`}>
+              <Bandage aria-hidden /> {t("injury")}
+            </Link>
+          </Button>
+        ) : null}
         {otherDays}
       </div>
     </div>

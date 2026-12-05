@@ -17,6 +17,7 @@ import { CancelBookingButton } from "@/features/booking/components/cancel-bookin
 import { listBookingsFrom, listUpcomingSessions, type SessionOption } from "@/features/booking/queries";
 import { ParentAccounts } from "@/features/claim/components/parent-accounts";
 import { PhoneHistoryNote } from "@/features/contact/components/phone-history-note";
+import { formatPhone } from "@/features/contact/phone";
 import { StudentInjuries } from "@/features/injury/components/student-injuries";
 import { MoveBranchButton } from "@/features/move/components/move-branch-button";
 import { isAdult } from "@/features/register/age";
@@ -406,7 +407,7 @@ export default async function StudentPage({
                   </div>
                   {g.phones.map((ph, n) => (
                     <a key={ph} href={`tel:${ph}`} className="flex w-fit items-center gap-2.5 text-label hover:underline">
-                      <Phone className="size-[18px] text-muted-foreground" aria-hidden /> {ph}
+                      <Phone className="size-[18px] text-muted-foreground" aria-hidden /> {formatPhone(ph)}
                       {n === 0 && g.phones.length > 1 ? <StatusPill tone="neutral">{t("detail.mainPhone")}</StatusPill> : null}
                     </a>
                   ))}

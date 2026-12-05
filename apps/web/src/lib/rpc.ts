@@ -23,7 +23,8 @@ export async function callRpc<T>(fn: string, args: Record<string, unknown>): Pro
     if (error) {
       const message = (error.message ?? "").trim();
       if (ERROR_CODE.test(message)) return { ok: false, code: message };
-      console.error(`[callRpc] ${fn} failed`, error);
+      // code and message only: `details` of a constraint error can hold the row (health notes, phone numbers)
+      console.error(`[callRpc] ${fn} failed`, { code: error.code, message });
       await reportError(`rpc:${fn}`, error.code || "UNKNOWN");
       return { ok: false, code: "UNKNOWN" };
     }

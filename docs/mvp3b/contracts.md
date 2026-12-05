@@ -250,8 +250,8 @@ the lead placed on portal pages where they are.
 - The common texts of `FIELDS_REQUIRED` and `TOO_LONG` speak about other forms: show the injury and phone errors with
   `injury.json` / `contact.json` texts next to their fields, and use `common` only for the rest.
 - `/staff/sessions/[id]/injury` (T5): student select from that class's list (booked or checked in), time, what happened, care,
-  helpers, the call button (a `tel:` link to the main number that also fills "แจ้งผู้ปกครองเวลา" with now), the note on who sees
-  it, save. Phone width 360 px.
+  helpers, the call button (a `tel:` link to the main number that also fills "แจ้งผู้ปกครองเวลา" with now; an adult without a
+  guardian: the emergency contact, as on the class list), the note on who sees it, save. Phone width 360 px.
 - `student-injuries.tsx` (D3e): records with "แก้ไข N ครั้ง ล่าสุด …", "ดูประวัติการแก้" (old values), and "แก้ไข" for the
   writer, managers and admins.
 - `parent-injury-card.tsx` (M2d) from `student_injuries(p_recent = true)`, "ดูบันทึก" to the history page; `injury-history.tsx`
