@@ -8,12 +8,13 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { listUpcomingTrials } from "@/features/trial/queries";
 import { sessionDate, sessionTime } from "@/features/trial/shared";
 import { requireRole } from "@/lib/auth";
+import { sessionKind } from "@/lib/class-label";
 import { cn, todayInBangkok } from "@/lib/utils";
 
 /** ทดลองเรียน: trial students from today on, grouped by class; tap one to assess (T2). */
 export default async function TrialsPage() {
   await requireRole("admin", "branch_manager", "teacher");
-  const [t, groups] = await Promise.all([getTranslations("trial"), listUpcomingTrials()]);
+  const [t, tc, groups] = await Promise.all([getTranslations("trial"), getTranslations(), listUpcomingTrials()]);
   const today = todayInBangkok();
 
   return (
@@ -37,7 +38,7 @@ export default async function TrialsPage() {
               <section key={g.session.id} className="grid gap-2.5" aria-labelledby={`trial-${g.session.id}`}>
                 <h2 id={`trial-${g.session.id}`} className="flex flex-wrap items-center gap-2 text-label font-semibold">
                   {isToday ? <StatusPill tone="warn">{t("today")}</StatusPill> : null}
-                  {t("classAt", { date: sessionDate(g.session.class_date), time: sessionTime(g.session) })}
+                  {t("classAt", { date: sessionDate(g.session.class_date), time: sessionTime(g.session) })} · {sessionKind(tc, g.session)}
                   <span className="font-normal text-muted-foreground">
                     {g.branchName} · {t("count", { count: g.rows.length })}
                   </span>

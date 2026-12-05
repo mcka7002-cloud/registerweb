@@ -5,9 +5,11 @@ import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { listSessionTrials } from "@/features/trial/queries";
 import type { Me } from "@/lib/auth";
+import { sessionKind } from "@/lib/class-label";
 import { thaiWeekdayDate } from "@/features/students/format";
 import { getRoster, type SessionRow } from "../queries";
 import { hhmm, showStaffCheckin } from "../shared";
+import { OverCapacity } from "./over-capacity";
 import { RosterList } from "./roster-list";
 import { SessionChips } from "./session-chips";
 
@@ -30,7 +32,7 @@ export async function TodayClasses({
   sessions: SessionRow[];
   selectedId?: string;
 }) {
-  const t = await getTranslations("attendance.today");
+  const [t, tc] = await Promise.all([getTranslations("attendance.today"), getTranslations()]);
   const todays = sessions.filter((s) => s.class_date === today);
   const mine = todays.filter((s) => s.mine);
   const shown = me.role === "teacher" && mine.length > 0 ? mine : todays;
@@ -73,16 +75,18 @@ export async function TodayClasses({
       <SessionChips
         label={t("title")}
         selectedId={selected.id}
-        items={shown.map((s) => ({ id: s.id, label: t("classTime", { time: `${hhmm(s.starts_at)}–${hhmm(s.ends_at)}` }) }))}
+        items={shown.map((s) => ({ id: s.id, label: `${t("classTime", { time: `${hhmm(s.starts_at)}–${hhmm(s.ends_at)}` })} ${tc(`classType.${s.class_type}`)}` }))}
       />
       <p className="text-meta text-muted-foreground">
         {[
+          sessionKind(tc, selected),
           t("summary", { teachers, booked: roster?.booked ?? selected.booked, checkedIn: roster?.checkedIn ?? selected.checkedIn }),
           trials.length > 0 ? t("summaryTrials", { count: trials.length }) : null,
         ]
           .filter(Boolean)
           .join(" · ")}
       </p>
+      <OverCapacity booked={roster?.booked ?? selected.booked} capacity={selected.capacity} />
       <RosterList
         rows={roster?.rows ?? []}
         trials={trials}

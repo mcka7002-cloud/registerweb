@@ -1,3 +1,4 @@
+import type { ClassType } from "@registerweb/domain";
 import { fileUrl } from "@/lib/files/access";
 import { createClient } from "@/lib/supabase/server";
 import { todayInBangkok } from "@/lib/utils";
@@ -13,6 +14,7 @@ export interface ReviewQueueItem {
   itemType: string;
   sessions: number | null;
   days: number | null;
+  classTypes: ClassType[];
   isPackage: boolean;
 }
 
@@ -43,7 +45,7 @@ type StudentEmbed = {
   nickname: string | null;
   membership_expires_on: string | null;
 };
-type TemplateEmbed = { sessions: number | null; duration_days: number };
+type TemplateEmbed = { sessions: number | null; duration_days: number; class_types: ClassType[] };
 type ItemEmbed = {
   description: string;
   amount: number;
@@ -61,7 +63,7 @@ export async function listReviewQueue(): Promise<ReviewQueueOrder[]> {
   const { data, error } = await supabase
     .from("orders")
     .select(
-      "id, total, subtotal, vat_amount, pay_method, created_at, transferred_on, slip_path, branch_id, account:profiles!orders_account_id_fkey(full_name), branches(name), order_items(description, amount, item_type, package_templates(sessions, duration_days), students(code, first_name, last_name, nickname, membership_expires_on))",
+      "id, total, subtotal, vat_amount, pay_method, created_at, transferred_on, slip_path, branch_id, account:profiles!orders_account_id_fkey(full_name), branches(name), order_items(description, amount, item_type, package_templates(sessions, duration_days, class_types), students(code, first_name, last_name, nickname, membership_expires_on))",
     )
     .eq("status", "pending_review")
     .order("created_at", { ascending: true });
@@ -111,6 +113,7 @@ export async function listReviewQueue(): Promise<ReviewQueueOrder[]> {
           itemType: i.item_type,
           sessions: tpl?.sessions ?? null,
           days: tpl?.duration_days ?? null,
+          classTypes: tpl?.class_types ?? [],
           isPackage: i.item_type === "package" && tpl != null,
         };
       }),

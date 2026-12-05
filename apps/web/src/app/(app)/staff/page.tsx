@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { listTodaySessions } from "@/features/booking/queries";
 import { countOpenRegistrations } from "@/features/students/queries";
 import { requireRole, STAFF_ROLES } from "@/lib/auth";
+import { sessionKind } from "@/lib/class-label";
 import { formatThaiDate, todayInBangkok } from "@/lib/utils";
 
 /**
@@ -18,8 +19,9 @@ export default async function StaffHomePage() {
   const me = await requireRole(...STAFF_ROLES);
   if (me.role === "teacher") redirect("/staff/sessions");
   const today = todayInBangkok();
-  const [t, sessions, pending] = await Promise.all([
+  const [t, tc, sessions, pending] = await Promise.all([
     getTranslations("students.staffHome"),
+    getTranslations(),
     listTodaySessions(me.role === "admin" ? "all" : me.branchIds, today),
     countOpenRegistrations(),
   ]);
@@ -66,6 +68,7 @@ export default async function StaffHomePage() {
                   >
                     <span className="font-medium tabular-nums">
                       {s.starts_at.slice(0, 5)}–{s.ends_at.slice(0, 5)}
+                      <span className="block text-meta font-normal text-muted-foreground">{sessionKind(tc, s)}</span>
                     </span>
                     <span className="text-muted-foreground">{s.branch}</span>
                     <span className="w-16 text-right tabular-nums">

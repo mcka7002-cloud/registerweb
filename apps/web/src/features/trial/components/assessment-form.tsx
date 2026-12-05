@@ -10,6 +10,7 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useRunAction } from "@/features/admin/use-run-action";
+import { packageLabel } from "@/lib/class-label";
 import { cn, formatBaht } from "@/lib/utils";
 import { recordTrial } from "../actions";
 import type { TemplateOption } from "../queries";
@@ -34,7 +35,7 @@ export function AssessmentForm({
   initialAttended: boolean;
 }) {
   const t = useTranslations("trial");
-  const tp = useTranslations("package");
+  const tc = useTranslations();
   const router = useRouter();
   const { pending, run } = useRunAction();
   const [attended, setAttended] = useState<boolean>(initial ? initialAttended : true);
@@ -77,7 +78,7 @@ export function AssessmentForm({
   }
 
   const label = (x: TemplateOption) =>
-    `${x.sessions == null ? tp("labelUnlimited", { days: x.duration_days }) : tp("label", { sessions: x.sessions, days: x.duration_days })} · ${tp("baht", { amount: formatBaht(x.price) })}`;
+    `${packageLabel(tc, { class_types: x.class_types, sessions: x.sessions, days: x.duration_days })} · ${tc("package.baht", { amount: formatBaht(x.price) })}`;
 
   return (
     <form onSubmit={submit} className="grid gap-[18px]">

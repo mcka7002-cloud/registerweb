@@ -22,9 +22,20 @@ import { Phrases } from "./screen-parts";
  * Turns one consent on or off, always after a dialog. Off: says what happens. On: shows the same text as the
  * registration form, because the consent is stored with the version of that text.
  */
-export function ConsentButton({ studentId, kind, granted }: { studentId: string; kind: "health" | "publish"; granted: boolean }) {
+export function ConsentButton({
+  studentId,
+  kind,
+  granted,
+  adult,
+}: {
+  studentId: string;
+  kind: "health" | "publish";
+  granted: boolean;
+  /** 20 or older: the text in the first person, as on the form. */
+  adult: boolean;
+}) {
   const t = useTranslations("portal.consent");
-  const tf = useTranslations("register.fields");
+  const tf = useTranslations(adult ? "register.adult" : "register.fields");
   const tr = useTranslations();
   const [open, setOpen] = useState(false);
   // What the open dialog asks. The page refreshes `granted` before the dialog has closed.

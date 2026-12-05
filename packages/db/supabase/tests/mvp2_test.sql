@@ -81,9 +81,9 @@ select pg_temp.check(pg_temp.cron_ok(),
 -- ============================================================
 insert into public.registrations (id, branch_id, account_id, payload, pdpa_consent) values
   ('d0000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000005',
-   '{"first_name":"ด.ช.ต้น","last_name":"ใจดี","first_name_en":"Ton","last_name_en":"Jaidee","birth_date":"2017-05-01"}', true),
+   '{"first_name":"ด.ช.ต้น","last_name":"ใจดี","first_name_en":"Ton","last_name_en":"Jaidee","birth_date":"2017-05-01","guardians":[{"full_name":"คุณแม่","relation":"แม่","phones":["0810000000"]}]}', true),
   ('d0000000-0000-0000-0000-000000000002', 'b0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000005',
-   '{"first_name":"ด.ญ.ฟ้า","last_name":"ใจดี","first_name_en":"Fah","last_name_en":"Jaidee","birth_date":"2018-01-01"}', true);
+   '{"first_name":"ด.ญ.ฟ้า","last_name":"ใจดี","first_name_en":"Fah","last_name_en":"Jaidee","birth_date":"2018-01-01","guardians":[{"full_name":"คุณแม่","relation":"แม่","phones":["0810000000"]}]}', true);
 select id as tpl8 from public.package_templates where name = '8 ครั้ง / 30 วัน' \gset
 
 select pg_temp.as_user('a0000000-0000-0000-0000-000000000003');
@@ -193,7 +193,8 @@ reset role;
 select pg_temp.as_user('a0000000-0000-0000-0000-000000000005');
 set local role authenticated;
 select pg_temp.check(pg_temp.err($q$insert into public.registrations (branch_id, account_id, payload, pdpa_consent, trial_notes)
-  values ('b0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000005', '{}', true, '{"note":"ปลอม"}')$q$) like '%row-level security%',
+  values ('b0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000005',
+    '{"birth_date":"2018-01-01","guardians":[{"full_name":"คุณแม่","relation":"แม่","phones":["0810000000"]}]}', true, '{"note":"ปลอม"}')$q$) like '%row-level security%',
   'ลูกค้ากรอกผลทดลองเรียนเองไม่ได้');
 select pg_temp.check(pg_temp.err($q$select public.book_trial('d0000000-0000-0000-0000-000000000002', 'c0000000-0000-0000-0000-000000000003')$q$) = 'FORBIDDEN',
   'ลูกค้านัดทดลองเรียนเองไม่ได้');

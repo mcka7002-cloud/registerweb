@@ -46,6 +46,15 @@ describe("changeParts", () => {
     ).toBe("วัน: จันทร์ → เสาร์ · เวลาเริ่ม: 17:00 น. → 09:30 น. · รับได้ (คน): ไม่จำกัด → 20");
   });
 
+  it("names class types, age limits and weekly limits", () => {
+    expect(text("package_templates", { changes: { class_types: [["basic"], ["basic", "athletes"]], weekly_limit: [2, null] } })).toBe(
+      "ประเภทคลาส: เบสิค → เบสิค + นักกีฬา · จองได้ต่อสัปดาห์ (ครั้ง): 2 → ไม่จำกัด",
+    );
+    expect(text("class_schedules", { changes: { class_type: ["basic", "run"], age_min: [null, 4] } })).toBe(
+      "ประเภทคลาส: เบสิค → วิ่งเช้า · อายุตั้งแต่ (ปี): ไม่จำกัด → 4",
+    );
+  });
+
   it("keeps health and emergency values off the screen", () => {
     expect(text("students", { changes: { emergency_phone: true, medical_notes: true, nickname: ["ภูมิ", "พีพี"] } })).toBe(
       "ชื่อเล่น: ภูมิ → พีพี · แก้ไขข้อควรระวังสุขภาพ · แก้ไขเบอร์ติดต่อฉุกเฉิน",
@@ -163,5 +172,10 @@ describe("Thai labels", () => {
     for (const [table, kinds] of Object.entries(AUDIT_COLUMNS)) {
       for (const c of Object.keys(kinds)) expect(thai(columns[table]?.[c]), `${table}.${c}`).toBe(true);
     }
+  });
+
+  it("names the branches of a move and never shows their ids", () => {
+    expect([factText(t, "from_branch", "b1", names), factText(t, "to_branch", "9d1c0000-bbbb", names)]).toEqual(["สาขาหลัก", "ไม่ทราบสาขา"]);
+    expect([factText(t, "wrong_person", true), factText(t, "package_expires_on", "2026-12-20")]).toEqual(["ใช่", "20 ธ.ค. 2569"]);
   });
 });

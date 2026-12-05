@@ -43,7 +43,7 @@ insert into public.profile_branches (profile_id, branch_id) values
   ('a0000000-0000-0000-0000-000000000003', 'b0000000-0000-0000-0000-000000000001'),
   ('a0000000-0000-0000-0000-000000000004', 'b0000000-0000-0000-0000-000000000002');
 insert into public.class_schedules (branch_id, weekday, starts_at, ends_at) values
-  ('b0000000-0000-0000-0000-000000000001', 1, '17:00', '18:00');
+  ('b0000000-0000-0000-0000-000000000001', 1, '17:00', '18:00'), ('b0000000-0000-0000-0000-000000000002', 1, '17:00', '18:00');
 select id as tpl from public.package_templates where name = '4 ครั้ง / 30 วัน' \gset
 
 -- ============================================================
@@ -93,7 +93,7 @@ select pg_temp.check((select count(*) = 0 from pg_policies p
 -- ============================================================
 insert into public.registrations (id, branch_id, account_id, payload, pdpa_consent) values
   ('d0000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000005',
-   '{"first_name":"ต้น","last_name":"ใจดี","first_name_en":"Ton","last_name_en":"Jaidee","nickname":"เดิม","birth_date":"2017-05-01"}', true);
+   '{"first_name":"ต้น","last_name":"ใจดี","first_name_en":"Ton","last_name_en":"Jaidee","nickname":"เดิม","birth_date":"2017-05-01","guardians":[{"full_name":"คุณแม่","relation":"แม่","phones":["0810000000"]}]}', true);
 select pg_temp.as_user('a0000000-0000-0000-0000-000000000003');
 set local role authenticated;
 select (public.approve_registration('d0000000-0000-0000-0000-000000000001', '{}') ->> 'student_id') as sid \gset
@@ -133,7 +133,7 @@ select pg_temp.check(pg_temp.err(format('update public.documents set total = 1 w
 -- วันที่โอนที่ผู้ปกครองส่ง
 insert into public.registrations (id, branch_id, account_id, payload, pdpa_consent) values
   ('d0000000-0000-0000-0000-000000000002', 'b0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000005',
-   '{"first_name":"ฟ้า","last_name":"ใจดี","first_name_en":"Fah","last_name_en":"Jaidee","birth_date":"2018-01-01"}', true);
+   '{"first_name":"ฟ้า","last_name":"ใจดี","first_name_en":"Fah","last_name_en":"Jaidee","birth_date":"2018-01-01","guardians":[{"full_name":"คุณแม่","relation":"แม่","phones":["0810000000"]}]}', true);
 select pg_temp.as_user('a0000000-0000-0000-0000-000000000003');
 set local role authenticated;
 select (public.approve_registration('d0000000-0000-0000-0000-000000000002', '{}') ->> 'student_id') as sid2 \gset
@@ -268,7 +268,7 @@ select pg_temp.as_user('a0000000-0000-0000-0000-000000000006');
 reset role;
 insert into public.registrations (id, branch_id, account_id, payload, pdpa_consent) values
   ('d0000000-0000-0000-0000-000000000003', 'b0000000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000007',
-   '{"first_name":"นที","last_name":"เหนือ","first_name_en":"Natee","last_name_en":"Nuea","birth_date":"2016-01-01"}', true);
+   '{"first_name":"นที","last_name":"เหนือ","first_name_en":"Natee","last_name_en":"Nuea","birth_date":"2016-01-01","guardians":[{"full_name":"คุณแม่","relation":"แม่","phones":["0810000000"]}]}', true);
 select pg_temp.as_user('a0000000-0000-0000-0000-000000000004');
 set local role authenticated;
 select (public.approve_registration('d0000000-0000-0000-0000-000000000003', '{}') ->> 'student_id') as sid3 \gset
@@ -292,7 +292,8 @@ insert into public.profile_branches (profile_id, branch_id) values ('a0000000-00
 create function pg_temp.apply(p_id text, p_note text, p_health boolean) returns void language sql as $$
   insert into public.registrations (id, branch_id, account_id, payload, pdpa_consent, publish_consent, health_consent, consent_version)
   values (p_id::uuid, 'b0000000-0000-0000-0000-000000000001', auth.uid(),
-    jsonb_build_object('first_name', 'ภู', 'last_name', 'ผา', 'first_name_en', 'Phu', 'last_name_en', 'Pha', 'birth_date', '2016-06-01', 'medical_notes', p_note),
+    jsonb_build_object('first_name', 'ภู', 'last_name', 'ผา', 'first_name_en', 'Phu', 'last_name_en', 'Pha', 'birth_date', '2016-06-01', 'medical_notes', p_note,
+      'guardians', '[{"full_name":"คุณแม่","relation":"แม่","phones":["0810000000"]}]'::jsonb),
     true, true, p_health, '2026-12') $$;
 grant execute on function pg_temp.apply(text, text, boolean) to authenticated;
 select pg_temp.as_user('a0000000-0000-0000-0000-000000000005');

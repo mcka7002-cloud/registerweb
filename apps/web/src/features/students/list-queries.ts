@@ -1,4 +1,5 @@
-import { daysBetween } from "@registerweb/domain";
+import { daysBetween, type ClassType } from "@registerweb/domain";
+import { currentPackage } from "@/lib/current-package";
 import { createClient } from "@/lib/supabase/server";
 
 const one = <T>(v: T | T[] | null | undefined): T | null => (Array.isArray(v) ? (v[0] ?? null) : (v ?? null));
@@ -19,8 +20,8 @@ export interface StudentListItem {
   beltRankId: number;
   belt: string | null;
   membershipExpiresOn: string | null;
-  /** the active package (latest paid), else the latest expired one */
-  pkg: { sessions: number | null; days: number; remaining: number | null; expiresOn: string | null } | null;
+  /** the active package in use, else the latest expired one */
+  pkg: { sessions: number | null; days: number; classTypes: ClassType[]; remaining: number | null; expiresOn: string | null } | null;
   pkgState: PackageState;
 }
 
@@ -30,8 +31,10 @@ type PackageEmbed = {
   sessions_used: number;
   bonus_sessions: number;
   duration_days: number;
+  class_types: ClassType[];
+  starts_on: string | null;
   expires_on: string | null;
-  paid_on: string;
+  created_at: string;
 };
 
 function stateOf(p: StudentListItem["pkg"], active: boolean, today: string): PackageState {
@@ -53,7 +56,7 @@ export async function listStudentsWithPackages(q: string, today: string): Promis
   let query = supabase
     .from("students")
     .select(
-      "id, code, first_name, last_name, nickname, status, membership_expires_on, belt_rank_id, belt_ranks(name_th), student_packages(status, sessions_total, sessions_used, bonus_sessions, duration_days, expires_on, paid_on)",
+      "id, code, first_name, last_name, nickname, status, membership_expires_on, belt_rank_id, belt_ranks(name_th), student_packages(status, sessions_total, sessions_used, bonus_sessions, duration_days, class_types, starts_on, expires_on, created_at)",
     )
     .is("anonymized_at", null)
     .order("code")
@@ -72,14 +75,16 @@ export async function listStudentsWithPackages(q: string, today: string): Promis
   return (data ?? []).map((s) => {
     const pkgs = ((s.student_packages ?? []) as PackageEmbed[])
       .filter((p) => p.status !== "void")
-      .sort((a, b) => b.paid_on.localeCompare(a.paid_on));
-    const activePkg = pkgs.find((p) => p.status === "active");
+      .map((p) => ({ ...p, remaining: p.sessions_total == null ? null : p.sessions_total + p.bonus_sessions - p.sessions_used }))
+      .sort((a, b) => b.created_at.localeCompare(a.created_at));
+    const activePkg = currentPackage(pkgs.filter((p) => p.status === "active"));
     const chosen = activePkg ?? pkgs[0] ?? null;
     const pkg = chosen
       ? {
           sessions: chosen.sessions_total,
           days: chosen.duration_days,
-          remaining: chosen.sessions_total == null ? null : chosen.sessions_total + chosen.bonus_sessions - chosen.sessions_used,
+          classTypes: chosen.class_types,
+          remaining: chosen.remaining,
           expiresOn: chosen.expires_on,
         }
       : null;

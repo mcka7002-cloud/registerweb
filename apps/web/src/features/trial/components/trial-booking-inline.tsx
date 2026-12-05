@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useRunAction } from "@/features/admin/use-run-action";
+import { sessionKind } from "@/lib/class-label";
 import { formatThaiDate } from "@/lib/utils";
 import { bookTrial } from "../actions";
 import type { SessionSlot } from "../queries";
@@ -25,6 +26,7 @@ export function TrialBookingInline({
 }) {
   const t = useTranslations("trial.book");
   const tt = useTranslations("trial");
+  const tc = useTranslations();
   const router = useRouter();
   const { pending, run } = useRunAction();
   const days = [...new Set(sessions.map((s) => s.class_date))];
@@ -78,7 +80,7 @@ export function TrialBookingInline({
             <SelectContent>
               {slots.map((s) => (
                 <SelectItem key={s.id} value={s.id}>
-                  {tt("classTime", { time: sessionTime(s) })} · {branchName}
+                  {tt("classTime", { time: sessionTime(s) })} · {sessionKind(tc, s)} · {branchName}
                 </SelectItem>
               ))}
             </SelectContent>

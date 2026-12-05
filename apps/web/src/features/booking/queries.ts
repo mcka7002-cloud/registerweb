@@ -1,9 +1,10 @@
 import { addDays } from "@registerweb/domain";
+import type { ClassKind } from "@/lib/class-label";
 import { createClient } from "@/lib/supabase/server";
 
 const one = <T>(v: T | T[] | null | undefined): T | null => (Array.isArray(v) ? (v[0] ?? null) : (v ?? null));
 
-export interface TodaySession {
+export interface TodaySession extends ClassKind {
   id: string;
   branch: string;
   starts_at: string;
@@ -18,7 +19,7 @@ export async function listTodaySessions(branchIds: string[] | "all", today: stri
   const supabase = await createClient();
   let query = supabase
     .from("class_sessions")
-    .select("id, starts_at, ends_at, capacity, branches(code, name)")
+    .select("id, starts_at, ends_at, capacity, class_type, age_min, age_max, branches(code, name)")
     .eq("class_date", today)
     .eq("cancelled", false)
     .order("starts_at");
@@ -50,6 +51,9 @@ export async function listTodaySessions(branchIds: string[] | "all", today: stri
       starts_at: s.starts_at,
       ends_at: s.ends_at,
       capacity: s.capacity,
+      class_type: s.class_type,
+      age_min: s.age_min,
+      age_max: s.age_max,
       // "booked" counts everyone with a seat (still booked or already attended)
       booked: mine.length,
       attended,
@@ -57,7 +61,7 @@ export async function listTodaySessions(branchIds: string[] | "all", today: stri
   });
 }
 
-export interface SessionOption {
+export interface SessionOption extends ClassKind {
   id: string;
   class_date: string;
   starts_at: string;
@@ -69,7 +73,7 @@ export async function listUpcomingSessions(branchId: string, today: string, days
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("class_sessions")
-    .select("id, class_date, starts_at, ends_at")
+    .select("id, class_date, starts_at, ends_at, class_type, age_min, age_max")
     .eq("branch_id", branchId)
     .eq("cancelled", false)
     .gte("class_date", today)
@@ -80,37 +84,38 @@ export async function listUpcomingSessions(branchId: string, today: string, days
   return data ?? [];
 }
 
-export interface StudentBooking {
+export interface StudentBooking extends ClassKind {
   id: string;
   status: string;
   student_package_id: string;
   class_session_id: string;
+  is_makeup: boolean;
   class_date: string;
   starts_at: string;
   ends_at: string;
 }
 
-/** The student's bookings with class date today or later (any status but cancelled). */
-export async function listUpcomingBookings(studentId: string, today: string): Promise<StudentBooking[]> {
+/** The student's bookings with class date `from` or later (any status but cancelled). */
+export async function listBookingsFrom(studentId: string, from: string): Promise<StudentBooking[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("bookings")
-    .select("id, status, student_package_id, class_session_id, class_sessions!inner(class_date, starts_at, ends_at)")
+    .select("id, status, student_package_id, class_session_id, is_makeup, class_sessions!inner(class_date, starts_at, ends_at, class_type, age_min, age_max)")
     .eq("student_id", studentId)
     .neq("status", "cancelled")
-    .gte("class_sessions.class_date", today);
-  if (error) console.error("[listUpcomingBookings]", error);
+    .gte("class_sessions.class_date", from);
+  if (error) console.error("[listBookingsFrom]", error);
   return (data ?? [])
-    .map((b) => {
+    .flatMap((b) => {
       const s = one(b.class_sessions);
+      if (!s) return [];
       return {
         id: b.id,
         status: b.status,
         student_package_id: b.student_package_id,
         class_session_id: b.class_session_id,
-        class_date: s?.class_date ?? "",
-        starts_at: s?.starts_at ?? "",
-        ends_at: s?.ends_at ?? "",
+        is_makeup: b.is_makeup,
+        ...s,
       };
     })
     .sort((a, b) => (a.class_date + a.starts_at).localeCompare(b.class_date + b.starts_at));

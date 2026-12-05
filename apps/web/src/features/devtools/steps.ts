@@ -25,15 +25,19 @@ export function usersFor(who: string): DevUserKey[] {
   if (who.startsWith("admin คนที่ 2")) return ["admin2"];
   if (who.startsWith("admin")) return ["admin"];
   if (who.startsWith("ผู้จัดการ")) return ["manager"];
+  if (who.startsWith("ครูสาขาสอง")) return ["teacher2"];
   if (who.startsWith("ครู")) return ["teacher"];
+  if (who.startsWith("ผู้ปกครองใหม่")) return ["newparent"];
   if (who.startsWith("ผู้ปกครอง")) return ["parent"];
   if (who.startsWith("kiosk")) return ["kiosk"];
   return [];
 }
 
-/** Folder names that hold a demo script (`mvp1`, `mvp2`, `mvp2.2`, …), oldest round first. */
+/** Folder names that hold a demo script (`mvp1`, `mvp2`, `mvp2.2`, `mvp3a`, …), oldest round first. */
 export function demoFolders(names: string[]): string[] {
-  return names.filter((name) => /^mvp\d+(\.\d+)?$/.test(name)).sort((a, b) => Number(a.slice(3)) - Number(b.slice(3)));
+  return names
+    .filter((name) => /^mvp\d+(\.\d+|[a-z])?$/.test(name))
+    .sort((a, b) => Number.parseFloat(a.slice(3)) - Number.parseFloat(b.slice(3)) || a.localeCompare(b));
 }
 
 /** Reads a demo script: the first heading and the rows of its step table (`| 7.1 | ใคร | ทำอะไร | ต้องเห็น |`). */

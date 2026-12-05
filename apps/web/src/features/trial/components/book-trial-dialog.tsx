@@ -20,6 +20,7 @@ import { ChoiceChip } from "@/components/ui/choice-chip";
 import { bookTrial } from "../actions";
 import type { SessionSlot } from "../queries";
 import { sessionDate, sessionTime } from "../shared";
+import { sessionKind } from "@/lib/class-label";
 
 export function BookTrialDialog({
   registrationId,
@@ -33,6 +34,7 @@ export function BookTrialDialog({
   currentSessionId: string | null;
 }) {
   const t = useTranslations("trial.book");
+  const tc = useTranslations();
   const router = useRouter();
   const { pending, run } = useRunAction();
   const [open, setOpen] = useState(false);
@@ -87,7 +89,7 @@ export function BookTrialDialog({
                     const active = picked === s.id;
                     return (
                       <ChoiceChip key={s.id} role="radio" selected={active} onClick={() => setPicked(s.id)}>
-                        {sessionTime(s)}
+                        {sessionTime(s)} {sessionKind(tc, s)}
                         {s.id === currentSessionId ? <span className="text-help">({t("current")})</span> : null}
                       </ChoiceChip>
                     );

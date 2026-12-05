@@ -18,7 +18,7 @@ export async function AuditDetails({ row, names }: { row: AuditRow; names: Audit
   if (subject) facts.push({ label: null, text: subject });
   facts.push(...changeParts(t, row.entity, row.data, names));
   for (const key of AUDIT_FIELDS) {
-    const text = factText(t, key, row.data?.[key]);
+    const text = factText(t, key, row.data?.[key], names);
     if (text === null) continue;
     (TEXT_FIELDS.includes(key) ? notes : facts).push({ label: key === "rows" ? null : t(`control.audit.fields.${key}`), text });
   }

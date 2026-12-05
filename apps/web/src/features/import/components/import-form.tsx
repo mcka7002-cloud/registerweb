@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, useTransition } from "react";
+import { Fragment, useRef, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { CircleAlert, CircleCheck, FileUp, Upload } from "lucide-react";
 import { toast } from "sonner";
@@ -13,7 +13,7 @@ import { DataTable, TD, TH } from "@/features/admin/components/data-table";
 import { cn } from "@/lib/utils";
 import { importStudents, type ImportResult, type ImportRowError } from "../actions";
 import { MAX_IMPORT_ROWS, parseImportCsv, type ImportColumn, type ImportRow } from "../csv";
-import { useImportErrorText } from "./use-import-error-text";
+import { useImportErrorText, useRowErrorText } from "./use-import-error-text";
 
 type State =
   | { step: "pick" }
@@ -165,7 +165,7 @@ function Preview({
   onReset: () => void;
 }) {
   const t = useTranslations("import");
-  const errorText = useImportErrorText();
+  const rowErrorText = useRowErrorText();
   const byRow = new Map<number, ImportRowError[]>();
   for (const e of result.errors) byRow.set(e.row, [...(byRow.get(e.row) ?? []), e]);
   const hasErrors = result.errors.length > 0;
@@ -206,51 +206,85 @@ function Preview({
             <TableRow className="hover:bg-transparent">
               <TableHead className={cn(TH, "w-16")}>{t("col.row")}</TableHead>
               <TableHead className={TH}>{t("col.name")}</TableHead>
-              <TableHead className={TH}>{t("col.nameEn")}</TableHead>
               <TableHead className={TH}>{t("col.code")}</TableHead>
               <TableHead className={TH}>{t("col.belt")}</TableHead>
               <TableHead className={TH}>{t("col.birthDate")}</TableHead>
-              <TableHead className={TH}>{t("col.problems")}</TableHead>
+              <TableHead className={TH}>{t("col.exam")}</TableHead>
+              <TableHead className={TH}>{t("col.package")}</TableHead>
+              <TableHead className={TH}>{t("col.check")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {rows.map((r, i) => {
               const no = i + 1;
               const errs = byRow.get(no) ?? [];
+              const tint = errs.length > 0 && "bg-primary-soft/40";
               return (
-                <TableRow key={no} className={cn("align-top", errs.length > 0 && "bg-primary-soft/40")}>
-                  <TableCell className={cn(TD, "font-medium tabular-nums")}>{no}</TableCell>
-                  <TableCell className={cellClass(bad(no, "first_name", "last_name"))}>
-                    {shown(`${r.first_name} ${r.last_name}`.trim())}
-                    {r.nickname ? <span className="text-muted-foreground"> ({r.nickname})</span> : null}
-                  </TableCell>
-                  <TableCell className={cellClass(bad(no, "first_name_en", "last_name_en"))}>
-                    {shown(`${r.first_name_en} ${r.last_name_en}`.trim())}
-                  </TableCell>
-                  <TableCell className={cellClass(bad(no, "code"))}>
-                    {r.code ? r.code.toUpperCase() : <span className="text-muted-foreground">{t("newCode")}</span>}
-                  </TableCell>
-                  <TableCell className={cellClass(bad(no, "belt"))}>{r.belt || t("defaultBelt")}</TableCell>
-                  <TableCell className={cellClass(bad(no, "birth_date"))}>{shown(r.birth_date)}</TableCell>
-                  <TableCell className={cn(TD, "whitespace-normal")}>
-                    {errs.length === 0 ? (
-                      <StatusPill tone="ok">{t("rowOk")}</StatusPill>
-                    ) : (
-                      <ul className="grid gap-0.5 text-meta text-primary">
-                        {errs.map((e) => (
-                          <li key={`${e.field}-${e.code}`}>
-                            <span className="font-medium">{t(`fields.${e.field}`)}</span>:{" "}
-                            {t.has(`rowErrors.${e.code}`) ? t(`rowErrors.${e.code}`) : errorText(e.code)}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </TableCell>
-                </TableRow>
+                <Fragment key={no}>
+                  <TableRow className={cn(tint, errs.length > 0 && "border-b-0")}>
+                    <TableCell className={cn(TD, "font-medium tabular-nums")}>{no}</TableCell>
+                    <TableCell className={cn(cellClass(bad(no, "first_name", "last_name")), "whitespace-normal")}>
+                      {shown(`${r.first_name} ${r.last_name}`.trim())}
+                      {r.nickname ? <span className="text-muted-foreground"> ({r.nickname})</span> : null}
+                      {r.first_name_en || r.last_name_en ? (
+                        <span className="block text-meta text-muted-foreground">{`${r.first_name_en} ${r.last_name_en}`.trim()}</span>
+                      ) : null}
+                    </TableCell>
+                    <TableCell className={cellClass(bad(no, "code"))}>
+                      {r.code ? r.code.toUpperCase() : <span className="text-muted-foreground">{t("newCode")}</span>}
+                    </TableCell>
+                    <TableCell className={cellClass(bad(no, "belt"))}>{r.belt || t("defaultBelt")}</TableCell>
+                    <TableCell className={cellClass(bad(no, "birth_date"))}>{shown(r.birth_date)}</TableCell>
+                    <TableCell className={cn(cellClass(bad(no, "exam_count")), "tabular-nums")}>
+                      {r.exam_count ? t("examTimes", { count: r.exam_count }) : "–"}
+                    </TableCell>
+                    <TableCell className={TD}>
+                      <CarriedOver row={r} bad={(field) => bad(no, field)} />
+                    </TableCell>
+                    <TableCell className={TD}>
+                      {errs.length === 0 ? (
+                        <StatusPill tone="ok">{t("rowOk")}</StatusPill>
+                      ) : (
+                        <StatusPill tone="danger">{t("rowErrorsCount", { count: errs.length })}</StatusPill>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                  {/* Under the row, over its full width: beside it, the texts would be out of sight on a laptop. */}
+                  {errs.length > 0 ? (
+                    <TableRow className={cn(tint, "hover:bg-primary-soft/40")}>
+                      <TableCell />
+                      <TableCell colSpan={7} className="pt-0 pb-3 whitespace-normal">
+                        <ul className="grid gap-0.5 text-meta text-primary">
+                          {errs.map((e) => (
+                            <li key={`${e.field}-${e.code}`}>
+                              <span className="font-semibold">{t(`fields.${e.field}`)}</span>: {rowErrorText(e.field, e.code)}
+                            </li>
+                          ))}
+                        </ul>
+                      </TableCell>
+                    </TableRow>
+                  ) : null}
+                </Fragment>
               );
             })}
           </TableBody>
         </DataTable>
     </section>
+  );
+}
+
+/** Package, sessions left and expiry as the file has them, one under the other. */
+function CarriedOver({ row, bad }: { row: ImportRow; bad: (field: ImportColumn) => boolean }) {
+  const t = useTranslations("import");
+  if (!row.package && !row.sessions_left && !row.package_expires_on) return "–";
+  const line = (field: ImportColumn) => cn("block text-meta", bad(field) ? "font-semibold text-primary" : "text-muted-foreground");
+  return (
+    <>
+      <span className={cn("block", bad("package") && "font-semibold text-primary")}>{row.package || "–"}</span>
+      {row.sessions_left ? <span className={line("sessions_left")}>{t("sessionsLeft", { count: row.sessions_left })}</span> : null}
+      {row.package_expires_on ? (
+        <span className={line("package_expires_on")}>{t("packageExpires", { date: row.package_expires_on })}</span>
+      ) : null}
+    </>
   );
 }

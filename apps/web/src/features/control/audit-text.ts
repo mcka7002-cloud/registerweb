@@ -1,3 +1,5 @@
+import { CLASS_TYPES, type ClassType } from "@registerweb/domain";
+import { classTypesText } from "@/lib/class-label";
 import { formatBaht, formatThaiDate } from "@/lib/utils";
 import { AUDIT_ACTIONS, AUDIT_COLUMNS, AUDIT_TABLES, TECHNICAL_COLUMNS, type AuditField, type ValueKind } from "./audit";
 import { auditChanges } from "./audit-changes";
@@ -59,6 +61,11 @@ function valueText(t: Translate, kind: ValueKind, v: unknown, names: AuditNames)
       return names.get(String(v)) ?? t(`${A}.unknownUser`);
     case "price":
       return t(PRICE_KEYS.includes(String(v)) ? `${A}.values.${String(v)}` : `${A}.values.otherPrice`);
+    case "classType":
+    case "classTypes": {
+      const types = (Array.isArray(v) ? v : [v]).filter((x): x is ClassType => (CLASS_TYPES as readonly unknown[]).includes(x));
+      return classTypesText(t, types);
+    }
     case "language":
       return t(v === "th" ? `${A}.values.thai` : `${A}.values.english`);
     default:
@@ -106,7 +113,7 @@ export function subjectText(t: Translate, entity: string, subject: Record<string
 const dayText = (t: Translate, v: unknown) => (typeof v === "string" && v ? formatThaiDate(v.slice(0, 10)) : t(`${A}.values.none`));
 
 /** One known `data` key of the other actions (receipts, check-ins, consents, downloads); null = nothing to show. */
-export function factText(t: Translate, key: AuditField, v: unknown): string | null {
+export function factText(t: Translate, key: AuditField, v: unknown, names: AuditNames = new Map()): string | null {
   if (v === null || v === undefined || v === "") return null;
   switch (key) {
     case "total":
@@ -114,6 +121,7 @@ export function factText(t: Translate, key: AuditField, v: unknown): string | nu
     case "attended":
     case "whole_schedule":
     case "with_membership":
+    case "wrong_person":
       return t(v === true ? `${A}.values.yes` : `${A}.values.no`);
     case "method":
     case "source":
@@ -124,7 +132,12 @@ export function factText(t: Translate, key: AuditField, v: unknown): string | nu
     case "packages":
       return Array.isArray(v) ? t(`${A}.values.count`, { count: v.length }) : null;
     case "paid_on":
+    case "package_expires_on":
+    case "membership_expires_on":
       return dayText(t, v);
+    case "from_branch":
+    case "to_branch":
+      return names.get(String(v)) ?? t(`${A}.unknownBranch`);
     case "transferred_on":
       return Array.isArray(v) ? t(`${A}.change`, { from: dayText(t, v[0]), to: dayText(t, v[1]) }) : dayText(t, v);
     case "kind":

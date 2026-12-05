@@ -8,52 +8,20 @@ import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { Segmented } from "@/components/ui/segmented";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn, errorKey } from "@/lib/utils";
 import { submitRegistration } from "../actions";
+import { isAdult } from "../age";
 import type { BranchOption } from "../queries";
 import { PHOTO_ACCEPT, PHOTO_MAX_BYTES, photoType, type RegisterResult, type RegistrationField } from "../schema";
+import { AdultContactCard, GuardianCards } from "./contact-cards";
+import { TextField, type Invalid } from "./text-field";
 
 const textareaClass =
   "min-h-24 w-full rounded-md border border-input bg-card px-3.5 py-3 text-body outline-none placeholder:text-subtle-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30 aria-invalid:border-[1.5px] aria-invalid:border-primary";
 
-type Invalid = ReadonlySet<RegistrationField>;
 type Gender = "" | "male" | "female";
-
-/** One labelled box (RW Field): label above, red SemiBold 15 error that says how to fix it. */
-function TextField({
-  name,
-  label,
-  invalid,
-  type = "text",
-  required = false,
-  ...rest
-}: {
-  name: RegistrationField;
-  label: string;
-  invalid: Invalid;
-  type?: string;
-  required?: boolean;
-} & Omit<React.ComponentProps<"input">, "name">) {
-  const t = useTranslations("register");
-  const id = `reg-${name}`;
-  const bad = invalid.has(name);
-  return (
-    <Field label={label} htmlFor={id} required={required} error={bad ? t(`fieldErrors.${name}`) : undefined}>
-      <Input
-        id={id}
-        name={name}
-        type={type}
-        required={required}
-        aria-invalid={bad || undefined}
-        aria-describedby={bad ? `${id}-error` : undefined}
-        {...rest}
-      />
-    </Field>
-  );
-}
 
 /** M6 photo row: 72 px sunken circle (camera glyph or the local preview) + "เลือกรูป". The server checks again. */
 function PhotoField({ invalid, uploadFailed, resetKey }: { invalid: Invalid; uploadFailed: boolean; resetKey: number }) {
@@ -177,6 +145,7 @@ function ConsentBox({
 }) {
   const [on, setOn] = useState(false);
   const error = on ? undefined : problem;
+  const [titleText, optional] = title.split(/ (?=\()/);
   const invalid = error != null;
   return (
     <div className="grid gap-1.5">
@@ -203,8 +172,10 @@ function ConsentBox({
         </span>
         <span className="grid min-w-0 flex-1 gap-0.5">
           <span className="text-label font-medium">
-            {title}
-            {required ? <span aria-hidden> *</span> : null}
+            {titleText}
+            {/* Goes to the next line as a whole, like the star. */}
+            {optional ? <> <span className="inline-block">{optional}</span></> : null}
+            {required ? <span aria-hidden>{"\u00a0*"}</span> : null}
           </span>
           <span className="text-meta text-muted-foreground">{body}</span>
         </span>
@@ -220,8 +191,9 @@ function ConsentBox({
 }
 
 /**
- * M6 · เพิ่มนักเรียน (Figma 187:364, M6d with the health consent under the health note): groups ข้อมูลนักเรียน / ทดลองเรียน / ข้อมูลผู้ปกครอง / ความยินยอม and one red
- * "ส่งใบสมัคร". Same `submitRegistration` action and fields as before; on success the parent lands on M6b.
+ * M6 · เพิ่มนักเรียน (Figma 187:364, M6d with the health consent under the health note): groups ข้อมูลนักเรียน / ผู้ปกครอง /
+ * ทดลองเรียน / ความยินยอม and one red "ส่งใบสมัคร"; on success the parent lands on M6b. A birth date of 20 years ago or more
+ * turns ผู้ปกครอง into เบอร์ติดต่อ and the consents into the first person (M6e).
  */
 export function RegistrationForm({ branches }: { branches: BranchOption[] }) {
   const t = useTranslations("register");
@@ -231,6 +203,8 @@ export function RegistrationForm({ branches }: { branches: BranchOption[] }) {
   const defaultBranch = branches.length === 1 ? branches[0].id : "";
   const [branchId, setBranchId] = useState(defaultBranch);
   const [gender, setGender] = useState<Gender>("");
+  const [birthDate, setBirthDate] = useState("");
+  const adult = isAdult(birthDate);
 
   const invalid = new Set<RegistrationField>(state && !state.ok && state.fields ? state.fields : []);
 
@@ -257,6 +231,8 @@ export function RegistrationForm({ branches }: { branches: BranchOption[] }) {
   }
 
   const fieldError = (name: RegistrationField) => (invalid.has(name) ? t(`fieldErrors.${name}`) : undefined);
+  const consentText = (key: "pdpaTitle" | "pdpa" | "healthTitle" | "health" | "publishTitle" | "publish") =>
+    t(adult ? `adult.${key}` : `fields.${key}`);
   const group = "gap-4 p-5";
   const groupTitle = "font-sans text-[1.0625rem] font-semibold";
 
@@ -277,7 +253,15 @@ export function RegistrationForm({ branches }: { branches: BranchOption[] }) {
           autoComplete="off"
         />
         <div className="grid grid-cols-2 items-start gap-3">
-          <TextField invalid={invalid} name="birth_date" label={t("fields.birthDate")} type="date" required />
+          <TextField
+            invalid={invalid}
+            name="birth_date"
+            label={t("fields.birthDate")}
+            type="date"
+            required
+            value={birthDate}
+            onChange={(e) => setBirthDate(e.target.value)}
+          />
           <Field label={<span id="reg-gender-label">{t("fields.gender")}</span>} error={fieldError("gender")}>
             <input type="hidden" name="gender" value={gender} />
             <Segmented<Gender>
@@ -311,8 +295,16 @@ export function RegistrationForm({ branches }: { branches: BranchOption[] }) {
             aria-invalid={invalid.has("medical_notes") || undefined}
           />
         </Field>
-        <ConsentBox name="health_consent" title={t("fields.healthTitle")} body={t("fields.health")} error={fieldError("health_consent")} />
+        <ConsentBox name="health_consent" title={consentText("healthTitle")} body={consentText("health")} error={fieldError("health_consent")} />
       </Card>
+
+      {/* Both stay on the page, so what was typed is still there if the birth date changes back. Disabled = not sent. */}
+      <fieldset hidden={adult} disabled={adult} className="flex min-w-0 flex-col gap-4">
+        <GuardianCards invalid={invalid} result={state} />
+      </fieldset>
+      <fieldset hidden={!adult} disabled={!adult} className="min-w-0">
+        <AdultContactCard invalid={invalid} />
+      </fieldset>
 
       <Card className={group}>
         <h2 className={groupTitle}>{t("sections.trial")}</h2>
@@ -337,26 +329,11 @@ export function RegistrationForm({ branches }: { branches: BranchOption[] }) {
       </Card>
 
       <Card className={group}>
-        <h2 className={groupTitle}>{t("sections.guardian")}</h2>
-        <TextField invalid={invalid} name="guardian_name" label={t("fields.guardianName")} required autoComplete="name" />
-        <TextField
-          invalid={invalid}
-          name="relation"
-          label={t("fields.relation")}
-          required
-          placeholder={t("fields.relationPlaceholder")}
-        />
-        <TextField invalid={invalid} name="phone1" label={t("fields.phone1")} type="tel" required inputMode="tel" autoComplete="tel" />
-        <TextField invalid={invalid} name="phone2" label={t("fields.phone2")} type="tel" inputMode="tel" />
-        <TextField invalid={invalid} name="phone3" label={t("fields.phone3")} type="tel" inputMode="tel" />
-      </Card>
-
-      <Card className={group}>
         <h2 className={groupTitle}>{t("sections.consent")}</h2>
         <ConsentBox
           name="pdpa_consent"
-          title={t("fields.pdpaTitle")}
-          body={t("fields.pdpa")}
+          title={consentText("pdpaTitle")}
+          body={consentText("pdpa")}
           required
           error={fieldError("pdpa_consent")}
         >
@@ -370,7 +347,7 @@ export function RegistrationForm({ branches }: { branches: BranchOption[] }) {
             {t("fields.pdpaLink")}
           </a>
         </ConsentBox>
-        <ConsentBox name="publish_consent" title={t("fields.publishTitle")} body={t("fields.publish")} />
+        <ConsentBox name="publish_consent" title={consentText("publishTitle")} body={consentText("publish")} />
       </Card>
 
       <div className="-mx-5 mt-auto border-t bg-card px-5 pt-3 pb-4">

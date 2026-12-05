@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { isAdult } from "@/features/register/age";
 import { requireRole, STAFF_ROLES } from "@/lib/auth";
 import { callRpc, type RpcResult } from "@/lib/rpc";
 
@@ -34,6 +35,7 @@ const approveSchema = z.object({
     weight_kg: num,
     uniform_size: text,
     medical_notes: text,
+    phone: text,
     emergency_name: text,
     emergency_phone: text,
     guardians: z.array(guardianSchema).max(2),
@@ -45,9 +47,12 @@ export async function approveRegistration(input: ApproveInput): Promise<RpcResul
   await requireRole(...STAFF_ROLES);
   const parsed = approveSchema.safeParse(input);
   if (!parsed.success) return INVALID;
+  const { registration_id, student } = parsed.data;
+  // The database asks for a guardian when the application is sent; here the teacher could have taken the last one out.
+  if (student.guardians.length === 0 && !isAdult(student.birth_date)) return { ok: false, code: "GUARDIAN_REQUIRED" };
   const res = await callRpc<{ student_id: string; code: string }>("approve_registration", {
-    p_registration: parsed.data.registration_id,
-    p_student: parsed.data.student,
+    p_registration: registration_id,
+    p_student: student,
   });
   if (res.ok) {
     revalidatePath("/staff");
@@ -80,13 +85,15 @@ const updateSchema = z.object({
     nickname: text,
     first_name: text.min(1),
     last_name: text.min(1),
-    first_name_en: text.min(1),
-    last_name_en: text.min(1),
+    /** May be empty: old students have none until the parent fills them in. An empty one never clears a stored name. */
+    first_name_en: text,
+    last_name_en: text,
     height_cm: num,
     weight_kg: num,
     uniform_size: text,
     /** Left out when the parent has not consented to health data: the stored note stays as it is. */
     medical_notes: text.optional(),
+    phone: text,
     emergency_name: text,
     emergency_phone: text,
   }),

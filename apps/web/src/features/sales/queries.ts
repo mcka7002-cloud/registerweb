@@ -1,4 +1,4 @@
-import type { VatSettings } from "@registerweb/domain";
+import type { ClassType, VatSettings } from "@registerweb/domain";
 import { createClient } from "@/lib/supabase/server";
 
 const one = <T>(v: T | T[] | null | undefined): T | null => (Array.isArray(v) ? (v[0] ?? null) : (v ?? null));
@@ -7,8 +7,11 @@ export interface SaleTemplate {
   id: string;
   name: string;
   price: number;
+  list_price: number | null;
   sessions: number | null;
   duration_days: number;
+  class_types: ClassType[];
+  weekly_limit: number | null;
 }
 
 export interface SaleContext {
@@ -17,17 +20,11 @@ export interface SaleContext {
   membership: { new: number; renewal: number };
 }
 
-/** What the sell dialog needs for a branch: active templates, VAT settings, membership prices (display only). */
+/** What the sell dialog needs for a branch: the packages this branch can sell, VAT settings, membership prices (display only). */
 export async function getSaleContext(branchId: string): Promise<SaleContext> {
   const supabase = await createClient();
   const [templatesRes, settingsRes, pricesRes] = await Promise.all([
-    supabase
-      .from("package_templates")
-      .select("id, name, price, sessions, duration_days, branch_id")
-      .eq("is_active", true)
-      .or(`branch_id.is.null,branch_id.eq.${branchId}`)
-      .order("sort_order")
-      .order("price"),
+    supabase.rpc("branch_templates", { p_branch: branchId }),
     supabase.from("branch_settings").select("vat_enabled, vat_inclusive, vat_rate").eq("branch_id", branchId).maybeSingle(),
     supabase
       .from("price_settings")
@@ -52,8 +49,11 @@ export async function getSaleContext(branchId: string): Promise<SaleContext> {
       id: t.id,
       name: t.name,
       price: Number(t.price),
+      list_price: t.list_price === null ? null : Number(t.list_price),
       sessions: t.sessions,
       duration_days: t.duration_days,
+      class_types: t.class_types,
+      weekly_limit: t.weekly_limit,
     })),
     vat: {
       enabled: s?.vat_enabled ?? false,

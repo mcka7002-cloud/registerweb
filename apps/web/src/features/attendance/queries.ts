@@ -1,7 +1,8 @@
 import { addDays } from "@registerweb/domain";
 import type { Me, Role } from "@/lib/auth";
+import type { ClassKind } from "@/lib/class-label";
 import { createClient } from "@/lib/supabase/server";
-import { careFor, type Care, type CareSource } from "./care";
+import { rosterRows, type RosterRow } from "./roster";
 
 const one = <T>(v: T | T[] | null | undefined): T | null => (Array.isArray(v) ? (v[0] ?? null) : (v ?? null));
 
@@ -10,7 +11,7 @@ export interface SessionTeacher {
   name: string;
 }
 
-export interface SessionRow {
+export interface SessionRow extends ClassKind {
   id: string;
   branch_id: string;
   branch: string;
@@ -31,7 +32,7 @@ export async function listSessions(me: Me, today: string, days = 7): Promise<Ses
   const supabase = await createClient();
   let query = supabase
     .from("class_sessions")
-    .select("id, branch_id, class_date, starts_at, ends_at, capacity, branches(code, name)")
+    .select("id, branch_id, class_date, starts_at, ends_at, capacity, class_type, age_min, age_max, branches(code, name)")
     .eq("cancelled", false)
     .gte("class_date", today)
     .lte("class_date", addDays(today, days))
@@ -75,6 +76,9 @@ export async function listSessions(me: Me, today: string, days = 7): Promise<Ses
       starts_at: s.starts_at,
       ends_at: s.ends_at,
       capacity: s.capacity,
+      class_type: s.class_type,
+      age_min: s.age_min,
+      age_max: s.age_max,
       booked: count(bookingsRes.data, s.id),
       checkedIn: count(attRes.data, s.id),
       teachers,
@@ -83,35 +87,6 @@ export async function listSessions(me: Me, today: string, days = 7): Promise<Ses
   });
   // Teachers see the classes they teach first; order inside each group stays by date and time.
   return me.role === "teacher" ? [...rows.filter((r) => r.mine), ...rows.filter((r) => !r.mine)] : rows;
-}
-
-export interface RosterAttendance {
-  id: string;
-  method: "scan" | "manual";
-  reason: string | null;
-  is_trial: boolean;
-  recorded_at: string;
-  recordedBy: string | null;
-  voided_at: string | null;
-  void_reason: string | null;
-  voidedBy: string | null;
-}
-
-export interface RosterStudent {
-  id: string;
-  code: string;
-  name: string;
-  nickname: string | null;
-  beltRankId: number;
-  belt: string | null;
-  /** Health note and whom to call; null without a note or without the parent's consent. */
-  care: Care | null;
-}
-
-export interface RosterRow {
-  student: RosterStudent;
-  bookingStatus: "booked" | "attended" | "absent" | "cancelled" | null;
-  attendances: RosterAttendance[];
 }
 
 export interface Roster {
@@ -125,35 +100,16 @@ export interface Roster {
 const STUDENT_COLS =
   "id, code, first_name, last_name, nickname, belt_rank_id, belt_ranks(name_th), medical_notes, health_consent_at, emergency_name, emergency_phone, guardians(full_name, phones, sort_order)";
 
-type StudentEmbed = CareSource & {
-  id: string;
-  code: string;
-  first_name: string;
-  last_name: string;
-  nickname: string | null;
-  belt_rank_id: number;
-  belt_ranks: { name_th: string } | { name_th: string }[] | null;
-};
-
-const toStudent = (s: StudentEmbed): RosterStudent => ({
-  id: s.id,
-  code: s.code,
-  name: `${s.first_name} ${s.last_name}`,
-  nickname: s.nickname,
-  beltRankId: s.belt_rank_id,
-  belt: one(s.belt_ranks)?.name_th ?? null,
-  care: careFor(s),
-});
-
 /**
- * One session with its bookings (not cancelled) and every check-in (voided ones too), grouped per student.
+ * One session with its bookings (not cancelled) and every check-in (voided ones too), grouped per student. For staff of
+ * the old branch only, a student who moved away is a row without `student`: RLS gives them the booking, not the child.
  * For staff pages: it carries health notes, so no kiosk or parent page may use it.
  */
 export async function getRoster(sessionId: string): Promise<Roster | null> {
   const supabase = await createClient();
   const { data: s, error } = await supabase
     .from("class_sessions")
-    .select("id, branch_id, class_date, starts_at, ends_at, capacity, cancelled, branches(code, name)")
+    .select("id, branch_id, class_date, starts_at, ends_at, capacity, cancelled, class_type, age_min, age_max, branches(code, name)")
     .eq("id", sessionId)
     .maybeSingle();
   if (error) console.error("[getRoster]", error);
@@ -184,36 +140,6 @@ export async function getRoster(sessionId: string): Promise<Roster | null> {
   if (attRes.error) console.error("[getRoster] attendances", attRes.error);
   if (teachersRes.error) console.error("[getRoster] teachers", teachersRes.error);
 
-  const byStudent = new Map<string, RosterRow>();
-  for (const b of bookingsRes.data ?? []) {
-    const st = one(b.students as StudentEmbed | StudentEmbed[] | null);
-    if (!st) continue;
-    byStudent.set(b.student_id, { student: toStudent(st), bookingStatus: b.status, attendances: [] });
-  }
-  for (const a of attRes.data ?? []) {
-    let row = byStudent.get(a.student_id);
-    if (!row) {
-      const st = one(a.students as StudentEmbed | StudentEmbed[] | null);
-      if (!st) continue;
-      row = { student: toStudent(st), bookingStatus: null, attendances: [] };
-      byStudent.set(a.student_id, row);
-    }
-    row.attendances.push({
-      id: a.id,
-      method: a.method,
-      reason: a.reason,
-      is_trial: a.is_trial,
-      recorded_at: a.recorded_at,
-      recordedBy: one(a.recorder)?.full_name ?? null,
-      voided_at: a.voided_at,
-      void_reason: a.void_reason,
-      voidedBy: one(a.voider)?.full_name ?? null,
-    });
-  }
-
-  const rows = [...byStudent.values()].sort((x, y) =>
-    (x.student.nickname ?? x.student.name).localeCompare(y.student.nickname ?? y.student.name, "th"),
-  );
   const b = one(s.branches);
   return {
     session: {
@@ -225,12 +151,13 @@ export async function getRoster(sessionId: string): Promise<Roster | null> {
       starts_at: s.starts_at,
       ends_at: s.ends_at,
       capacity: s.capacity,
+      class_type: s.class_type,
+      age_min: s.age_min,
+      age_max: s.age_max,
       cancelled: s.cancelled,
       teachers: (teachersRes.data ?? []).map((t) => ({ id: t.teacher_id, name: one(t.profiles)?.full_name ?? "" })),
     },
-    rows,
-    booked: rows.filter((r) => r.bookingStatus === "booked" || r.bookingStatus === "attended").length,
-    checkedIn: rows.filter((r) => r.attendances.some((a) => !a.voided_at)).length,
+    ...rosterRows(bookingsRes.data ?? [], attRes.data ?? []),
   };
 }
 

@@ -10,7 +10,7 @@ import { ConsentButton } from "./consent-button";
  * M7 "ความยินยอม" for one child: health data and publishing name and photo, each with its state, date and text version,
  * and the button that changes it. The general consent is not here: it goes through the contact on /privacy.
  */
-export async function ConsentSection({ studentId, consents }: { studentId: string; consents: ConsentState[] }) {
+export async function ConsentSection({ studentId, adult, consents }: { studentId: string; adult: boolean; consents: ConsentState[] }) {
   const t = await getTranslations("portal.consent");
   const shown = consents.flatMap((c) => (c.kind === "pdpa" ? [] : [{ ...c, kind: c.kind }]));
   if (shown.length === 0) return null;
@@ -35,7 +35,7 @@ export async function ConsentSection({ studentId, consents }: { studentId: strin
                 <StatusPill tone={c.granted ? "ok" : "neutral"}>{t(consentAnswer(c))}</StatusPill>
               </div>
               <ConsentMeta parts={meta} />
-              <ConsentButton studentId={studentId} kind={c.kind} granted={c.granted} />
+              <ConsentButton studentId={studentId} kind={c.kind} granted={c.granted} adult={adult} />
             </li>
           );
         })}

@@ -1,4 +1,5 @@
 import type { Me } from "@/lib/auth";
+import type { ClassKind } from "@/lib/class-label";
 import { createClient } from "@/lib/supabase/server";
 import { bangkokHhmm } from "./kiosk";
 
@@ -7,7 +8,7 @@ export interface KioskBranch {
   name: string;
 }
 
-export interface KioskSession {
+export interface KioskSession extends ClassKind {
   id: string;
   startsAt: string;
   endsAt: string;
@@ -29,13 +30,13 @@ export async function listSessions(branchId: string, date: string): Promise<Kios
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("class_sessions")
-    .select("id, starts_at, ends_at")
+    .select("id, starts_at, ends_at, class_type, age_min, age_max")
     .eq("branch_id", branchId)
     .eq("class_date", date)
     .eq("cancelled", false)
     .order("starts_at");
   if (error) console.error("[listSessions]", error);
-  return (data ?? []).map((s) => ({ id: s.id, startsAt: s.starts_at, endsAt: s.ends_at }));
+  return (data ?? []).map(({ starts_at, ends_at, ...s }) => ({ ...s, startsAt: starts_at, endsAt: ends_at }));
 }
 
 /** A student booked into the session, keyed by students.code (what the card's barcode and QR hold). */

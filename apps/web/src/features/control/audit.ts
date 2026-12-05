@@ -28,6 +28,11 @@ export const AUDIT_ACTIONS = [
   "delete_setting",
   "set_consent",
   "export_sales",
+  "add_old_student",
+  "open_claim",
+  "claim_student",
+  "unlink_parent",
+  "move_student",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
@@ -77,6 +82,8 @@ export type ValueKind =
   | "price"
   | "language"
   | "limit"
+  | "classType"
+  | "classTypes"
   | "private";
 
 type Tables = Database["public"]["Tables"];
@@ -107,8 +114,11 @@ export const AUDIT_COLUMNS = {
   } satisfies AllColumns<"branch_settings">,
   package_templates: {
     name: "text",
+    class_types: "classTypes",
     price: "money",
+    list_price: "money",
     sessions: "limit",
+    weekly_limit: "limit",
     duration_days: "text",
     makeup_allowed: "text",
     branch_id: "scope",
@@ -121,6 +131,9 @@ export const AUDIT_COLUMNS = {
     weekday: "weekday",
     starts_at: "time",
     ends_at: "time",
+    class_type: "classType",
+    age_min: "limit",
+    age_max: "limit",
     capacity: "limit",
     is_active: "yesNo",
   } satisfies AllColumns<"class_schedules">,
@@ -143,6 +156,7 @@ export const AUDIT_COLUMNS = {
     weight_kg: "text",
     uniform_size: "text",
     medical_notes: "private",
+    phone: "private",
     emergency_name: "private",
     emergency_phone: "private",
   } satisfies Partial<AllColumns<"students">>,
@@ -161,8 +175,19 @@ export const AUDIT_FIELDS = [
   "trial_at",
   "attended",
   "created",
+  "carried",
+  "package",
+  "sessions_left",
+  "package_expires_on",
+  "exam_count",
+  "membership_expires_on",
   "from",
   "to",
+  "from_branch",
+  "to_branch",
+  "moved_packages",
+  "cancelled",
+  "wrong_person",
   "with_membership",
   "packages",
   "transferred_on",

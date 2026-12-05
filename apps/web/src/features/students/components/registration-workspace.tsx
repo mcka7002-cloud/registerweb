@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { SegmentedLinks } from "@/components/ui/segmented";
 import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
+import { isAdult } from "@/features/register/age";
 import { BookTrialDialog } from "@/features/trial/components/book-trial-dialog";
 import { RejectTrialDialog } from "@/features/trial/components/reject-trial-dialog";
 import { TrialBookingInline } from "@/features/trial/components/trial-booking-inline";
@@ -125,6 +126,7 @@ async function RegistrationDetail({ id }: { id: string }) {
   const hasPhoto = typeof photo_path === "string" && photo_path !== "";
   const g = (guardians as Guardian[] | undefined) ?? [];
   const today = todayInBangkok();
+  const adult = isAdult(p.birth_date, today);
   const label = (k: string) => (t.has(`fields.${k}`) ? t(`fields.${k}`) : k);
   const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
   const show = (k: string, v: unknown) => {
@@ -144,7 +146,7 @@ async function RegistrationDetail({ id }: { id: string }) {
             <User className="size-7 text-muted-foreground" />
           </span>
         )}
-        <div className="grid min-w-0 flex-1 gap-0.5">
+        <div className="grid min-w-[60%] flex-1 gap-0.5 sm:min-w-0">
           <h2 className="font-heading text-2xl font-medium">{title}</h2>
           <p className="text-meta text-muted-foreground">
             {t("review.sent", { date: formatThaiDateTimeText(reg.created_at) })} · {hasPhoto ? t("review.hasPhoto") : t("review.noPhoto")}
@@ -169,12 +171,16 @@ async function RegistrationDetail({ id }: { id: string }) {
         </section>
         <section aria-labelledby={`par-${reg.id}`}>
           <h3 id={`par-${reg.id}`} className="text-meta font-semibold text-muted-foreground">
-            {t("review.guardians")}
+            {t(adult ? "review.contacts" : "review.guardians")}
           </h3>
-          {g.length === 0 ? <Row label={t("review.parentName")}>–</Row> : null}
+          {g.length > 0 ? null : adult ? (
+            <Row label={t("review.guardians")}>{t("review.noneNeeded")}</Row>
+          ) : (
+            <Row label={t("review.parentName")}>–</Row>
+          )}
           {g.map((x, i) => (
             <div key={i}>
-              <Row label={t("review.parentName")}>
+              <Row label={g.length > 1 ? t("review.guardian", { n: i + 1 }) : t(adult ? "review.guardians" : "review.parentName")}>
                 {x.full_name}
                 {x.nickname ? ` (${x.nickname})` : ""}
                 {x.relation ? <span className="block text-meta font-normal text-muted-foreground">{x.relation}</span> : null}
@@ -182,8 +188,15 @@ async function RegistrationDetail({ id }: { id: string }) {
               {(x.phones ?? []).length > 0 ? <Row label={t("review.phone")}>{(x.phones ?? []).join(", ")}</Row> : null}
             </div>
           ))}
+          {adult || p.phone ? <Row label={t("fields.phone")}>{show("phone", p.phone)}</Row> : null}
+          {adult || p.emergency_name || p.emergency_phone ? (
+            <>
+              <Row label={t("fields.emergency_name")}>{show("emergency_name", p.emergency_name)}</Row>
+              <Row label={t("fields.emergency_phone")}>{show("emergency_phone", p.emergency_phone)}</Row>
+            </>
+          ) : null}
           <div className="flex items-center gap-3 py-[7px] text-label">
-            <span className="min-w-0 flex-1 text-muted-foreground">{t("review.account")}</span>
+            <span className="min-w-0 flex-1 text-muted-foreground">{t(adult ? "review.parentAccount" : "review.account")}</span>
             <StatusPill tone={reg.parent ? "ok" : "warn"}>{reg.parent ? t("review.accountLinked") : t("review.accountNone")}</StatusPill>
           </div>
           {reg.parent ? (

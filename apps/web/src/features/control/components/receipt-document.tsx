@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { BrandLogo } from "@/components/brand";
 import type { getReceipt } from "@/features/sales/queries";
+import { packageLabel } from "@/lib/class-label";
 import { formatBaht, formatThaiDate, formatThaiDateTimeText } from "@/lib/utils";
 import { bahtText } from "../baht-text";
 import { formatThaiDay, formatThaiDayRange } from "../format";
@@ -32,7 +33,7 @@ export async function ReceiptDocument({
 }) {
   const [t, tc, tv, tApp] = await Promise.all([
     getTranslations("receipt"),
-    getTranslations("package"),
+    getTranslations(),
     getTranslations("control.void"),
     getTranslations("app"),
   ]);
@@ -43,10 +44,7 @@ export async function ReceiptDocument({
   function itemText(item: Receipt["items"][number]): string {
     const pkg = packages.byItem.get(item.id);
     if (!pkg) return item.description;
-    const label =
-      pkg.sessions == null
-        ? tc("labelUnlimited", { days: pkg.days })
-        : tc("label", { sessions: pkg.sessions, days: pkg.days });
+    const label = packageLabel(tc, { class_types: pkg.classTypes, sessions: pkg.sessions, days: pkg.days });
     return pkg.startsOn && pkg.expiresOn
       ? t("itemPackage", { label, range: formatThaiDayRange(pkg.startsOn, pkg.expiresOn) })
       : label;
