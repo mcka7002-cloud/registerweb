@@ -1,5 +1,8 @@
 # CLAUDE.md
 
+**Start here:** [docs/AI-INDEX.md](docs/AI-INDEX.md) maps the repo, names the source of truth for each kind of fact,
+and lists what does not exist yet.
+
 ## Always plan before doing
 
 Before any change, show a plan and **wait for the user's OK**. A change means editing, creating or deleting
