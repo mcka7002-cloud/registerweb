@@ -4,11 +4,12 @@ import { createClient } from "@/lib/supabase/server";
 import { bkkParts, contactFor, type Contact, type ContactSource, type InjuryRecord } from "./format";
 
 /**
- * Injury records of one student through `student_injuries`, newest first (`recent` = the last 7 days, for the parent's
- * home card). Staff get the edit history; a parent gets the records without staff ids. Refused or failed = none.
+ * Injury records of one student through `student_injuries`, newest first. Staff get the edit history; a parent gets the
+ * records without staff ids. Refused or failed = none. The parent's home no longer shows a card for them (answer 146):
+ * parents see them on the history page only.
  */
-export async function listStudentInjuries(studentId: string, recent = false): Promise<InjuryRecord[]> {
-  const res = await callRpc<InjuryRecord[] | null>("student_injuries", { p_student: studentId, p_recent: recent });
+export async function listStudentInjuries(studentId: string): Promise<InjuryRecord[]> {
+  const res = await callRpc<InjuryRecord[] | null>("student_injuries", { p_student: studentId });
   return res.ok ? (res.data ?? []) : [];
 }
 
@@ -25,7 +26,7 @@ export async function getContacts(studentIds: string[]): Promise<Map<string, Con
   return out;
 }
 
-/** One student's nickname (or first name) and contact, for the parent's card and the record lines. */
+/** One student's nickname (or first name) and contact, for the record lines. */
 export async function getStudentForInjury(studentId: string): Promise<{ name: string; contact: Contact | null } | null> {
   const supabase = await createClient();
   const { data, error } = await supabase

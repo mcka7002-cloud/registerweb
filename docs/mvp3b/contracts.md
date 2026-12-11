@@ -35,22 +35,25 @@ The lead writes the Thai version in `docs/mvp3b/demo-th.md` and adds the steps t
    but can be picked → the parent's calendar shows the new days at once; the student page says who changed it and when.
 6. **Notices (#96):** the manager of สาขาหลัก posts a notice with an end date (D12b, with preview) → a สาขาหลัก parent sees it at
    once (M2d), a สาขาสอง parent does not. The admin posts one for every branch. The manager cannot take that one down; the
-   admin can. After its end date it is gone. The list says who posted and who took down.
+   admin can. After its end date it is gone. The list says who posted and who took down. (MVP3b.1, answer 145) The manager
+   edits the text or the end date of a notice that still shows ("แก้ไข", D12c): parents see the new text at once, the list
+   says "แก้ไขแล้ว N ครั้ง · ล่าสุดโดย …" and "ดูประวัติการแก้" shows every earlier text. A taken-down or ended notice
+   cannot be edited; the manager cannot edit the all-branch one.
 7. **Follow-up list (#98):** a child with no class for 14 days and a child whose package ended 7 days ago are on the list of
    their branch (D11), oldest first; the menu shows the count. The teacher logs "ไม่รับสาย", then "คุยแล้ว" with a note (D11b)
    → both stay. "แจ้งว่าเลิกเรียน" takes the child off. A check-in or a new package takes a child off by itself. A สาขาหลัก
    teacher does not see สาขาสอง children.
 8. **Injury (#99):** from the class list (T1e) the teacher opens "บันทึกการบาดเจ็บ" (T5), picks the child from the class, presses
    the call button (the time fills in) and saves → the manager sees it on the student page (D3e) and edits it → "แก้ไข 1 ครั้ง"
-   with the history. The parent sees the card on the home page (M2d) and the record in the history page (M11). Nobody can
-   delete it. A teacher of the other branch cannot see it.
+   with the history. The parent sees the record in the history page (M11) only; since MVP3b.1 (answer 146) the parent's home
+   has no injury card. Nobody can delete it. A teacher of the other branch cannot see it.
 9. **Phone numbers (#107):** the parent adds a second number and saves (M10) → the teacher sees it on the student page with
    "ผู้ปกครองเพิ่มเบอร์ … เอง เมื่อ …" and the history, and the class list uses it. A fourth number, an empty list and a bad
    number are refused in Thai.
 10. **B-013:** the portal no longer says "ครูเป็นผู้จองคลาสให้…".
 
 **Out of this round:** holidays, leave and make-ups (#95, #15); parents cancelling a booking (answer 142); email or LINE
-messages for notices and injuries; pictures in notices; editing a notice; an adult student's own number on M10 (staff edit it).
+messages for notices and injuries; pictures in notices; an adult student's own number on M10 (staff edit it).
 
 Known and left for #95: a booking that ends as "ขาด" does not use up a session (`sessions_used` counts check-ins), so a weekly
 package can end with a session nobody booked. The teacher books it with the existing dialog until #95 adds make-ups.
@@ -67,8 +70,8 @@ Blank answers in the sheet mean the recommendation stands; these are built now.
 | 142 parents cancel | Not in this round | Add a cancel RPC with a cut-off time |
 | 143 "แจ้งว่าเลิกเรียน" | Takes the child off the list until a later check-in or package | Keep on the list with a tag |
 | 144 #96 and #98 before #95 | Built now; leave counts as absence until #95 | Move #96 and #98 after #95 |
-| 145 notices | No edit; admin takes down any, a manager only their branch's; end date at most 90 days ahead; parents see every live notice, newest first | Add `edit_notice` with history |
-| 146 injury card on the parent home | 7 days after the injury | Change `INJURY_CARD_DAYS` in the read RPC |
+| 145 notices | **Answered (MVP3b.1):** the text and end date can be edited while the notice shows, with history. Built as: same people as take-down (admin any, a manager only their branch's), parents see the latest text with no tag, staff see the history. Admin takes down any, a manager only their branch's; end date at most 90 days ahead; parents see every live notice, newest first | Who may edit waits for answer 152: change the role check in `edit_notice` (and `list_notices.can_edit`) |
+| 146 injury card on the parent home | **Answered (MVP3b.1): no card on the home page.** The parent reads injuries in the history page only (M11); no card and no 7-day window | n/a |
 | 147 injury record and health consent (lawyer) | Recorded for every child; the privacy notice says why. Must have a real answer before go-live | Refuse in `record_injury` without `health_consent_at` |
 
 ## Database contract (lead, one migration `20261207000001_mvp3b.sql`, tests `mvp3b_test.sql`)
@@ -117,6 +120,7 @@ Blank answers in the sheet mean the recommendation stands; these are built now.
 | `bookable_sessions(p_package uuid)` | linked parent, staff of branch | M9c list: sessions from today to the package's last bookable day (at most today + 27) of its types, fitting the child's age | `{left, booked, last_day, sessions: [{id, class_date, starts_at, ends_at, class_type, age_min, age_max, mine, full}]}` | `FORBIDDEN`, `NOT_SINGLE`, `PACKAGE_EXPIRED` |
 | `portal_book_session(p_package uuid, p_session uuid)` | linked parent | Books one class of a single-mode package: age check, then `_book_sessions` | `{booked: 1}` | `FORBIDDEN`, `NOT_SINGLE`, `AGE_MISMATCH` + those of `book_sessions` |
 | `post_notice(p_branch uuid, p_body text, p_show_until date)` | admin (any branch or null); manager (own branch, not null) | Posts at once | `{id}` | `FORBIDDEN`, `BODY_REQUIRED`, `BODY_TOO_LONG`, `BAD_DATE` |
+| `edit_notice(p_notice uuid, p_body text, p_show_until date)` (MVP3b.1) | same as `take_down_notice` | Changes the text and end date of a notice that still shows; keeps the old values in `notice_edits`; counts `edit_count` | `{}` | `FORBIDDEN`, `ALREADY_DOWN`, `NOTICE_ENDED`, `BODY_REQUIRED`, `BODY_TOO_LONG`, `BAD_DATE`, `NO_CHANGE` |
 | `take_down_notice(p_notice uuid)` | admin; manager for their own branch's notices (not all-branch) | Sets `taken_down_*` | `{}` | `FORBIDDEN`, `ALREADY_DOWN` |
 | `list_notices()` | staff | D12 rows of their branches and all-branch ones, newest first, with names (a manager cannot read an admin's profile) | `{id, branch_id, branch_name, body, show_until, created_at, created_by_name, taken_down_at, taken_down_by_name, status: live/ended/down, can_take_down}` | — |
 | `follow_up_list(p_branch uuid)` | staff; null = every branch they have | D11 rows, see below | rows | `FORBIDDEN` |
@@ -207,7 +211,7 @@ record, and a guardian with two numbers. The test panel's folder pattern accepts
 - Privacy notice (`docs/privacy`, the `/privacy` page): the injury record, why it is kept and for how long (answers 114, 147).
 - Stubs that the workstreams own afterwards, already placed on their pages:
   - `features/notices/components/parent-notices.tsx` (portal home, above the student card)
-  - `features/injury/components/parent-injury-card.tsx` (portal home) and `injury-history.tsx` (portal history page, M11)
+  - `features/injury/components/injury-history.tsx` (portal history page, M11; the home card was removed in MVP3b.1, answer 146)
   - `features/injury/components/student-injuries.tsx` (staff student page, D3e)
   - `features/contact/components/phone-history-note.tsx` (staff student page, guardian block)
   - `features/booking/components/regular-class-card.tsx` (staff student page, D3e)
@@ -256,8 +260,8 @@ the lead placed on portal pages where they are.
   guardian: the emergency contact, as on the class list), the note on who sees it, save. Phone width 360 px.
 - `student-injuries.tsx` (D3e): records with "แก้ไข N ครั้ง ล่าสุด …", "ดูประวัติการแก้" (old values), and "แก้ไข" for the
   writer, managers and admins.
-- `parent-injury-card.tsx` (M2d) from `student_injuries(p_recent = true)`, "ดูบันทึก" to the history page; `injury-history.tsx`
-  (M11) shows the full records without the edit history.
+- ~~`parent-injury-card.tsx` (M2d)~~ removed in MVP3b.1 (answer 146); `injury-history.tsx` (M11) shows the full records
+  without the edit history.
 - `/portal/contact` (M10): up to 3 numbers, the first is "เบอร์หลัก", remove, "เพิ่มเบอร์", save; errors next to the field;
   the note that the emergency contact is changed at the branch. An account with no guardian row sees that note only.
 - `phone-history-note.tsx` (D3e guardian block): "ผู้ปกครองเพิ่มเบอร์ … เอง เมื่อ …" for the last change by a parent, and
@@ -269,3 +273,17 @@ the lead placed on portal pages where they are.
 - Lead: `pnpm db:test`, `packages/db/scripts/check-security.sh`, `pnpm test`, build, the ADR 0001 data access rules, the MVP3a demo where booking
   changed, then the demo above on phone, iPad and laptop sizes, on a separate local database.
 - Staging: only after the owner's OK.
+
+## MVP3b.1 (answers 145 and 146)
+
+Small change after the round was answered. Migration `20261212000001_notice_edit.sql`, tests `mvp3b_1_test.sql`.
+- **Answer 145, notices can be edited with a history:** `notices` gets `updated_by`, `updated_at`, `edit_count`; new table
+  `notice_edits` (`notice_id`, `edited_by`, `edited_at`, `before = {body, show_until}`; RLS: staff who see the notice, nobody
+  writes directly); `edit_notice` (above); `list_notices()` is recreated with `updated_at`, `updated_by_name`, `edit_count`,
+  `can_edit`, `edits` (newest first). Web: `features/notices` D12c "แก้ไข" dialog (`edit-notice-dialog.tsx`) and "ดูประวัติการแก้"
+  (`notice-history-dialog.tsx`); error code `NOTICE_ENDED`.
+- **Answer 146, no injury card on the parent home:** the card and its messages are gone; `student_injuries(p_recent)` stays in
+  the database (nobody passes `true`).
+- **Still open (sheet round 12, answers 148–154):** stacking packages of one type (135), the follow-up list on the day of a
+  missed class (123), who posts and edits notices (124, 145), the second admin for voiding receipts (128), the buffet cap (141).
+  Nothing for those was changed. Answer 147 (lawyer) is still needed before go-live.

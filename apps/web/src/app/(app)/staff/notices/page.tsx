@@ -10,7 +10,7 @@ import { todayInBangkok } from "@/lib/utils";
 
 /**
  * D12 · ประกาศถึงผู้ปกครอง (MVP3b #96, S-012, answer 145): admins and branch managers only; a teacher is sent away by
- * `requireRole`. The list comes from `list_notices`; "ลงประกาศ" opens D12b.
+ * `requireRole`. The list comes from `list_notices`; "ลงประกาศ" opens D12b and "แก้ไข" opens D12c.
  */
 export default async function NoticesPage() {
   const me = await requireRole("admin", "branch_manager");
@@ -28,7 +28,7 @@ export default async function NoticesPage() {
       {notices.length === 0 ? (
         <EmptyState icon={Megaphone} title={t("empty.title")} description={canPost ? t("empty.description") : undefined} />
       ) : (
-        <NoticesList notices={notices} />
+        <NoticesList notices={notices} today={todayInBangkok()} />
       )}
       <p className="mt-4 text-meta text-muted-foreground">{t("footnote")}</p>
     </>

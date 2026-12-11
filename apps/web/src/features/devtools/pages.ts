@@ -84,6 +84,8 @@ const STEP_PAGES: Readonly<Record<string, string>> = {
   "mvp3b-6.1": "/portal",
   "mvp3b-6.2": "/staff/notices",
   "mvp3b-6.3": "/staff/sessions",
+  "mvp3b-6.4": "/staff/notices",
+  "mvp3b-6.5": "/portal",
   "mvp3b-7": "/staff/follow-up",
   "mvp3b-7.1": "/staff/follow-up",
   "mvp3b-7.2": "/staff/follow-up",

@@ -30,6 +30,33 @@ export async function postNotice(input: z.input<typeof postSchema>): Promise<Rpc
   return res;
 }
 
+const editSchema = z.object({
+  notice_id: z.guid(),
+  // Same limits as a new notice; the database answers BODY_REQUIRED, BODY_TOO_LONG, BAD_DATE, NO_CHANGE, NOTICE_ENDED.
+  body: z.string().max(2000),
+  show_until: z.iso.date(),
+});
+
+/**
+ * D12c · แก้ประกาศ through `edit_notice` (answer 145): a notice that still shows, its text and last day. The old text
+ * stays in the history. Same people as "เอาลง": admins any notice, a manager only their own branch's.
+ */
+export async function editNotice(input: z.input<typeof editSchema>): Promise<RpcResult<Record<string, never>>> {
+  const parsed = editSchema.safeParse(input);
+  if (!parsed.success) {
+    const field = parsed.error.issues[0]?.path[0];
+    return { ok: false, code: field === "show_until" ? "BAD_DATE" : "INVALID_INPUT" };
+  }
+  await requireRole("admin", "branch_manager");
+  const res = await callRpc<Record<string, never>>("edit_notice", {
+    p_notice: parsed.data.notice_id,
+    p_body: parsed.data.body,
+    p_show_until: parsed.data.show_until,
+  });
+  if (res.ok) revalidatePath("/staff/notices");
+  return res;
+}
+
 const takeDownSchema = z.object({ notice_id: z.guid() });
 
 /** D12 · เอาลง through `take_down_notice`: admins any notice, a manager only their own branch's. */

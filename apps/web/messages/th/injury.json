@@ -76,13 +76,6 @@
     "empty": "ไม่ได้ระบุ",
     "noChange": "ไม่มีช่องที่เปลี่ยน"
   },
-  "parentCard": {
-    "title": "{name}บาดเจ็บในคลาสเมื่อ {date}",
-    "titleNoClass": "{name}บาดเจ็บเมื่อ {date}",
-    "body": "ครูบันทึกการดูแลไว้แล้ว",
-    "bodyInformed": "ครูบันทึกการดูแลไว้แล้ว และโทรแจ้ง{who}เวลา {time}",
-    "view": "ดูบันทึก"
-  },
   "parentHistory": {
     "title": "บันทึกการบาดเจ็บ",
     "classLine": "คลาส{type} {time} · {branch}",

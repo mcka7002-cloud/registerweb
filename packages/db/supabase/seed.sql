@@ -274,7 +274,7 @@ select public.sell_package(
   (select student_id from public.registrations where id = '33333333-0000-0000-0000-000000000006'),
   (select id from public.package_templates where name = '8 ครั้ง / 30 วัน'), true, 'cash');
 
--- ครูบันทึกการบาดเจ็บของภูมิเมื่อวาน (การ์ดในหน้าแรกผู้ปกครอง 7 วัน)
+-- ครูบันทึกการบาดเจ็บของภูมิเมื่อวาน (ผู้ปกครองดูในหน้าประวัติการเรียน ไม่มีการ์ดในหน้าแรก ข้อ 146)
 select public.record_injury(
   (select student_id from public.registrations where id = '33333333-0000-0000-0000-000000000001'), null,
   jsonb_build_object('occurred_at', now() - interval '1 day', 'what_happened', 'ล้มตอนฝึกเตะ ข้อเท้าซ้ายพลิก',
@@ -291,8 +291,11 @@ select public.sell_package(
 -- ประกาศ: ผู้จัดการลงของสาขาหลัก · แอดมินลงทุกสาขาและสาขาสอง
 select set_config('request.jwt.claims', '{"sub":"22222222-0000-0000-0000-000000000002","role":"authenticated"}', false);
 select set_config('request.jwt.claim.sub', '22222222-0000-0000-0000-000000000002', false);
-select public.post_notice('11111111-0000-0000-0000-000000000001', 'ที่จอดรถหน้ายิมปิดซ่อมถึงสิ้นเดือน กรุณาจอดที่ลานด้านหลังอาคาร',
+select public.post_notice('11111111-0000-0000-0000-000000000001', 'ที่จอดรถหน้ายิมปิดซ่อมถึงวันที่ 20 ธ.ค. กรุณาจอดที่ลานด้านหลังอาคาร',
                           (now() at time zone 'Asia/Bangkok')::date + 14);
+-- แก้ข้อความหนึ่งครั้ง ให้รายการประกาศมีประวัติการแก้ให้ดู (ข้อ 145)
+select public.edit_notice((select id from public.notices where body = 'ที่จอดรถหน้ายิมปิดซ่อมถึงวันที่ 20 ธ.ค. กรุณาจอดที่ลานด้านหลังอาคาร'),
+                          'ที่จอดรถหน้ายิมปิดซ่อมถึงสิ้นเดือน กรุณาจอดที่ลานด้านหลังอาคาร', (now() at time zone 'Asia/Bangkok')::date + 14);
 select set_config('request.jwt.claims', '{"sub":"22222222-0000-0000-0000-000000000001","role":"authenticated"}', false);
 select set_config('request.jwt.claim.sub', '22222222-0000-0000-0000-000000000001', false);
 select public.post_notice(null, 'รับชุดเทควันโดที่สั่งไว้ได้ที่เคาน์เตอร์ ตั้งแต่วันจันทร์หน้า', (now() at time zone 'Asia/Bangkok')::date + 20);

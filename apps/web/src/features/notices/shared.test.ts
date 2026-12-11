@@ -13,6 +13,11 @@ const row = {
   taken_down_by_name: null,
   status: "live",
   can_take_down: false,
+  updated_at: null,
+  updated_by_name: null,
+  edit_count: 0,
+  can_edit: false,
+  edits: [],
 };
 
 describe("addDays", () => {
@@ -57,7 +62,40 @@ describe("toStaffNotice", () => {
       takenDownByName: null,
       status: "live",
       canTakeDown: false,
+      updatedAt: null,
+      updatedByName: null,
+      editCount: 0,
+      canEdit: false,
+      edits: [],
     });
+  });
+
+  it("maps the edit history, newest first, and drops rows that are not edits", () => {
+    const n = toStaffNotice({
+      ...row,
+      updated_at: "2026-12-06T03:00:00+00:00",
+      updated_by_name: "ผู้จัดการ",
+      edit_count: 2,
+      can_edit: true,
+      edits: [
+        { edited_at: "2026-12-06T03:00:00+00:00", edited_by_name: "ผู้จัดการ", before_body: "ปิดซ่อมถึงวันศุกร์", before_show_until: "2026-12-11" },
+        { edited_at: "2026-12-05T09:00:00+00:00", edited_by_name: null, before_body: "ปิดซ่อม", before_show_until: null },
+        { edited_at: "2026-12-05T08:30:00+00:00", before_body: 5 },
+        "bad",
+        null,
+      ],
+    });
+    expect(n.canEdit).toBe(true);
+    expect(n.editCount).toBe(2);
+    expect(n.updatedByName).toBe("ผู้จัดการ");
+    expect(n.edits).toEqual([
+      { editedAt: "2026-12-06T03:00:00+00:00", editedByName: "ผู้จัดการ", beforeBody: "ปิดซ่อมถึงวันศุกร์", beforeShowUntil: "2026-12-11" },
+      { editedAt: "2026-12-05T09:00:00+00:00", editedByName: null, beforeBody: "ปิดซ่อม", beforeShowUntil: null },
+    ]);
+  });
+
+  it("reads a missing history as empty", () => {
+    expect(toStaffNotice({ ...row, edits: null }).edits).toEqual([]);
   });
 
   it("reads an unknown status as ended", () => {

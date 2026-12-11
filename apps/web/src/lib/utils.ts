@@ -95,6 +95,7 @@ export const ERROR_CODES = [
   "BODY_TOO_LONG",
   "BAD_DATE",
   "ALREADY_DOWN",
+  "NOTICE_ENDED",
   "NOTE_TOO_LONG",
   "BAD_RESULT",
   "NOT_IN_CLASS",

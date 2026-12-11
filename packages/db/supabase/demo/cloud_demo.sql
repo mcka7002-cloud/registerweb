@@ -1,4 +1,4 @@
--- RegisterWeb MVP1 + MVP2 + MVP2.2 + MVP3a + MVP3b: demo data for a CLOUD project (Supabase SQL Editor)
+-- RegisterWeb MVP1 + MVP2 + MVP2.2 + MVP3a + MVP3b + MVP3b.1: demo data for a CLOUD project (Supabase SQL Editor)
 --
 -- Safe for cloud: creates NO login accounts and stores NO passwords. It attaches demo data to real
 -- Google accounts that have already signed in to the app once (so their `profiles` row exists).
@@ -35,6 +35,9 @@
 --     can pick the weekly classes; a morning-run package for ณัท to book one at a time; an injury record for ภูมิ from
 --     yesterday; one notice for each branch and one for all; and four children for the follow-up list (no class for 15+
 --     days, package ended 9 days ago, paid but never came), records only, with sample numbers 08000000xx.
+--   * MVP3b.1 (once per notice, while it has no edit): the BKK parking notice is edited one time, so the notice list in
+--     the app shows an edit history to look at. Parents see the new text only. There is no injury card on the parent's
+--     home page any more; the injury record for ภูมิ is read in the history page.
 --   * Not set on purpose: the branch tax id. Fill in the school's real one in Admin → สาขา (the page shows a
 --     red note until it is set). Never put someone else's number here.
 --
@@ -65,6 +68,7 @@ declare
   v_branch  uuid;
   v_two     uuid;
   v_today   date := (now() at time zone 'Asia/Bangkok')::date;
+  v_notice  uuid;
   v_reg_a   uuid := gen_random_uuid();
   v_reg_b   uuid := gen_random_uuid();
   v_reg_c   uuid := gen_random_uuid();
@@ -416,6 +420,21 @@ begin
     insert into public.follow_up_calls (student_id, branch_id, result, called_by, called_at)
     select id, branch_id, 'no_answer', v_teacher, now() - interval '2 days' from public.students where code = '590002';
     raise notice 'ต้นน้ำ: pick the weekly days as the parent · follow-up list: แพรวา, ณดล, มะปราง (BKK), ต้นกล้า (TWO)';
+  end if;
+
+  -- ---------- 11. MVP3b.1: one notice with an edit history (once per notice; also on a project that already ran section 10) ----------
+  select id into v_notice from public.notices
+   where branch_id = v_branch and body = 'ที่จอดรถหน้ายิมปิดซ่อมถึงสิ้นเดือน กรุณาจอดที่ลานด้านหลังอาคาร'
+     and edit_count = 0 and taken_down_at is null and show_until >= v_today
+   order by created_at limit 1;
+  if v_notice is null then
+    raise notice 'MVP3b.1 demo data already exists or the parking notice is gone; skipped.';
+  else
+    perform set_config('request.jwt.claims', json_build_object('sub', v_admin, 'role', 'authenticated')::text, true);
+    perform set_config('request.jwt.claim.sub', v_admin::text, true);
+    perform public.edit_notice(v_notice, 'ที่จอดรถหน้ายิมปิดซ่อมถึงสิ้นเดือน กรุณาจอดที่ลานด้านหลังอาคาร ขออภัยในความไม่สะดวก',
+                               (select show_until from public.notices where id = v_notice));
+    raise notice 'ประกาศที่จอดรถ: edited once, the notice list shows the history';
   end if;
 
   perform set_config('request.jwt.claims', '', true);

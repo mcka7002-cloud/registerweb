@@ -927,16 +927,42 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"notices": {
+                },"notice_edits": {
                   Row: {
-                    "body": string,"branch_id": string | null,"created_at": string,"created_by": string,"id": string,"show_until": string,"taken_down_at": string | null,"taken_down_by": string | null
+                    "before": NonNullable<Json>,"edited_at": string,"edited_by": string,"id": string,"notice_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "body": string,"branch_id"?: string | null,"created_at"?: string,"created_by": string,"id"?: string,"show_until": string,"taken_down_at"?: string | null,"taken_down_by"?: string | null
+                    "before": NonNullable<Json>,"edited_at"?: string,"edited_by": string,"id"?: string,"notice_id": string
                   }
                   Update: {
-                    "body"?: string,"branch_id"?: string | null,"created_at"?: string,"created_by"?: string,"id"?: string,"show_until"?: string,"taken_down_at"?: string | null,"taken_down_by"?: string | null
+                    "before"?: NonNullable<Json>,"edited_at"?: string,"edited_by"?: string,"id"?: string,"notice_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notice_edits_edited_by_fkey"
+      columns: ["edited_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notice_edits_notice_id_fkey"
+      columns: ["notice_id"]
+isOneToOne: false
+      referencedRelation: "notices"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"notices": {
+                  Row: {
+                    "body": string,"branch_id": string | null,"created_at": string,"created_by": string,"edit_count": number,"id": string,"show_until": string,"taken_down_at": string | null,"taken_down_by": string | null,"updated_at": string | null,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"branch_id"?: string | null,"created_at"?: string,"created_by": string,"edit_count"?: number,"id"?: string,"show_until": string,"taken_down_at"?: string | null,"taken_down_by"?: string | null,"updated_at"?: string | null,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "body"?: string,"branch_id"?: string | null,"created_at"?: string,"created_by"?: string,"edit_count"?: number,"id"?: string,"show_until"?: string,"taken_down_at"?: string | null,"taken_down_by"?: string | null,"updated_at"?: string | null,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -954,6 +980,12 @@ isOneToOne: false
     },{
       foreignKeyName: "notices_taken_down_by_fkey"
       columns: ["taken_down_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notices_updated_by_fkey"
+      columns: ["updated_by"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
@@ -1977,6 +2009,9 @@ isOneToOne: false
 "edit_injury":
 { Args: { "p_fields": Json,"p_report": string }; Returns: Json
                            },
+"edit_notice":
+{ Args: { "p_body": string,"p_notice": string,"p_show_until": string }; Returns: Json
+                           },
 "exam_eligible":
 { Args: { "s": string }; Returns: boolean
                            },
@@ -2017,7 +2052,7 @@ isOneToOne: false
                            },
 "list_notices":
 { Args: Record<PropertyKey, never>; Returns: {
-              "body": string,"branch_id": string,"branch_name": string,"can_take_down": boolean,"created_at": string,"created_by_name": string,"id": string,"show_until": string,"status": string,"taken_down_at": string,"taken_down_by_name": string
+              "body": string,"branch_id": string,"branch_name": string,"can_edit": boolean,"can_take_down": boolean,"created_at": string,"created_by_name": string,"edit_count": number,"edits": Json,"id": string,"show_until": string,"status": string,"taken_down_at": string,"taken_down_by_name": string,"updated_at": string,"updated_by_name": string
             }[]
                            },
 "log_app_error":
