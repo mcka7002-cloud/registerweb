@@ -64,9 +64,9 @@ export async function voidAttendance(input: z.input<typeof voidSchema>): Promise
 
 const teachersSchema = z.object({ session_id: uuid, teacher_ids: z.array(uuid).max(50), whole_schedule: z.boolean() });
 
-/** Admin / branch manager replaces the teachers of a session (or of its weekly slot from today on). */
+/** Admin / teacher of the branch replaces the teachers of a session (or of its weekly slot from today on). */
 export async function setSessionTeachers(input: z.input<typeof teachersSchema>): Promise<RpcResult<{ sessions: number }>> {
-  await requireRole("admin", "branch_manager");
+  await requireRole("admin", "teacher");
   const parsed = teachersSchema.safeParse(input);
   if (!parsed.success) return { ok: false, code: "INVALID_INPUT" };
   const res = await callRpc<{ sessions: number }>("set_session_teachers", {

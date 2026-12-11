@@ -51,7 +51,7 @@ export default async function KioskPage({
 }: {
   searchParams: Promise<{ branch?: string; session?: string; pick?: string }>;
 }) {
-  const me = await requireRole("kiosk", "admin", "branch_manager", "teacher");
+  const me = await requireRole("kiosk", "admin", "teacher");
   const [t, tc] = await Promise.all([getTranslations("checkin"), getTranslations()]);
   const logoAlt = (await getTranslations("app"))("logoAlt");
   const { branch: branchParam, session: sessionParam, pick } = await searchParams;

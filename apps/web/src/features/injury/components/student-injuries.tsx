@@ -33,7 +33,7 @@ function historySteps(t: Translate, r: InjuryRecord): HistoryStep[] {
 /**
  * D3e "บันทึกการบาดเจ็บ" on the staff student page (Figma 344:2699): records newest first with the class, what happened, the
  * care, helpers, the call to the parent and who wrote it; "แก้ไข N ครั้ง ล่าสุด …" with the edit history; "แก้ไข" for the
- * writer, managers and admin (`can_edit`). "เพิ่มบันทึก" opens T5 for the child's latest class. Nothing without records.
+ * writer, any teacher of the branch and admin (`can_edit`). "เพิ่มบันทึก" opens T5 for the child's latest class. Nothing without records.
  */
 export async function StudentInjuries({ studentId }: { studentId: string }) {
   const records = await listStudentInjuries(studentId);

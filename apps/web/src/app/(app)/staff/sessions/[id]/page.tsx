@@ -46,7 +46,7 @@ export default async function RosterPage({ params }: { params: Promise<{ id: str
   }
 
   const { session, rows } = roster;
-  const isManager = me.role === "admin" || (me.role === "branch_manager" && me.branchIds.includes(session.branch_id));
+  const isManager = me.role === "admin" || (me.role === "teacher" && me.branchIds.includes(session.branch_id));
   const canCheckin = !session.cancelled && showStaffCheckin(me, session);
   const [staff, trials] = await Promise.all([isManager ? listBranchStaff(session.branch_id) : Promise.resolve([]), listSessionTrials(session.id)]);
   const dateText = thaiWeekdayDate(session.class_date);
@@ -92,10 +92,6 @@ export default async function RosterPage({ params }: { params: Promise<{ id: str
         <OverCapacity booked={roster.booked} capacity={session.capacity} />
         {trials.length > 0 ? <StatusPill tone="gold">{tt("summaryTrials", { count: trials.length })}</StatusPill> : null}
       </div>
-
-      {!canCheckin && !session.cancelled && me.role === "teacher" ? (
-        <p className="mb-3 rounded-md bg-muted px-4 py-3 text-meta text-muted-foreground">{t("noCheckinRight")}</p>
-      ) : null}
 
       <RosterList
         rows={rows}

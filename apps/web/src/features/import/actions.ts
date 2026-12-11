@@ -32,7 +32,7 @@ export interface ImportResult {
 
 /** Validates (`commit: false`) or imports (`commit: true`, all or nothing) the parsed CSV rows via `import_students`. */
 export async function importStudents(input: ImportInput): Promise<RpcResult<ImportResult>> {
-  await requireRole("admin", "branch_manager");
+  await requireRole("admin", "teacher");
   if (Array.isArray(input?.rows) && input.rows.length > MAX_IMPORT_ROWS) return { ok: false, code: "TOO_MANY" };
   const parsed = importSchema.safeParse(input);
   if (!parsed.success) return INVALID_INPUT;

@@ -82,7 +82,7 @@ export async function getReceipt(id: string) {
       .from("order_items")
       .select("id, description, qty, unit_price, discount, amount, students(code, first_name, last_name)")
       .eq("order_id", doc.order_id),
-    // payments are visible to managers/admin only; the method is shown when readable.
+    // payments are visible to teachers of the branch and admins; the method is shown when readable.
     supabase.from("payments").select("method").eq("order_id", doc.order_id).limit(1),
   ]);
   if (itemsRes.error) console.error("[getReceipt] items", itemsRes.error);

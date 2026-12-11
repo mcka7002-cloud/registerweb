@@ -13,7 +13,7 @@ export async function listStaffNotices(): Promise<StaffNotice[]> {
   return (data ?? []).map(toStaffNotice);
 }
 
-/** Branches the D12b form offers: every branch for an admin, a manager's own branches otherwise. */
+/** Branches the D12b form offers: every branch for an admin, a teacher's own branches otherwise. */
 export async function listPostBranches(me: Me): Promise<{ id: string; name: string }[]> {
   if (me.role !== "admin" && me.branchIds.length === 0) return [];
   const supabase = await createClient();

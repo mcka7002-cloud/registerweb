@@ -24,17 +24,17 @@ create function pg_temp.at(d date, t time) returns timestamptz language sql immu
 grant usage on schema public, auth to anon, authenticated;
 grant all on all tables in schema public to anon, authenticated;
 
--- 1 admin · 2 ผู้จัดการ BKK · 3 ครู BKK · 4 ครู TWO · 5 ผู้ปกครองของ k1 และ k4 · 6 ผู้ปกครองของ k2 · 7 ผู้ปกครองของ k3
+-- 1 admin · 2 ครู BKK · 3 ครู BKK · 4 ครู TWO · 5 ผู้ปกครองของ k1 และ k4 · 6 ผู้ปกครองของ k2 · 7 ผู้ปกครองของ k3
 insert into auth.users (id, email, raw_user_meta_data) values
   ('a0000000-0000-0000-0000-000000000001', 'admin@demo.test', '{"full_name":"แอดมิน"}'),
-  ('a0000000-0000-0000-0000-000000000002', 'manager@demo.test', '{"full_name":"ผู้จัดการ"}'),
+  ('a0000000-0000-0000-0000-000000000002', 'teacher0@demo.test', '{"full_name":"ครูอีกคน"}'),
   ('a0000000-0000-0000-0000-000000000003', 'teacher@demo.test', '{"full_name":"ครูหนึ่ง"}'),
   ('a0000000-0000-0000-0000-000000000004', 'teacher2@demo.test', '{"full_name":"ครูสอง"}'),
   ('a0000000-0000-0000-0000-000000000005', 'parent@demo.test', '{"full_name":"คุณแม่"}'),
   ('a0000000-0000-0000-0000-000000000006', 'parent2@demo.test', '{"full_name":"คุณพ่อ"}'),
   ('a0000000-0000-0000-0000-000000000007', 'parent3@demo.test', '{"full_name":"คนอื่น"}');
 update public.profiles set role = 'admin' where id = 'a0000000-0000-0000-0000-000000000001';
-update public.profiles set role = 'branch_manager' where id = 'a0000000-0000-0000-0000-000000000002';
+update public.profiles set role = 'teacher' where id = 'a0000000-0000-0000-0000-000000000002';
 update public.profiles set role = 'teacher' where id in ('a0000000-0000-0000-0000-000000000003', 'a0000000-0000-0000-0000-000000000004');
 insert into public.branches (id, code, name) values
   ('b0000000-0000-0000-0000-000000000001', 'BKK', 'สาขาหลัก'), ('b0000000-0000-0000-0000-000000000002', 'TWO', 'สาขาสอง');
@@ -304,12 +304,12 @@ select pg_temp.check(pg_temp.err(format('select public.post_notice(%L, %L, %L)',
   and pg_temp.err(format('select public.post_notice(%L, %L, %L)', 'b0000000-0000-0000-0000-000000000001', 'x', pg_temp.today() + 91)) = 'BAD_DATE'
   and pg_temp.err(format('select public.post_notice(%L, %L, %L)', 'b0000000-0000-0000-0000-000000000001', 'x', pg_temp.today() - 1)) = 'BAD_DATE'
   and (select body = 'ที่จอดรถปิดซ่อม' from public.notices where id = :'n_bkk'),
-  'ผู้จัดการลงได้เฉพาะสาขาตัวเอง · ข้อความ 1–200 ตัว · หมดอายุภายใน 90 วัน');
+  'ครูลงได้เฉพาะสาขาตัวเอง · ข้อความ 1–200 ตัว · หมดอายุภายใน 90 วัน');
 select pg_temp.check(pg_temp.err($q$insert into public.notices (branch_id, body, show_until, created_by)
   values ('b0000000-0000-0000-0000-000000000001', 'x', current_date, auth.uid())$q$) like '%row-level security%', 'เขียนตาราง notices ตรงไม่ได้');
-select pg_temp.as_user('a0000000-0000-0000-0000-000000000003');
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000004');   -- ครูสาขาสอง
 select pg_temp.check(pg_temp.err(format('select public.post_notice(%L, %L, %L)', 'b0000000-0000-0000-0000-000000000001', 'x', pg_temp.today())) = 'FORBIDDEN',
-  'ครูลงประกาศไม่ได้');
+  'ครูสาขาอื่นลงประกาศของสาขาหลักไม่ได้');
 select pg_temp.as_user('a0000000-0000-0000-0000-000000000001');
 select (public.post_notice(null, 'รับชุดที่เคาน์เตอร์', pg_temp.today() + 10) ->> 'id') as n_all \gset
 select (public.post_notice('b0000000-0000-0000-0000-000000000002', 'รับสมัครแข่ง', pg_temp.today()) ->> 'id') as n_two \gset
@@ -319,10 +319,10 @@ select pg_temp.as_user('a0000000-0000-0000-0000-000000000006');
 select pg_temp.check((select array_agg(id order by created_at) from public.notices) = array[:'n_all', :'n_two']::uuid[], 'ผู้ปกครองสาขาสองไม่เห็นประกาศของสาขาหลัก');
 select pg_temp.as_user('a0000000-0000-0000-0000-000000000002');
 select pg_temp.check(pg_temp.err(format('select public.take_down_notice(%L)', :'n_all')) = 'FORBIDDEN'
-  and pg_temp.err(format('select public.take_down_notice(%L)', :'n_two')) = 'FORBIDDEN', 'ผู้จัดการเอาประกาศทุกสาขาหรือสาขาอื่นลงไม่ได้');
+  and pg_temp.err(format('select public.take_down_notice(%L)', :'n_two')) = 'FORBIDDEN', 'ครูเอาประกาศทุกสาขาหรือสาขาอื่นลงไม่ได้');
 select public.take_down_notice(:'n_bkk');
 select pg_temp.check(pg_temp.err(format('select public.take_down_notice(%L)', :'n_bkk')) = 'ALREADY_DOWN', 'เอาลงซ้ำไม่ได้');
-select pg_temp.check((select status = 'down' and taken_down_by_name = 'ผู้จัดการ' and created_by_name = 'ผู้จัดการ' and not can_take_down
+select pg_temp.check((select status = 'down' and taken_down_by_name = 'ครูอีกคน' and created_by_name = 'ครูอีกคน' and not can_take_down
                         from public.list_notices() where id = :'n_bkk')
   and (select created_by_name = 'แอดมิน' and not can_take_down from public.list_notices() where id = :'n_all')
   and not exists (select 1 from public.list_notices() where id = :'n_two'),
@@ -461,15 +461,15 @@ select public.edit_injury(:'r1', jsonb_set(:'inj'::jsonb, '{care_given}', '"ป�
 select pg_temp.check((select edit_count = 1 and updated_by = 'a0000000-0000-0000-0000-000000000002' and care_given like '%นั่งพัก%'
                         from public.injury_reports where id = :'r1')
   and (select before ->> 'care_given' = 'ประคบเย็น 15 นาที' from public.injury_report_edits where report_id = :'r1'),
-  'ผู้จัดการแก้ได้ ประวัติเก็บค่าเดิม');
+  'ครูแก้ได้ ประวัติเก็บค่าเดิม');
 delete from public.injury_reports where id = :'r1';
 update public.injury_reports set what_happened = 'x' where id = :'r1';
-select pg_temp.check((select count(*) = 1 and bool_and(what_happened <> 'x') from public.injury_reports), 'ลบหรือแก้ตารางตรงไม่ได้ แม้แต่ผู้จัดการ');
+select pg_temp.check((select count(*) = 1 and bool_and(what_happened <> 'x') from public.injury_reports), 'ลบหรือแก้ตารางตรงไม่ได้ แม้แต่ครู');
 select pg_temp.as_user('a0000000-0000-0000-0000-000000000001');
 delete from public.injury_reports where id = :'r1';
 select pg_temp.check((select count(*) from public.injury_reports) = 1, 'แอดมินก็ลบไม่ได้');
 select pg_temp.check((select (e ->> 'can_edit')::boolean and jsonb_array_length(e -> 'edits') = 1 and e ->> 'created_by_name' = 'ครูหนึ่ง'
-                        and e ->> 'updated_by_name' = 'ผู้จัดการ' from jsonb_array_elements(public.student_injuries(:'k1')) e),
+                        and e ->> 'updated_by_name' = 'ครูอีกคน' from jsonb_array_elements(public.student_injuries(:'k1')) e),
   'เจ้าหน้าที่เห็นชื่อคนบันทึก คนแก้ และประวัติการแก้');
 select pg_temp.as_user('a0000000-0000-0000-0000-000000000005');
 select pg_temp.check((select count(*) from public.injury_reports) = 0

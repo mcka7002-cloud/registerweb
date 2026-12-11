@@ -1,6 +1,6 @@
 -- Seed สำหรับ local dev + demo เท่านั้น (supabase db reset รันไฟล์นี้หลัง migrations)
 -- ผู้ใช้ทดสอบ (local เท่านั้น) รหัสผ่านเดียวกันทุกคน: Demo#2026
---   admin@demo.test · admin2@demo.test (อนุมัติยกเลิกใบเสร็จที่ admin ขอ) · manager@demo.test · teacher@demo.test · parent@demo.test · kiosk@demo.test
+--   admin@demo.test · admin2@demo.test (อนุมัติยกเลิกใบเสร็จที่ admin ขอ) · teacher@demo.test · parent@demo.test · kiosk@demo.test
 --   newparent@demo.test (ผู้ปกครองที่ยังไม่มีนักเรียนในบัญชี: หน้า M1b และสแกน QR เชื่อมกับลูก) · teacher2@demo.test (ครูสาขาสอง)
 -- ห้ามใช้ไฟล์นี้กับฐานข้อมูล production
 
@@ -39,7 +39,6 @@ select '00000000-0000-0000-0000-000000000000', u.id, 'authenticated', 'authentic
        '', '', '', ''
   from (values
     ('22222222-0000-0000-0000-000000000001'::uuid, 'admin@demo.test', 'ผู้ดูแล ทดสอบ'),
-    ('22222222-0000-0000-0000-000000000002'::uuid, 'manager@demo.test', 'ผู้จัดการ ทดสอบ'),
     ('22222222-0000-0000-0000-000000000003'::uuid, 'teacher@demo.test', 'ครูสมชาย ทดสอบ'),
     ('22222222-0000-0000-0000-000000000004'::uuid, 'parent@demo.test', 'คุณแม่ ทดสอบ'),
     ('22222222-0000-0000-0000-000000000005'::uuid, 'kiosk@demo.test', 'เครื่องเช็คชื่อ สาขาหลัก'),
@@ -54,12 +53,11 @@ select gen_random_uuid(), u.id, u.id::text, 'email',
   from auth.users u where u.email like '%@demo.test';
 
 update public.profiles set role = 'admin' where id in ('22222222-0000-0000-0000-000000000001', '22222222-0000-0000-0000-000000000007');
-update public.profiles set role = 'branch_manager' where id = '22222222-0000-0000-0000-000000000002';
 update public.profiles set role = 'teacher' where id in ('22222222-0000-0000-0000-000000000003', '22222222-0000-0000-0000-000000000008');
 update public.profiles set role = 'kiosk' where id = '22222222-0000-0000-0000-000000000005';
 insert into public.profile_branches (profile_id, branch_id)
 select id, '11111111-0000-0000-0000-000000000001' from public.profiles
- where id in ('22222222-0000-0000-0000-000000000001', '22222222-0000-0000-0000-000000000002',
+ where id in ('22222222-0000-0000-0000-000000000001',
               '22222222-0000-0000-0000-000000000003', '22222222-0000-0000-0000-000000000005');
 insert into public.profile_branches (profile_id, branch_id) values
   ('22222222-0000-0000-0000-000000000008', '11111111-0000-0000-0000-000000000002');
@@ -136,8 +134,8 @@ select public.book_trial('33333333-0000-0000-0000-000000000003',
     order by class_date, starts_at limit 1));
 
 -- ผู้จัดการตั้ง "ครูสมชาย" เป็นครูประจำทุกคลาส
-select set_config('request.jwt.claims', '{"sub":"22222222-0000-0000-0000-000000000002","role":"authenticated"}', false);
-select set_config('request.jwt.claim.sub', '22222222-0000-0000-0000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"22222222-0000-0000-0000-000000000003","role":"authenticated"}', false);
+select set_config('request.jwt.claim.sub', '22222222-0000-0000-0000-000000000003', false);
 select public.set_session_teachers(s.id, array['22222222-0000-0000-0000-000000000003']::uuid[], false)
   from public.class_sessions s where s.branch_id = '11111111-0000-0000-0000-000000000001';
 
@@ -196,8 +194,8 @@ update public.orders set created_at = date_trunc('month', now() at time zone 'As
 select set_config('request.jwt.claims', '{"sub":"22222222-0000-0000-0000-000000000003","role":"authenticated"}', false);
 select set_config('request.jwt.claim.sub', '22222222-0000-0000-0000-000000000003', false);
 select public.review_order((select id from public.orders where slip_path = '22222222-0000-0000-0000-000000000004/demo-slip-last-month.png'), true, null);
-select set_config('request.jwt.claims', '{"sub":"22222222-0000-0000-0000-000000000002","role":"authenticated"}', false);
-select set_config('request.jwt.claim.sub', '22222222-0000-0000-0000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"22222222-0000-0000-0000-000000000003","role":"authenticated"}', false);
+select set_config('request.jwt.claim.sub', '22222222-0000-0000-0000-000000000003', false);
 select public.request_void_document((select d.id from public.documents d join public.orders o on o.id = d.order_id
   where o.slip_path = '22222222-0000-0000-0000-000000000004/demo-slip-last-month.png'), 'ผู้ปกครองซื้อซ้ำ');
 select set_config('request.jwt.claims', '{"sub":"22222222-0000-0000-0000-000000000001","role":"authenticated"}', false);
@@ -245,8 +243,8 @@ select set_config('request.jwt.claims', '{"sub":"22222222-0000-0000-0000-0000000
 select set_config('request.jwt.claim.sub', '22222222-0000-0000-0000-000000000001', false);
 select public.set_session_teachers(s.id, array['22222222-0000-0000-0000-000000000008']::uuid[], false)
   from public.class_sessions s where s.branch_id = '11111111-0000-0000-0000-000000000002';
-select set_config('request.jwt.claims', '{"sub":"22222222-0000-0000-0000-000000000002","role":"authenticated"}', false);
-select set_config('request.jwt.claim.sub', '22222222-0000-0000-0000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"22222222-0000-0000-0000-000000000003","role":"authenticated"}', false);
+select set_config('request.jwt.claim.sub', '22222222-0000-0000-0000-000000000003', false);
 select public.import_students('11111111-0000-0000-0000-000000000001', jsonb_build_array(jsonb_build_object(
   'code', 'OLD-101', 'first_name', 'ด.ญ.ใบบัว', 'last_name', 'ตัวอย่าง', 'nickname', 'ใบบัว', 'birth_date', '2016-09-12', 'gender', 'หญิง',
   'belt', 'สายเหลือง 1', 'membership_expires_on', ((now() at time zone 'Asia/Bangkok')::date + 120)::text, 'exam_count', '6',
@@ -289,8 +287,8 @@ select public.sell_package(
   (select id from public.package_templates where name = 'วิ่งเช้า 5 ครั้ง / 30 วัน'), false, 'cash');
 
 -- ประกาศ: ผู้จัดการลงของสาขาหลัก · แอดมินลงทุกสาขาและสาขาสอง
-select set_config('request.jwt.claims', '{"sub":"22222222-0000-0000-0000-000000000002","role":"authenticated"}', false);
-select set_config('request.jwt.claim.sub', '22222222-0000-0000-0000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"22222222-0000-0000-0000-000000000003","role":"authenticated"}', false);
+select set_config('request.jwt.claim.sub', '22222222-0000-0000-0000-000000000003', false);
 select public.post_notice('11111111-0000-0000-0000-000000000001', 'ที่จอดรถหน้ายิมปิดซ่อมถึงวันที่ 20 ธ.ค. กรุณาจอดที่ลานด้านหลังอาคาร',
                           (now() at time zone 'Asia/Bangkok')::date + 14);
 -- แก้ข้อความหนึ่งครั้ง ให้รายการประกาศมีประวัติการแก้ให้ดู (ข้อ 145)

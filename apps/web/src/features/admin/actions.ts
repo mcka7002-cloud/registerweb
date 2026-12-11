@@ -217,10 +217,10 @@ export async function saveMembershipPrices(input: MembershipPriceInput): Promise
 }
 
 // ---------- profiles.role + profile_branches ----------
-const BRANCH_ROLES: string[] = ["teacher", "branch_manager", "kiosk"];
+const BRANCH_ROLES: string[] = ["teacher", "kiosk"];
 const userSchema = z.object({
   profile_id: uuid,
-  role: z.enum(["admin", "branch_manager", "teacher", "customer", "kiosk"]),
+  role: z.enum(["admin", "teacher", "customer", "kiosk"]),
   branch_ids: z.array(uuid),
 });
 export type UserAccessInput = z.input<typeof userSchema>;
@@ -232,7 +232,7 @@ export async function saveUserAccess(input: UserAccessInput): Promise<RpcResult<
   const { profile_id, role } = parsed.data;
   // Nobody changes their own role (the database trigger enforces it too).
   if (profile_id === me.id && role !== me.role) return { ok: false, code: "FORBIDDEN" };
-  // Only teachers, branch managers and kiosks are tied to branches; admins see all, customers none.
+  // Only teachers and kiosks are tied to branches; admins see all, customers none.
   const branch_ids = BRANCH_ROLES.includes(role) ? parsed.data.branch_ids : [];
 
   const supabase = await createClient();

@@ -44,7 +44,7 @@ begin
   end if;
   -- ครูที่ผู้ทดสอบตั้งไว้แล้วไม่ถูกเปลี่ยน
   if not exists (select 1 from public.class_session_teachers where class_session_id = v_id) then
-    perform public._dev_act_as(public._dev_user('manager@demo.test'));
+    perform public._dev_act_as(public._dev_user('teacher@demo.test'));
     perform public.set_session_teachers(v_id, array[public._dev_user('teacher@demo.test')], false);
   end if;
   return v_id;

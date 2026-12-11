@@ -22,10 +22,10 @@ create function pg_temp.wk(n int, d int) returns date language sql stable as $$
 grant usage on schema public, auth to anon, authenticated;
 grant all on all tables in schema public to anon, authenticated;
 
--- 1 admin · 2 ผู้จัดการ BKK · 3 ครู BKK · 4 ครู TWO · 5–7 ผู้ปกครอง · 8 เครื่องเช็คชื่อ BKK · 9 เครื่องเช็คชื่อ TWO
+-- 1 admin · 2 ครู BKK · 3 ครู BKK · 4 ครู TWO · 5–7 ผู้ปกครอง · 8 เครื่องเช็คชื่อ BKK · 9 เครื่องเช็คชื่อ TWO
 insert into auth.users (id, email, raw_user_meta_data) values
   ('a0000000-0000-0000-0000-000000000001', 'admin@demo.test', '{"full_name":"แอดมิน"}'),
-  ('a0000000-0000-0000-0000-000000000002', 'manager@demo.test', '{"full_name":"ผู้จัดการ"}'),
+  ('a0000000-0000-0000-0000-000000000002', 'teacher0@demo.test', '{"full_name":"ครูอีกคน"}'),
   ('a0000000-0000-0000-0000-000000000003', 'teacher@demo.test', '{"full_name":"ครูหนึ่ง"}'),
   ('a0000000-0000-0000-0000-000000000004', 'teacher2@demo.test', '{"full_name":"ครูสอง"}'),
   ('a0000000-0000-0000-0000-000000000005', 'parent@demo.test', '{"full_name":"คุณแม่"}'),
@@ -34,7 +34,7 @@ insert into auth.users (id, email, raw_user_meta_data) values
   ('a0000000-0000-0000-0000-000000000008', 'kiosk@demo.test', '{"full_name":"เครื่องเช็คชื่อ"}'),
   ('a0000000-0000-0000-0000-000000000009', 'kiosk2@demo.test', '{"full_name":"เครื่องเช็คชื่อ 2"}');
 update public.profiles set role = 'admin' where id = 'a0000000-0000-0000-0000-000000000001';
-update public.profiles set role = 'branch_manager' where id = 'a0000000-0000-0000-0000-000000000002';
+update public.profiles set role = 'teacher' where id = 'a0000000-0000-0000-0000-000000000002';
 update public.profiles set role = 'teacher' where id in ('a0000000-0000-0000-0000-000000000003', 'a0000000-0000-0000-0000-000000000004');
 update public.profiles set role = 'kiosk' where id in ('a0000000-0000-0000-0000-000000000008', 'a0000000-0000-0000-0000-000000000009');
 insert into public.branches (id, code, name) values
@@ -321,7 +321,9 @@ select (public.add_old_student('b0000000-0000-0000-0000-000000000001', jsonb_bui
 select pg_temp.check((select code ~ '^S\d{5}$' and pdpa_consent_at is null and not publish_consent from public.students where id = :'plu')
   and (select sessions_total is null and carried_over from public.student_packages where student_id = :'plu'), 'ครูเพิ่มนักเรียนเก่า: ระบบตั้งรหัสเอง ยังไม่มีความยินยอม');
 select pg_temp.check(pg_temp.err($q$select public.add_old_student('b0000000-0000-0000-0000-000000000002', '{}')$q$) = 'FORBIDDEN'
-  and pg_temp.err($q$select public.import_students('b0000000-0000-0000-0000-000000000001', '[]', true)$q$) = 'FORBIDDEN', 'ครูเพิ่มที่สาขาอื่นไม่ได้ และนำเข้าทั้งไฟล์ไม่ได้');
+  and pg_temp.err($q$select public.import_students('b0000000-0000-0000-0000-000000000002', '[]', true)$q$) = 'FORBIDDEN'
+  and pg_temp.err($q$select public.import_students('b0000000-0000-0000-0000-000000000001', '[]', true)$q$) <> 'FORBIDDEN',
+  'ครูเพิ่มและนำเข้าที่สาขาอื่นไม่ได้ · นำเข้าทั้งไฟล์ในสาขาตัวเองได้ (สิทธิ์ที่เคยเป็นของผู้จัดการ รวมเข้ากับครู)');
 select pg_temp.as_user('a0000000-0000-0000-0000-000000000005');
 select pg_temp.check(pg_temp.err($q$select public.add_old_student('b0000000-0000-0000-0000-000000000001', '{"first_name":"x","last_name":"y","birth_date":"2015-01-01"}')$q$) = 'FORBIDDEN', 'ผู้ปกครองเพิ่มไม่ได้');
 select pg_temp.as_user('a0000000-0000-0000-0000-000000000001');
@@ -470,7 +472,7 @@ select pg_temp.sell(:'k1', '8 ครั้ง / 30 วัน') as m1 \gset
 select pg_temp.check(pg_temp.book(:'m1', (select id from public.class_sessions where schedule_id = 'c1000000-0000-0000-0000-000000000001' and class_date = pg_temp.wk(1, 0))) = '1', 'จองคลาสที่สาขาเดิม');
 select pg_temp.check(pg_temp.err(format('select public.move_student(%L, %L, true, %L)', :'k1', 'b0000000-0000-0000-0000-000000000002', 'ย้ายบ้าน')) = 'FORBIDDEN', 'ครูย้ายไม่ได้');
 select pg_temp.as_user('a0000000-0000-0000-0000-000000000002');
-select pg_temp.check(pg_temp.err(format('select public.move_student(%L, %L, true, %L)', :'k1', 'b0000000-0000-0000-0000-000000000002', 'ย้ายบ้าน')) = 'FORBIDDEN', 'ผู้จัดการสาขาย้ายไม่ได้');
+select pg_temp.check(pg_temp.err(format('select public.move_student(%L, %L, true, %L)', :'k1', 'b0000000-0000-0000-0000-000000000002', 'ย้ายบ้าน')) = 'FORBIDDEN', 'ครูสาขาย้ายไม่ได้');
 select pg_temp.as_user('a0000000-0000-0000-0000-000000000001');
 select pg_temp.check((select bool_and(pg_temp.err(format('select public.move_student(%L, %L, %L, %L)', :'k1', t.b, t.p, t.r)) = t.w) from (values
    ('b0000000-0000-0000-0000-000000000002', false, 'ย้ายบ้าน', 'PACKAGE_ACTIVE'), ('b0000000-0000-0000-0000-000000000002', true, ' ', 'REASON_REQUIRED'),

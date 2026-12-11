@@ -19,7 +19,7 @@ import { cn, errorKey } from "@/lib/utils";
 import { setSessionTeachers } from "../actions";
 import type { BranchStaff } from "../queries";
 
-/** Admin / branch manager: pick the teachers of this session (optionally its whole weekly slot) → `set_session_teachers`. */
+/** Admin / teacher of the branch: pick the teachers of this session (optionally its whole weekly slot) → `set_session_teachers`. */
 export function SessionTeachersDialog({
   sessionId,
   staff,

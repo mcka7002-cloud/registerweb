@@ -22,9 +22,12 @@ import { useRunAction } from "../use-run-action";
 import { CheckboxField } from "./checkbox-field";
 import { DIALOG_CLASS, DIALOG_TITLE_CLASS } from "./template-dialog";
 
-const ROLES: Role[] = ["admin", "branch_manager", "teacher", "customer", "kiosk"];
+/** The retired role stays in the database enum but nobody may have it (check `profiles_role_no_manager`). */
+type Assignable = Exclude<Role, "branch_manager">;
+const assignable = (r: Role): Assignable => (r === "branch_manager" ? "teacher" : r);
+const ROLES: Assignable[] = ["admin", "teacher", "customer", "kiosk"];
 /** Roles that work in specific branches; admins see every branch and customers none. */
-const BRANCH_ROLES: Role[] = ["teacher", "branch_manager", "kiosk"];
+const BRANCH_ROLES: Assignable[] = ["teacher", "kiosk"];
 
 export function UserAccessDialog({
   user,
@@ -38,13 +41,13 @@ export function UserAccessDialog({
   const t = useTranslations("admin.users");
   const tc = useTranslations();
   const [open, setOpen] = useState(false);
-  const [role, setRole] = useState<Role>(user.role);
+  const [role, setRole] = useState<Assignable>(assignable(user.role));
   const [branchIds, setBranchIds] = useState<string[]>(user.branch_ids);
   const { pending, run } = useRunAction();
 
   function onOpenChange(next: boolean) {
     if (next) {
-      setRole(user.role);
+      setRole(assignable(user.role));
       setBranchIds(user.branch_ids);
     }
     setOpen(next);
@@ -86,7 +89,7 @@ export function UserAccessDialog({
             </DialogDescription>
           </DialogHeader>
           <Field label={t("role")} htmlFor={`u-role-${user.id}`} hint={isSelf ? t("selfRoleHint") : undefined}>
-            <Select value={role} onValueChange={(v) => setRole(v as Role)} disabled={isSelf}>
+            <Select value={role} onValueChange={(v) => setRole(v as Assignable)} disabled={isSelf}>
               <SelectTrigger id={`u-role-${user.id}`} className="w-full">
                 <SelectValue />
               </SelectTrigger>

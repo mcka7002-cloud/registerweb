@@ -25,7 +25,7 @@ grant all on all tables in schema public to anon, authenticated;
 -- ---------- ผู้ใช้ (trigger สร้าง profiles) ----------
 insert into auth.users (id, email, raw_user_meta_data) values
   ('a0000000-0000-0000-0000-000000000001', 'admin@demo.test', '{"full_name":"แอดมิน"}'),
-  ('a0000000-0000-0000-0000-000000000002', 'manager@demo.test', '{"full_name":"ผู้จัดการ"}'),
+  ('a0000000-0000-0000-0000-000000000002', 'teacher0@demo.test', '{"full_name":"ครูอีกคน"}'),
   ('a0000000-0000-0000-0000-000000000003', 'teacher@demo.test', '{"full_name":"ครูหนึ่ง"}'),
   ('a0000000-0000-0000-0000-000000000004', 'teacher2@demo.test', '{"full_name":"ครูสอง"}'),
   ('a0000000-0000-0000-0000-000000000005', 'parent@demo.test', '{"full_name":"คุณแม่"}'),
@@ -38,7 +38,7 @@ select pg_temp.check((select full_name from public.profiles where id = 'a0000000
 select pg_temp.check((select full_name from public.profiles where id = 'a0000000-0000-0000-0000-000000000007') = 'nobody@demo.test', 'trigger ใช้ email ถ้าไม่มีชื่อ');
 
 update public.profiles set role = 'admin' where id = 'a0000000-0000-0000-0000-000000000001';
-update public.profiles set role = 'branch_manager' where id = 'a0000000-0000-0000-0000-000000000002';
+update public.profiles set role = 'teacher' where id = 'a0000000-0000-0000-0000-000000000002';
 update public.profiles set role = 'teacher' where id in ('a0000000-0000-0000-0000-000000000003', 'a0000000-0000-0000-0000-000000000004');
 update public.profiles set role = 'kiosk' where id = 'a0000000-0000-0000-0000-000000000006';
 
@@ -108,11 +108,11 @@ select pg_temp.check(pg_temp.err($q$insert into public.holidays (branch_id, holi
 -- ============================================================
 -- generate_class_sessions
 -- ============================================================
-select set_config('test.uid', 'a0000000-0000-0000-0000-000000000003', true);   -- ครู
+select set_config('test.uid', 'a0000000-0000-0000-0000-000000000004', true);   -- ครูสาขาอื่น (TWO)
 set local role authenticated;
-select pg_temp.check(pg_temp.err(format('select public.generate_class_sessions(%L, %L, %L)', 'b0000000-0000-0000-0000-000000000001', pg_temp.today(), pg_temp.today() + 13)) = 'FORBIDDEN', 'ครูสร้างคลาสไม่ได้ FORBIDDEN');
-select set_config('test.uid', 'a0000000-0000-0000-0000-000000000002', true);   -- ผู้จัดการ BKK
-select pg_temp.check(pg_temp.err(format('select public.generate_class_sessions(%L, %L, %L)', 'b0000000-0000-0000-0000-000000000002', pg_temp.today(), pg_temp.today() + 13)) = 'FORBIDDEN', 'ผู้จัดการสาขาอื่น FORBIDDEN');
+select pg_temp.check(pg_temp.err(format('select public.generate_class_sessions(%L, %L, %L)', 'b0000000-0000-0000-0000-000000000001', pg_temp.today(), pg_temp.today() + 13)) = 'FORBIDDEN', 'ครูสาขาอื่นสร้างคลาสของ BKK ไม่ได้ FORBIDDEN');
+select set_config('test.uid', 'a0000000-0000-0000-0000-000000000002', true);   -- ครู BKK (สิทธิ์ที่เคยเป็นของผู้จัดการ รวมเข้ากับครูแล้ว)
+select pg_temp.check(pg_temp.err(format('select public.generate_class_sessions(%L, %L, %L)', 'b0000000-0000-0000-0000-000000000002', pg_temp.today(), pg_temp.today() + 13)) = 'FORBIDDEN', 'ครูสาขาอื่น FORBIDDEN');
 select pg_temp.check((public.generate_class_sessions('b0000000-0000-0000-0000-000000000001', pg_temp.today(), pg_temp.today() + 13) ->> 'created')::int = 13, 'สร้างคลาส 14 วัน ข้ามวันหยุด = 13');
 select pg_temp.check((public.generate_class_sessions('b0000000-0000-0000-0000-000000000001', pg_temp.today(), pg_temp.today() + 13) ->> 'created')::int = 0, 'สร้างซ้ำ = ข้ามที่มีแล้ว');
 reset role;

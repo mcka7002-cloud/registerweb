@@ -11,7 +11,8 @@ iPad kiosk, teachers and pay, belt exams, competitions, accounts with VAT, and a
 (MVP1 → MVP3b merged; order of what comes next is in `docs/roadmap.md`). The repo is **public**.
 
 - **Roles** (`app_role` enum in `packages/db/supabase/migrations/20261105000001_init.sql`): `admin` (all branches),
-  `branch_manager`, `teacher` (their branches), `customer` (a parent; sees only linked students), `kiosk`
+  `teacher` (their branches; since MVP3b.2 it also holds what the retired `branch_manager` could do, and `is_manager()` means
+  admin or teacher), `customer` (a parent; sees only linked students), `kiosk`
   (calls check-in for its branch). A student login does not exist yet (roadmap #106).
 - **UI language:** Thai only, no locale in the URL. English screens come in MVP9 (roadmap #44).
 - **Language of files:** code comments and SQL comments are mostly Thai; `contracts.md`, `roadmap.md` and the ADRs are
@@ -85,7 +86,7 @@ The RPC column lists names passed to `callRpc` as a literal string. A feature ca
 3. **Every function starts with a role and branch check; a function that changes data writes `audit_logs`.** Every table
    has RLS on and every `security definer` function pins `search_path`: `packages/db/scripts/check-security.sh`
    fails CI otherwise.
-4. **Migrations only grow.** Add a new file with a timestamp after the latest (`20261212000001_notice_edit.sql`); never edit
+4. **Migrations only grow.** Add a new file with a timestamp after the latest (`20261212000002_teacher_is_manager.sql`); never edit
    one that has been deployed. A later `create or replace function` supersedes an earlier one, so the live body of a
    function is its **last** definition: `grep -l "function public.<name>" packages/db/supabase/migrations/*.sql` and
    read the newest. (`record_checkin` is defined in three files; `20261206000001_mvp3a.sql` is current.)
@@ -117,6 +118,7 @@ The RPC column lists names passed to `callRpc` as a literal string. A feature ca
 | `20261206000001_mvp3a.sql` | Class types, new packages, old students and QR, branch move, adults | `mvp3a_test.sql` |
 | `20261207000001_mvp3b.sql` | Regular classes, notices, follow-up list, injuries, parent phones | `mvp3b_test.sql` |
 | `20261212000001_notice_edit.sql` | Edit a notice with history (MVP3b.1; answer 145) | `mvp3b_1_test.sql` |
+| `20261212000002_teacher_is_manager.sql` | Manager role merged into teacher (MVP3b.2; answers 155, 156): managers become teachers, `profiles_role_no_manager` check | `mvp3b_2_test.sql` |
 
 Also: `tests/auth_stub.sql` (fake Supabase auth for plain Postgres), `tests/dev_panel_test.sql`,
 `supabase/seed.sql` (local only, users `*@demo.test`), `supabase/demo/cloud_demo.sql` (cloud demo data tied to real

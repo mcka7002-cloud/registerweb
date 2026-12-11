@@ -26,12 +26,12 @@ select pg_temp.check(pg_temp.err($$select public.dev_nightly(current_date)$$) = 
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('d0000000-0000-0000-0000-000000000001', 'admin@demo.test', '{"full_name":"แอดมิน"}'),
-  ('d0000000-0000-0000-0000-000000000002', 'manager@demo.test', '{"full_name":"ผู้จัดการ"}'),
+  ('d0000000-0000-0000-0000-000000000002', 'teacher0@demo.test', '{"full_name":"ครูอีกคน"}'),
   ('d0000000-0000-0000-0000-000000000003', 'teacher@demo.test', '{"full_name":"ครู"}'),
   ('d0000000-0000-0000-0000-000000000004', 'parent@demo.test', '{"full_name":"คุณแม่"}'),
   ('d0000000-0000-0000-0000-000000000005', 'kiosk@demo.test', '{"full_name":"เครื่องเช็คชื่อ"}');
 update public.profiles set role = 'admin' where email = 'admin@demo.test';
-update public.profiles set role = 'branch_manager' where email = 'manager@demo.test';
+update public.profiles set role = 'teacher' where email = 'teacher0@demo.test';
 update public.profiles set role = 'teacher' where email = 'teacher@demo.test';
 update public.profiles set role = 'kiosk' where email = 'kiosk@demo.test';
 insert into public.branches (id, code, name) values ('d1000000-0000-0000-0000-000000000001', 'BKK', 'สาขาหลัก');

@@ -13,14 +13,14 @@ const postSchema = z.object({
   show_until: z.iso.date(),
 });
 
-/** D12b · ลงประกาศ through `post_notice`: an admin for any branch or all of them, a manager for their own branch. */
+/** D12b · ลงประกาศ through `post_notice`: an admin for any branch or all of them, a teacher for their own branch. */
 export async function postNotice(input: z.input<typeof postSchema>): Promise<RpcResult<{ id: string }>> {
   const parsed = postSchema.safeParse(input);
   if (!parsed.success) {
     const field = parsed.error.issues[0]?.path[0];
     return { ok: false, code: field === "show_until" ? "BAD_DATE" : "INVALID_INPUT" };
   }
-  await requireRole("admin", "branch_manager");
+  await requireRole("admin", "teacher");
   const res = await callRpc<{ id: string }>("post_notice", {
     p_branch: parsed.data.branch === ALL_BRANCHES ? null : parsed.data.branch,
     p_body: parsed.data.body,
@@ -39,7 +39,7 @@ const editSchema = z.object({
 
 /**
  * D12c · แก้ประกาศ through `edit_notice` (answer 145): a notice that still shows, its text and last day. The old text
- * stays in the history. Same people as "เอาลง": admins any notice, a manager only their own branch's.
+ * stays in the history. Same people as "เอาลง": admins any notice, a teacher only their own branch's.
  */
 export async function editNotice(input: z.input<typeof editSchema>): Promise<RpcResult<Record<string, never>>> {
   const parsed = editSchema.safeParse(input);
@@ -47,7 +47,7 @@ export async function editNotice(input: z.input<typeof editSchema>): Promise<Rpc
     const field = parsed.error.issues[0]?.path[0];
     return { ok: false, code: field === "show_until" ? "BAD_DATE" : "INVALID_INPUT" };
   }
-  await requireRole("admin", "branch_manager");
+  await requireRole("admin", "teacher");
   const res = await callRpc<Record<string, never>>("edit_notice", {
     p_notice: parsed.data.notice_id,
     p_body: parsed.data.body,
@@ -59,11 +59,11 @@ export async function editNotice(input: z.input<typeof editSchema>): Promise<Rpc
 
 const takeDownSchema = z.object({ notice_id: z.guid() });
 
-/** D12 · เอาลง through `take_down_notice`: admins any notice, a manager only their own branch's. */
+/** D12 · เอาลง through `take_down_notice`: admins any notice, a teacher only their own branch's. */
 export async function takeDownNotice(input: z.input<typeof takeDownSchema>): Promise<RpcResult<Record<string, never>>> {
   const parsed = takeDownSchema.safeParse(input);
   if (!parsed.success) return { ok: false, code: "INVALID_INPUT" };
-  await requireRole("admin", "branch_manager");
+  await requireRole("admin", "teacher");
   const res = await callRpc<Record<string, never>>("take_down_notice", { p_notice: parsed.data.notice_id });
   if (res.ok) revalidatePath("/staff/notices");
   return res;

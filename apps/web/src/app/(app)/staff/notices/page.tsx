@@ -9,11 +9,11 @@ import { requireRole } from "@/lib/auth";
 import { todayInBangkok } from "@/lib/utils";
 
 /**
- * D12 · ประกาศถึงผู้ปกครอง (MVP3b #96, S-012, answer 145): admins and branch managers only; a teacher is sent away by
- * `requireRole`. The list comes from `list_notices`; "ลงประกาศ" opens D12b and "แก้ไข" opens D12c.
+ * D12 · ประกาศถึงผู้ปกครอง (MVP3b #96, S-012, answer 145): admins and teachers (the manager role was merged into the
+ * teacher in MVP3b.2); a parent or a kiosk is sent away by `requireRole`. The list comes from `list_notices`; "ลงประกาศ" opens D12b and "แก้ไข" opens D12c.
  */
 export default async function NoticesPage() {
-  const me = await requireRole("admin", "branch_manager");
+  const me = await requireRole("admin", "teacher");
   const [t, notices, branches] = await Promise.all([getTranslations("notices"), listStaffNotices(), listPostBranches(me)]);
   const isAdmin = me.role === "admin";
   const canPost = isAdmin || branches.length > 0;

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { setConsent } from "./consent-actions";
 
 const { callRpc, requireRole } = vi.hoisted(() => ({ callRpc: vi.fn(), requireRole: vi.fn() }));
-vi.mock("@/lib/auth", () => ({ requireRole, STAFF_ROLES: ["admin", "branch_manager", "teacher"] }));
+vi.mock("@/lib/auth", () => ({ requireRole, STAFF_ROLES: ["admin", "teacher"] }));
 vi.mock("@/lib/rpc", () => ({ callRpc }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
@@ -17,7 +17,7 @@ describe("setConsent", () => {
   it("lets parents and staff in, never the kiosk", async () => {
     requireRole.mockResolvedValue({ role: "customer" });
     await setConsent({ student_id: STUDENT, kind: "publish", granted: true });
-    expect(requireRole).toHaveBeenCalledExactlyOnceWith("customer", "admin", "branch_manager", "teacher");
+    expect(requireRole).toHaveBeenCalledExactlyOnceWith("customer", "admin", "teacher");
   });
 
   it("sends the current version, and no note for a parent", async () => {

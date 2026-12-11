@@ -62,11 +62,11 @@ select pg_temp.check(pg_temp.err($q$update public.profiles set role = 'customer'
   'admin เปลี่ยน role ตัวเอง FORBIDDEN');
 select pg_temp.check(pg_temp.err($q$update public.profiles set full_name = 'แอดมินใหญ่' where id = 'a0000000-0000-0000-0000-000000000001'$q$) = 'NO ERROR',
   'admin แก้ชื่อตัวเองได้');
-select pg_temp.check(pg_temp.err($q$update public.profiles set role = 'branch_manager' where id = 'a0000000-0000-0000-0000-000000000008'$q$) = 'NO ERROR',
+select pg_temp.check(pg_temp.err($q$update public.profiles set role = 'teacher' where id = 'a0000000-0000-0000-0000-000000000008'$q$) = 'NO ERROR',
   'admin เปลี่ยน role คนอื่นได้');
 reset role;
 select pg_temp.check((select role = 'admin' from public.profiles where id = 'a0000000-0000-0000-0000-000000000001')
-  and (select role = 'branch_manager' from public.profiles where id = 'a0000000-0000-0000-0000-000000000008'), 'role ถูกต้องหลังทดสอบ');
+  and (select role = 'teacher' from public.profiles where id = 'a0000000-0000-0000-0000-000000000008'), 'role ถูกต้องหลังทดสอบ');
 update public.profiles set role = 'customer' where id = 'a0000000-0000-0000-0000-000000000008';
 
 -- ============================================================

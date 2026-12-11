@@ -68,7 +68,7 @@ const DAILY: NavGroup = {
   ],
 };
 
-/** MVP3b (D3e): every staff role calls children on the follow-up list; only admins and managers post notices. */
+/** MVP3b (D3e): every staff role calls children on the follow-up list and, since MVP3b.2, posts notices (the manager role was merged into the teacher). */
 const FOLLOW_UP: NavItem = { href: "/staff/follow-up", key: "followUp", icon: PhoneCall, count: "followUp" };
 const NOTICES: NavItem = { href: "/staff/notices", key: "notices", icon: Megaphone };
 
@@ -93,15 +93,13 @@ const ADMIN: NavGroup = {
   ],
 };
 
-/** Sidebar groups per staff role. Branch managers keep student import (not drawn in D1, but they use it). */
+/** Sidebar groups per staff role. Teachers also get student import and notices since MVP3b.2 (not drawn in D1, but they use them). */
 export function navGroupsFor(role: Role): NavGroup[] {
   switch (role) {
     case "admin":
       return [daily(true), ADMIN];
-    case "branch_manager":
-      return [daily(true), { key: "groupTools", items: [KIOSK, IMPORT] }];
     case "teacher":
-      return [daily(false), { key: "groupTools", items: [KIOSK] }];
+      return [daily(true), { key: "groupTools", items: [KIOSK, IMPORT] }];
     default:
       return [];
   }

@@ -29,7 +29,7 @@ describe("demo scripts", () => {
   it("knows who does each step", () => {
     expect(step("mvp1-1")?.users).toEqual(SIGNED_IN_USERS);
     expect(step("mvp1-9")?.users).toEqual(["kiosk"]);
-    expect(step("mvp2-4")?.users).toEqual(["manager"]);
+    expect(step("mvp2-4")?.users).toEqual(["teacher"]);
     expect(step("mvp2-5")?.users).toEqual(["teacher"]);
     expect(step("mvp2-11")?.users).toEqual([]); // cloud only
     expect(step("mvp2-12")?.users).toEqual(["guest"]);

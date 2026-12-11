@@ -24,7 +24,6 @@ export function usersFor(who: string): DevUserKey[] {
   if (who.startsWith("ทุก role")) return SIGNED_IN_USERS;
   if (who.startsWith("admin คนที่ 2")) return ["admin2"];
   if (who.startsWith("admin")) return ["admin"];
-  if (who.startsWith("ผู้จัดการ")) return ["manager"];
   if (who.startsWith("ครูสาขาสอง")) return ["teacher2"];
   if (who.startsWith("ครู")) return ["teacher"];
   if (who.startsWith("ผู้ปกครองใหม่")) return ["newparent"];

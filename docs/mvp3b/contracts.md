@@ -287,3 +287,25 @@ Small change after the round was answered. Migration `20261212000001_notice_edit
 - **Still open (sheet round 12, answers 148–154):** stacking packages of one type (135), the follow-up list on the day of a
   missed class (123), who posts and edits notices (124, 145), the second admin for voiding receipts (128), the buffet cap (141).
   Nothing for those was changed. Answer 147 (lawyer) is still needed before go-live.
+
+## MVP3b.2 (the manager role is merged into the teacher; answers 155 and 156)
+
+The owner asked to merge the role "ผู้จัดการสาขา" (`branch_manager`) into "ครู". Migration `20261212000002_teacher_is_manager.sql`,
+tests `mvp3b_2_test.sql`. This supersedes every "manager" row in the contracts above: read them as "teacher of the branch".
+- **Data:** every `branch_manager` profile becomes `teacher` (branches kept, one `audit_logs` row each in the format of the
+  settings history). The enum value stays (an enum value cannot be dropped without a new type) but the check
+  `profiles_role_no_manager` stops anyone from having it. The admin's user dialog no longer offers it.
+- **Helpers:** `is_staff()` and `is_manager()` both mean admin or teacher. `is_manager()` keeps its name because RLS policies
+  and several functions call it.
+- **What every teacher can do now, in their own branch:** read payments and stock movements; edit the class timetable and
+  create classes ahead (`generate_class_sessions`); set the teachers of a class (`set_session_teachers`); check in for any
+  class of the branch (`staff_checkin`, before: only the classes they teach); import students; post, edit and take down
+  notices (`post_notice`, `edit_notice`, `take_down_notice`, `list_notices`); edit injury records of other teachers.
+  Web: notices and import in the teacher's menu, `requireRole("admin", "teacher")` on those pages, the payments tab shows the
+  whole branch to everybody.
+- **Still admin only:** voiding a check-in, the school's accounts (`transactions`), settings, user roles, the two-admin rule when
+  voiding a receipt, and notices for every branch.
+- **Not changed:** the designs on Figma page 09 and the sheet's Spec rows still say "ผู้จัดการสาขา" (design owner to decide);
+  `.claude/agents/persona-branch-manager.md` is a reviewer persona for desktop screens, not a role.
+- **Test panel:** the `manager` user is gone from `/dev`, `seed.sql` and the step map; the demo steps that a manager did are done by
+  the teacher (`teacher@demo.test`).

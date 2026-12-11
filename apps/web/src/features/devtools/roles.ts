@@ -6,7 +6,6 @@
 export const DEV_USERS = [
   { key: "admin", email: "admin@demo.test" },
   { key: "admin2", email: "admin2@demo.test" },
-  { key: "manager", email: "manager@demo.test" },
   { key: "teacher", email: "teacher@demo.test" },
   { key: "teacher2", email: "teacher2@demo.test" },
   { key: "parent", email: "parent@demo.test" },
