@@ -18,7 +18,7 @@ const shortDate = new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "sho
 
 /** D1 · ตรวจการชำระเงิน (with D1b–D1g): today's takings in the header, tabs รอตรวจ / รับเงินวันนี้ / ปฏิเสธล่าสุด. */
 export default async function StaffPaymentsPage({ searchParams }: { searchParams: Promise<{ tab?: string; order?: string }> }) {
-  await requireRole(...STAFF_ROLES);
+  const me = await requireRole(...STAFF_ROLES);
   const { tab: rawTab, order } = await searchParams;
   const tab: Tab = (TABS as readonly string[]).includes(rawTab ?? "") ? (rawTab as Tab) : "pending";
 
@@ -30,6 +30,8 @@ export default async function StaffPaymentsPage({ searchParams }: { searchParams
     tab === "pending" ? getReviewedToday() : Promise.resolve({ approved: 0, approvedTotal: 0, cancelled: 0, rejected: 0 }),
     tab === "rejected" ? listRecentRejected() : Promise.resolve([]),
   ]);
+  // RLS `payments_read` is the owner's; a teacher reads only the payments they received (`payments_received`).
+  const seesBranch = me.role === "admin";
 
   const today = todayInBangkok();
   const yesterday = todayInBangkok(new Date(Date.now() - 86_400_000));
@@ -47,6 +49,7 @@ export default async function StaffPaymentsPage({ searchParams }: { searchParams
   const summaryLine = [
     ...takings.byMethod.filter((m) => m.total > 0).map((m) => `${t(`methods.${m.method}`)} ${formatBaht(m.total)}`),
     t("summary.count", { count: takings.payments.length }),
+    seesBranch ? null : t("summary.mine"),
   ]
     .filter(Boolean)
     .join(" · ");
@@ -88,7 +91,7 @@ export default async function StaffPaymentsPage({ searchParams }: { searchParams
             <h2 id="today-title" className="text-card-title font-semibold">
               {t("today.title")}
             </h2>
-            <p className="text-meta text-muted-foreground">{t("today.branch")}</p>
+            <p className="text-meta text-muted-foreground">{seesBranch ? t("today.branch") : t("today.mine")}</p>
           </div>
           {takings.payments.length === 0 ? (
             <p className="rounded-2xl border bg-card p-6 text-center text-label text-muted-foreground">{t("today.empty")}</p>

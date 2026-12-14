@@ -17,6 +17,8 @@ export interface NoticeEdit {
   editedByName: string | null;
   beforeBody: string;
   beforeShowUntil: string | null;
+  /** It was marked important before this edit. */
+  beforeImportant: boolean;
 }
 
 export interface StaffNotice {
@@ -24,6 +26,8 @@ export interface StaffNotice {
   branchId: string | null;
   branchName: string | null;
   body: string;
+  /** Shows on the parents' home page too; at most one live for any parent. */
+  important: boolean;
   showUntil: string;
   createdAt: string;
   createdByName: string | null;
@@ -44,6 +48,7 @@ type RpcRow = {
   branch_id: string | null;
   branch_name: string | null;
   body: string;
+  important: boolean;
   show_until: string;
   created_at: string;
   created_by_name: string | null;
@@ -69,7 +74,15 @@ function toNoticeEdits(value: unknown): NoticeEdit[] {
     const editedAt = text(r.edited_at);
     const beforeBody = text(r.before_body);
     if (!editedAt || beforeBody === null) return [];
-    return [{ editedAt, editedByName: text(r.edited_by_name), beforeBody, beforeShowUntil: text(r.before_show_until) }];
+    return [
+      {
+        editedAt,
+        editedByName: text(r.edited_by_name),
+        beforeBody,
+        beforeShowUntil: text(r.before_show_until),
+        beforeImportant: r.before_important === true,
+      },
+    ];
   });
 }
 
@@ -80,6 +93,7 @@ export function toStaffNotice(r: RpcRow): StaffNotice {
     branchId: r.branch_id,
     branchName: r.branch_name,
     body: r.body,
+    important: r.important === true,
     showUntil: r.show_until,
     createdAt: r.created_at,
     createdByName: r.created_by_name,

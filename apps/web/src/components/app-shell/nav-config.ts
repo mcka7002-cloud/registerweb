@@ -1,4 +1,5 @@
 import {
+  Bell,
   Building2,
   Calendar,
   CalendarCheck,
@@ -93,19 +94,19 @@ const ADMIN: NavGroup = {
   ],
 };
 
-/** Sidebar groups per staff role. Teachers also get student import and notices since MVP3b.2 (not drawn in D1, but they use them). */
+/** Sidebar groups per staff role. Teachers post notices since MVP3b.2; student import is the owner's again since MVP3b.3. */
 export function navGroupsFor(role: Role): NavGroup[] {
   switch (role) {
     case "admin":
       return [daily(true), ADMIN];
     case "teacher":
-      return [daily(true), { key: "groupTools", items: [KIOSK, IMPORT] }];
+      return [daily(true), { key: "groupTools", items: [KIOSK] }];
     default:
       return [];
   }
 }
 
-export type TabKey = "tabStudents" | "tabCard" | "tabRegister" | "tabClassesToday" | "tabTrials" | "tabStaffStudents";
+export type TabKey = "tabStudents" | "tabCard" | "tabNotices" | "tabRegister" | "tabClassesToday" | "tabTrials" | "tabStaffStudents";
 
 export interface TabItem {
   href: string;
@@ -120,6 +121,7 @@ export function tabsFor(role: Role): TabItem[] {
     return [
       { href: "/portal", key: "tabStudents", icon: "home" },
       { href: "/portal/card", key: "tabCard", icon: CreditCard },
+      { href: "/portal/notices", key: "tabNotices", icon: Bell },
       { href: "/register", key: "tabRegister", icon: UserPlus },
     ];
   }

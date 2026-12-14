@@ -6,6 +6,7 @@ const row = {
   branch_id: null,
   branch_name: null,
   body: "รับชุดเทควันโดที่สั่งไว้ได้ที่เคาน์เตอร์",
+  important: false,
   show_until: "2026-12-25",
   created_at: "2026-12-05T08:20:20+00:00",
   created_by_name: "ผู้ดูแล ทดสอบ",
@@ -55,6 +56,7 @@ describe("toStaffNotice", () => {
       branchId: null,
       branchName: null,
       body: "รับชุดเทควันโดที่สั่งไว้ได้ที่เคาน์เตอร์",
+      important: false,
       showUntil: "2026-12-25",
       createdAt: "2026-12-05T08:20:20+00:00",
       createdByName: "ผู้ดูแล ทดสอบ",
@@ -78,7 +80,7 @@ describe("toStaffNotice", () => {
       edit_count: 2,
       can_edit: true,
       edits: [
-        { edited_at: "2026-12-06T03:00:00+00:00", edited_by_name: "ผู้จัดการ", before_body: "ปิดซ่อมถึงวันศุกร์", before_show_until: "2026-12-11" },
+        { edited_at: "2026-12-06T03:00:00+00:00", edited_by_name: "ผู้จัดการ", before_body: "ปิดซ่อมถึงวันศุกร์", before_show_until: "2026-12-11", before_important: true },
         { edited_at: "2026-12-05T09:00:00+00:00", edited_by_name: null, before_body: "ปิดซ่อม", before_show_until: null },
         { edited_at: "2026-12-05T08:30:00+00:00", before_body: 5 },
         "bad",
@@ -89,8 +91,8 @@ describe("toStaffNotice", () => {
     expect(n.editCount).toBe(2);
     expect(n.updatedByName).toBe("ผู้จัดการ");
     expect(n.edits).toEqual([
-      { editedAt: "2026-12-06T03:00:00+00:00", editedByName: "ผู้จัดการ", beforeBody: "ปิดซ่อมถึงวันศุกร์", beforeShowUntil: "2026-12-11" },
-      { editedAt: "2026-12-05T09:00:00+00:00", editedByName: null, beforeBody: "ปิดซ่อม", beforeShowUntil: null },
+      { editedAt: "2026-12-06T03:00:00+00:00", editedByName: "ผู้จัดการ", beforeBody: "ปิดซ่อมถึงวันศุกร์", beforeShowUntil: "2026-12-11", beforeImportant: true },
+      { editedAt: "2026-12-05T09:00:00+00:00", editedByName: null, beforeBody: "ปิดซ่อม", beforeShowUntil: null, beforeImportant: false },
     ]);
   });
 

@@ -32,12 +32,13 @@
 --     Basic + Athletes package, and old student ใบบัว (OLD-101, no parent yet, 3 of 8 sessions left) at BKK to try the QR with.
 --     The QR needs a parent account that is not linked to her: your parent account works.
 --   * MVP3b (once, "demo_tag": "mvp3b"): ต้นน้ำ (10) at BKK with a paid 8-session package and no days picked, so the parent
---     can pick the weekly classes; a morning-run package for ณัท to book one at a time; an injury record for ภูมิ from
---     yesterday; one notice for each branch and one for all; and four children for the follow-up list (no class for 15+
+--     can pick the weekly classes; a morning-run package for ณัท to book one at a time; one notice for each branch and
+--     one for all; and four children for the follow-up list (no class for 15+
 --     days, package ended 9 days ago, paid but never came), records only, with sample numbers 08000000xx.
 --   * MVP3b.1 (once per notice, while it has no edit): the BKK parking notice is edited one time, so the notice list in
---     the app shows an edit history to look at. Parents see the new text only. There is no injury card on the parent's
---     home page any more; the injury record for ภูมิ is read in the history page.
+--     the app shows an edit history to look at. Parents see the new text only.
+--   * MVP3b.3: the BKK parking notice is important (a project that already ran section 10 gets it marked, once), so
+--     it shows on the parent's home page; every notice is in the "แจ้งเตือน" tab. Injury records were removed.
 --   * Not set on purpose: the branch tax id. Fill in the school's real one in Admin → สาขา (the page shows a
 --     red note until it is set). Never put someone else's number here.
 --
@@ -352,7 +353,7 @@ begin
     raise notice 'ณัท: สาขาสอง, Basic + Athletes · ใบบัว: old student without a parent';
   end if;
 
-  -- ---------- 10. MVP3b: days not picked yet, a run package, an injury, notices, the follow-up list (once) ----------
+  -- ---------- 10. MVP3b: days not picked yet, a run package, notices, the follow-up list (once) ----------
   if exists (select 1 from public.registrations where payload->>'demo_tag' = 'mvp3b') then
     raise notice 'MVP3b demo data already exists; skipped.';
   else
@@ -369,15 +370,6 @@ begin
       (select id from public.package_templates where name = '8 ครั้ง / 30 วัน' and is_active limit 1), true, 'cash');
 
     select student_id into v_student from public.registrations
-     where payload->>'demo_tag' = 'mvp1' and payload->>'nickname' = 'ภูมิ' and student_id is not null limit 1;
-    if v_student is not null then
-      perform public.record_injury(v_student, null, jsonb_build_object(
-        'occurred_at', now() - interval '1 day', 'what_happened', 'ล้มตอนฝึกเตะ ข้อเท้าซ้ายพลิก',
-        'care_given', 'ประคบเย็น 15 นาที นั่งพักจนจบคลาส เดินได้ปกติ', 'helpers', 'ครูประจำคลาส',
-        'parent_informed_at', now() - interval '1 day' + interval '15 minutes'));
-    end if;
-
-    select student_id into v_student from public.registrations
      where payload->>'demo_tag' = 'mvp3a' and payload->>'nickname' = 'ณัท' and student_id is not null limit 1;
     if v_student is not null then
       perform set_config('request.jwt.claims', json_build_object('sub', coalesce(v_teacher2, v_admin), 'role', 'authenticated')::text, true);
@@ -388,7 +380,10 @@ begin
 
     perform set_config('request.jwt.claims', json_build_object('sub', v_admin, 'role', 'authenticated')::text, true);
     perform set_config('request.jwt.claim.sub', v_admin::text, true);
-    perform public.post_notice(v_branch, 'ที่จอดรถหน้ายิมปิดซ่อมถึงสิ้นเดือน กรุณาจอดที่ลานด้านหลังอาคาร', v_today + 14);
+    -- important on the parent home, unless someone already posted an important notice there
+    perform public.post_notice(v_branch, 'ที่จอดรถหน้ายิมปิดซ่อมถึงสิ้นเดือน กรุณาจอดที่ลานด้านหลังอาคาร', v_today + 14,
+      not exists (select 1 from public.notices n where n.important and n.taken_down_at is null and n.show_until >= v_today
+                    and (n.branch_id is null or n.branch_id = v_branch)));
     perform public.post_notice(null, 'รับชุดเทควันโดที่สั่งไว้ได้ที่เคาน์เตอร์ ตั้งแต่วันจันทร์หน้า', v_today + 20);
     perform public.post_notice(v_two, 'เปิดรับสมัครแข่งรายการเยาวชน แจ้งชื่อกับครูภายในสัปดาห์นี้', v_today + 7);
 
@@ -435,6 +430,22 @@ begin
     perform public.edit_notice(v_notice, 'ที่จอดรถหน้ายิมปิดซ่อมถึงสิ้นเดือน กรุณาจอดที่ลานด้านหลังอาคาร ขออภัยในความไม่สะดวก',
                                (select show_until from public.notices where id = v_notice));
     raise notice 'ประกาศที่จอดรถ: edited once, the notice list shows the history';
+  end if;
+
+  -- ---------- 12. MVP3b.3: the BKK parking notice is important (skipped while another important notice shows there) ----------
+  select id into v_notice from public.notices
+   where branch_id = v_branch and body like 'ที่จอดรถหน้ายิมปิดซ่อม%' and taken_down_at is null and show_until >= v_today
+     and not exists (select 1 from public.notices n where n.important and n.taken_down_at is null and n.show_until >= v_today
+                       and (n.branch_id is null or n.branch_id = v_branch))
+   order by created_at limit 1;
+  if v_notice is null then
+    raise notice 'MVP3b.3: an important notice already shows, or the parking notice is gone; skipped.';
+  else
+    perform set_config('request.jwt.claims', json_build_object('sub', v_admin, 'role', 'authenticated')::text, true);
+    perform set_config('request.jwt.claim.sub', v_admin::text, true);
+    perform public.edit_notice(v_notice, (select body from public.notices where id = v_notice),
+                               (select show_until from public.notices where id = v_notice), true);
+    raise notice 'ประกาศที่จอดรถ: marked important, it shows on the parent home';
   end if;
 
   perform set_config('request.jwt.claims', '', true);

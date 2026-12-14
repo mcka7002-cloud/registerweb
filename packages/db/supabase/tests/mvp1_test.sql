@@ -108,11 +108,10 @@ select pg_temp.check(pg_temp.err($q$insert into public.holidays (branch_id, holi
 -- ============================================================
 -- generate_class_sessions
 -- ============================================================
-select set_config('test.uid', 'a0000000-0000-0000-0000-000000000004', true);   -- ครูสาขาอื่น (TWO)
+select set_config('test.uid', 'a0000000-0000-0000-0000-000000000002', true);   -- ครู BKK
 set local role authenticated;
-select pg_temp.check(pg_temp.err(format('select public.generate_class_sessions(%L, %L, %L)', 'b0000000-0000-0000-0000-000000000001', pg_temp.today(), pg_temp.today() + 13)) = 'FORBIDDEN', 'ครูสาขาอื่นสร้างคลาสของ BKK ไม่ได้ FORBIDDEN');
-select set_config('test.uid', 'a0000000-0000-0000-0000-000000000002', true);   -- ครู BKK (สิทธิ์ที่เคยเป็นของผู้จัดการ รวมเข้ากับครูแล้ว)
-select pg_temp.check(pg_temp.err(format('select public.generate_class_sessions(%L, %L, %L)', 'b0000000-0000-0000-0000-000000000002', pg_temp.today(), pg_temp.today() + 13)) = 'FORBIDDEN', 'ครูสาขาอื่น FORBIDDEN');
+select pg_temp.check(pg_temp.err(format('select public.generate_class_sessions(%L, %L, %L)', 'b0000000-0000-0000-0000-000000000001', pg_temp.today(), pg_temp.today() + 13)) = 'FORBIDDEN', 'ครูสร้างคลาสไม่ได้ แม้สาขาตัวเอง (MVP3b.3)');
+select set_config('test.uid', 'a0000000-0000-0000-0000-000000000001', true);   -- เจ้าของ
 select pg_temp.check((public.generate_class_sessions('b0000000-0000-0000-0000-000000000001', pg_temp.today(), pg_temp.today() + 13) ->> 'created')::int = 13, 'สร้างคลาส 14 วัน ข้ามวันหยุด = 13');
 select pg_temp.check((public.generate_class_sessions('b0000000-0000-0000-0000-000000000001', pg_temp.today(), pg_temp.today() + 13) ->> 'created')::int = 0, 'สร้างซ้ำ = ข้ามที่มีแล้ว');
 reset role;

@@ -1,5 +1,5 @@
 -- ทดสอบ migration 20261212000002_teacher_is_manager (รวม role ผู้จัดการสาขาเข้ากับครู · คำถาม Story ข้อ 155–156)
--- กรณีที่ย้ายไปอยู่ในไฟล์เดิมของแต่ละรอบ (ครูสร้างคลาส ตั้งครูประจำคลาส เช็คชื่อแทน นำเข้านักเรียน ลง/แก้ประกาศ) ดู mvp1, mvp2, mvp3a, mvp3b, mvp3b_1
+-- กรณีที่ย้ายไปอยู่ในไฟล์เดิมของแต่ละรอบ (ตั้งครูประจำคลาส เช็คชื่อแทน ลง/แก้ประกาศ) ดู mvp2, mvp3b, mvp3b_1 · สิทธิ์ที่ย้ายกลับเจ้าของดู mvp3b_3
 -- ไฟล์นี้ตรวจตัวช่วยสิทธิ์ ข้อห้ามกำหนด role เดิม และสิ่งที่ยังเป็นของแอดมินอย่างเดียว
 begin;
 
@@ -59,19 +59,7 @@ select pg_temp.check(not public.is_staff() and not public.is_manager(), 'ผู�
 select pg_temp.as_user('a0000000-0000-0000-0000-000000000005');
 select pg_temp.check(not public.is_staff() and not public.is_manager(), 'เครื่องเช็คชื่อ: ไม่ใช่ staff ไม่ใช่ manager');
 
--- ============================================================
--- สร้างคลาสล่วงหน้า: ครูของสาขาได้ · ครูสาขาอื่น เครื่องเช็คชื่อ ผู้ปกครองไม่ได้
--- ============================================================
-select pg_temp.as_user('a0000000-0000-0000-0000-000000000002');
-select pg_temp.check(pg_temp.err(format('select public.generate_class_sessions(%L, %L, %L)', 'b0000000-0000-0000-0000-000000000001', pg_temp.today(), pg_temp.today() + 6)) = 'NO ERROR'
-  and pg_temp.err(format('select public.generate_class_sessions(%L, %L, %L)', 'b0000000-0000-0000-0000-000000000002', pg_temp.today(), pg_temp.today() + 6)) = 'FORBIDDEN',
-  'ครู BKK สร้างคลาสของ BKK ได้ ของสาขาอื่นไม่ได้');
-select pg_temp.as_user('a0000000-0000-0000-0000-000000000005');
-select pg_temp.check(pg_temp.err(format('select public.generate_class_sessions(%L, %L, %L)', 'b0000000-0000-0000-0000-000000000001', pg_temp.today(), pg_temp.today() + 6)) = 'FORBIDDEN',
-  'เครื่องเช็คชื่อสร้างคลาสไม่ได้');
-select pg_temp.as_user('a0000000-0000-0000-0000-000000000004');
-select pg_temp.check(pg_temp.err(format('select public.generate_class_sessions(%L, %L, %L)', 'b0000000-0000-0000-0000-000000000001', pg_temp.today(), pg_temp.today() + 6)) = 'FORBIDDEN',
-  'ผู้ปกครองสร้างคลาสไม่ได้');
+-- สร้างคลาสล่วงหน้ากลับเป็นของเจ้าของใน MVP3b.3 ดู mvp3b_3_test.sql
 
 -- ============================================================
 -- ยังเป็นของแอดมินอย่างเดียว: ยกเลิกการเช็คชื่อ · บัญชีโรงเรียน · กำหนดนโยบาย role

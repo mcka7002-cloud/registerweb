@@ -811,76 +811,6 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"injury_report_edits": {
-                  Row: {
-                    "before": NonNullable<Json>,"edited_at": string,"edited_by": string,"id": string,"report_id": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "before": NonNullable<Json>,"edited_at"?: string,"edited_by": string,"id"?: string,"report_id": string
-                  }
-                  Update: {
-                    "before"?: NonNullable<Json>,"edited_at"?: string,"edited_by"?: string,"id"?: string,"report_id"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "injury_report_edits_edited_by_fkey"
-      columns: ["edited_by"]
-isOneToOne: false
-      referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "injury_report_edits_report_id_fkey"
-      columns: ["report_id"]
-isOneToOne: false
-      referencedRelation: "injury_reports"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"injury_reports": {
-                  Row: {
-                    "branch_id": string,"care_given": string,"class_session_id": string | null,"created_at": string,"created_by": string,"edit_count": number,"helpers": string | null,"id": string,"occurred_at": string,"parent_informed_at": string | null,"student_id": string,"updated_at": string | null,"updated_by": string | null,"what_happened": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "branch_id": string,"care_given": string,"class_session_id"?: string | null,"created_at"?: string,"created_by": string,"edit_count"?: number,"helpers"?: string | null,"id"?: string,"occurred_at": string,"parent_informed_at"?: string | null,"student_id": string,"updated_at"?: string | null,"updated_by"?: string | null,"what_happened": string
-                  }
-                  Update: {
-                    "branch_id"?: string,"care_given"?: string,"class_session_id"?: string | null,"created_at"?: string,"created_by"?: string,"edit_count"?: number,"helpers"?: string | null,"id"?: string,"occurred_at"?: string,"parent_informed_at"?: string | null,"student_id"?: string,"updated_at"?: string | null,"updated_by"?: string | null,"what_happened"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "injury_reports_branch_id_fkey"
-      columns: ["branch_id"]
-isOneToOne: false
-      referencedRelation: "branches"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "injury_reports_class_session_id_fkey"
-      columns: ["class_session_id"]
-isOneToOne: false
-      referencedRelation: "class_sessions"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "injury_reports_created_by_fkey"
-      columns: ["created_by"]
-isOneToOne: false
-      referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "injury_reports_student_id_fkey"
-      columns: ["student_id"]
-isOneToOne: false
-      referencedRelation: "students"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "injury_reports_updated_by_fkey"
-      columns: ["updated_by"]
-isOneToOne: false
-      referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    }
-                  ]
                 },"job_runs": {
                   Row: {
                     "job": string,"ran_at": string
@@ -955,14 +885,14 @@ isOneToOne: false
                   ]
                 },"notices": {
                   Row: {
-                    "body": string,"branch_id": string | null,"created_at": string,"created_by": string,"edit_count": number,"id": string,"show_until": string,"taken_down_at": string | null,"taken_down_by": string | null,"updated_at": string | null,"updated_by": string | null
+                    "body": string,"branch_id": string | null,"created_at": string,"created_by": string,"edit_count": number,"id": string,"important": boolean,"show_until": string,"taken_down_at": string | null,"taken_down_by": string | null,"updated_at": string | null,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "body": string,"branch_id"?: string | null,"created_at"?: string,"created_by": string,"edit_count"?: number,"id"?: string,"show_until": string,"taken_down_at"?: string | null,"taken_down_by"?: string | null,"updated_at"?: string | null,"updated_by"?: string | null
+                    "body": string,"branch_id"?: string | null,"created_at"?: string,"created_by": string,"edit_count"?: number,"id"?: string,"important"?: boolean,"show_until": string,"taken_down_at"?: string | null,"taken_down_by"?: string | null,"updated_at"?: string | null,"updated_by"?: string | null
                   }
                   Update: {
-                    "body"?: string,"branch_id"?: string | null,"created_at"?: string,"created_by"?: string,"edit_count"?: number,"id"?: string,"show_until"?: string,"taken_down_at"?: string | null,"taken_down_by"?: string | null,"updated_at"?: string | null,"updated_by"?: string | null
+                    "body"?: string,"branch_id"?: string | null,"created_at"?: string,"created_by"?: string,"edit_count"?: number,"id"?: string,"important"?: boolean,"show_until"?: string,"taken_down_at"?: string | null,"taken_down_by"?: string | null,"updated_at"?: string | null,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -1885,32 +1815,6 @@ isOneToOne: false
 "_import_rows":
 { Args: { "p_branch": string,"p_commit": boolean,"p_rows": Json }; Returns: Json
                            },
-"_injury_fields":
-{ Args: { "p": Json,"p_created_at": string }; Returns: {
-              "branch_id": string,
-"care_given": string,
-"class_session_id": string | null,
-"created_at": string,
-"created_by": string,
-"edit_count": number,
-"helpers": string | null,
-"id": string,
-"occurred_at": string,
-"parent_informed_at": string | null,
-"student_id": string,
-"updated_at": string | null,
-"updated_by": string | null,
-"what_happened": string
-            }
-                          SetofOptions: {
-        from: "*"
-        to: "injury_reports"
-        isOneToOne: true
-        isSetofReturn: false
-      } },
-"_is_adult":
-{ Args: { "p_birth": string }; Returns: boolean
-                           },
 "_package_first_day":
 { Args: { "p_package": string }; Returns: string
                            },
@@ -2006,11 +1910,8 @@ isOneToOne: false
 "dev_setup":
 { Args: { "p_name": string }; Returns: Json
                            },
-"edit_injury":
-{ Args: { "p_fields": Json,"p_report": string }; Returns: Json
-                           },
 "edit_notice":
-{ Args: { "p_body": string,"p_notice": string,"p_show_until": string }; Returns: Json
+{ Args: { "p_body": string,"p_important"?: boolean,"p_notice": string,"p_show_until": string }; Returns: Json
                            },
 "exam_eligible":
 { Args: { "s": string }; Returns: boolean
@@ -2052,7 +1953,7 @@ isOneToOne: false
                            },
 "list_notices":
 { Args: Record<PropertyKey, never>; Returns: {
-              "body": string,"branch_id": string,"branch_name": string,"can_edit": boolean,"can_take_down": boolean,"created_at": string,"created_by_name": string,"edit_count": number,"edits": Json,"id": string,"show_until": string,"status": string,"taken_down_at": string,"taken_down_by_name": string,"updated_at": string,"updated_by_name": string
+              "body": string,"branch_id": string,"branch_name": string,"can_edit": boolean,"can_take_down": boolean,"created_at": string,"created_by_name": string,"edit_count": number,"edits": Json,"id": string,"important": boolean,"show_until": string,"status": string,"taken_down_at": string,"taken_down_by_name": string,"updated_at": string,"updated_by_name": string
             }[]
                            },
 "log_app_error":
@@ -2092,16 +1993,13 @@ isOneToOne: false
 { Args: { "p_package": string,"p_session": string }; Returns: Json
                            },
 "post_notice":
-{ Args: { "p_body": string,"p_branch": string,"p_show_until": string }; Returns: Json
+{ Args: { "p_body": string,"p_branch": string,"p_important"?: boolean,"p_show_until": string }; Returns: Json
                            },
 "purchase_options":
 { Args: { "p_student": string }; Returns: Json
                            },
 "record_checkin":
 { Args: { "p_barcode": string,"p_branch": string,"p_class_session": string,"p_client_uuid": string,"p_method"?: Database["public"]['Enums']["attendance_method"],"p_reason"?: string,"p_scanned_at": string,"p_source"?: Database["public"]['Enums']["attendance_source"] }; Returns: Json
-                           },
-"record_injury":
-{ Args: { "p_fields": Json,"p_session": string,"p_student": string }; Returns: Json
                            },
 "record_trial":
 { Args: { "p_attended": boolean,"p_notes": Json,"p_registration": string }; Returns: Json
@@ -2146,9 +2044,6 @@ isOneToOne: false
                            },
 "staff_sees_student":
 { Args: { "s": string }; Returns: boolean
-                           },
-"student_injuries":
-{ Args: { "p_recent"?: boolean,"p_student": string }; Returns: Json
                            },
 "take_down_notice":
 { Args: { "p_notice": string }; Returns: Json

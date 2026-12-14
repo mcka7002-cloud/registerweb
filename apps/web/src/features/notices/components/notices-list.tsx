@@ -50,7 +50,10 @@ export async function NoticesList({ notices, today }: { notices: StaffNotice[]; 
 
           return (
             <li key={n.id} className={cn("grid gap-2 border-t px-5 py-4 first:border-t-0 xl:first:border-t", COLS)}>
-              <p className={cn("text-label break-words whitespace-pre-line", n.status !== "live" && "text-muted-foreground")}>{n.body}</p>
+              <div className="grid min-w-0 justify-items-start gap-1">
+                {n.important ? <StatusPill tone="warn">{t("important")}</StatusPill> : null}
+                <p className={cn("text-label break-words whitespace-pre-line", n.status !== "live" && "text-muted-foreground")}>{n.body}</p>
+              </div>
 
               <span className="hidden text-label font-medium xl:block">{branch}</span>
               <span className="hidden text-label font-medium tabular-nums xl:block">{until}</span>
@@ -83,7 +86,15 @@ export async function NoticesList({ notices, today }: { notices: StaffNotice[]; 
 
               <div className={cn("flex flex-wrap gap-x-2 xl:justify-end", !n.canEdit && !n.canTakeDown && "max-xl:hidden")}>
                 {n.canEdit ? (
-                  <EditNoticeDialog noticeId={n.id} body={n.body} showUntil={n.showUntil} from={from} postedOn={posted} today={today} />
+                  <EditNoticeDialog
+                    noticeId={n.id}
+                    body={n.body}
+                    showUntil={n.showUntil}
+                    important={n.important}
+                    from={from}
+                    postedOn={posted}
+                    today={today}
+                  />
                 ) : null}
                 {n.canTakeDown ? <TakeDownButton noticeId={n.id} body={n.body} /> : null}
                 {!n.canEdit && !n.canTakeDown ? (

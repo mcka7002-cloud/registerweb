@@ -12,13 +12,11 @@ import { requireRole } from "@/lib/auth";
 const TIPS = ["required", "nameEn", "date", "belt", "code", "guardian"] as const;
 const CARRY_COLUMNS = ["exam_count", "package", "sessions_left", "package_expires_on"] as const;
 
-/** นำเข้านักเรียน (ผู้ดูแลระบบ and ผู้จัดการสาขา): download the form → pick the file → check → import (D5 look). */
+/** นำเข้านักเรียน (owner only): download the form → pick the file → check → import (D5 look). */
 export default async function ImportPage({ searchParams }: { searchParams: Promise<{ branch?: string }> }) {
-  const me = await requireRole("admin", "teacher");
+  await requireRole("admin");
   const t = await getTranslations("import");
-  // branches are readable by everyone; a teacher may import only into own branches
-  const all = await listBranchOptions();
-  const branches = me.role === "admin" ? all : all.filter((b) => me.branchIds.includes(b.id));
+  const branches = await listBranchOptions();
   if (branches.length === 0) {
     return (
       <>

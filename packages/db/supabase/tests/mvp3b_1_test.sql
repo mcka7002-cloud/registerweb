@@ -60,7 +60,7 @@ select pg_temp.check((select body = 'ที่จอดรถปิดซ่อ�
               and updated_by = 'a0000000-0000-0000-0000-000000000002' and updated_at is not null
          from public.notices where id = :'n_bkk'),
   'ครูแก้ข้อความและวันแสดงถึงของประกาศสาขาตัวเองได้ · ตัดช่องว่างหัวท้าย นับครั้งที่แก้');
-select pg_temp.check((select count(*) = 1 and bool_and(before = jsonb_build_object('body', 'ที่จอดรถปิดซ่อม', 'show_until', (pg_temp.today() + 5)::text)
+select pg_temp.check((select count(*) = 1 and bool_and(before = jsonb_build_object('body', 'ที่จอดรถปิดซ่อม', 'show_until', (pg_temp.today() + 5)::text, 'important', false)
                                                     and edited_by = 'a0000000-0000-0000-0000-000000000002')
                         from public.notice_edits where notice_id = :'n_bkk'),
   'ประวัติเก็บข้อความและวันแสดงถึงเดิม พร้อมคนแก้');
@@ -148,7 +148,7 @@ reset role;
 -- สิทธิ์เรียกฟังก์ชัน
 -- ============================================================
 select pg_temp.check((select bool_and(has_function_privilege('authenticated', f, 'execute') and not has_function_privilege('anon', f, 'execute'))
-  from unnest(array['public.edit_notice(uuid,text,date)', 'public.list_notices()', 'public.post_notice(uuid,text,date)',
+  from unnest(array['public.edit_notice(uuid,text,date,boolean)', 'public.list_notices()', 'public.post_notice(uuid,text,date,boolean)',
                     'public.take_down_notice(uuid)']) f),
   'edit_notice และ list_notices (สร้างใหม่) grant ให้ authenticated เท่านั้น');
 

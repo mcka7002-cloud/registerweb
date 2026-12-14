@@ -1,6 +1,5 @@
 import { getTranslations } from "next-intl/server";
-import { bkkParts } from "@/features/injury/format";
-import { formatThaiDate } from "@/lib/utils";
+import { bkkParts, formatThaiDate } from "@/lib/utils";
 import { addedPhones, formatPhone, latestOwnChange } from "../phone";
 import { getPhoneHistory } from "../queries";
 import { PhoneHistoryDialog, type PhoneHistoryRow } from "./phone-history-dialog";

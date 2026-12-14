@@ -10,9 +10,10 @@ A Taekwondo school system: registration and trial class, yearly membership, pack
 iPad kiosk, teachers and pay, belt exams, competitions, accounts with VAT, and a public site. Built in rounds
 (MVP1 → MVP3b merged; order of what comes next is in `docs/roadmap.md`). The repo is **public**.
 
-- **Roles** (`app_role` enum in `packages/db/supabase/migrations/20261105000001_init.sql`): `admin` (all branches),
-  `teacher` (their branches; since MVP3b.2 it also holds what the retired `branch_manager` could do, and `is_manager()` means
-  admin or teacher), `customer` (a parent; sees only linked students), `kiosk`
+- **Roles** (`app_role` enum in `packages/db/supabase/migrations/20261105000001_init.sql`): `admin` (all branches; shown on
+  screen as "เจ้าของ"), `teacher` (their branches; since MVP3b.2 also notices, class teachers and check-in for any class of the
+  branch; since MVP3b.3 the class timetable, the CSV import and the branch's payments are the owner's again. `is_manager()`
+  means admin or teacher), `customer` (a parent; sees only linked students), `kiosk`
   (calls check-in for its branch). A student login does not exist yet (roadmap #106).
 - **UI language:** Thai only, no locale in the URL. English screens come in MVP9 (roadmap #44).
 - **Language of files:** code comments and SQL comments are mostly Thai; `contracts.md`, `roadmap.md` and the ADRs are
@@ -67,7 +68,7 @@ iPad kiosk, teachers and pay, belt exams, competitions, accounts with VAT, and a
 | `attendance`, `checkin` | Teacher class list and check-in; kiosk scanner and keypad | `staff_checkin` `void_attendance` `set_session_teachers` `record_checkin` |
 | `claim` | Parent links a child by QR; old-student form | `claim_info` `claim_student` `open_student_claim` `hide_student_claim` `unlink_parent` `add_old_student` |
 | `import`, `move` | CSV import; move a student to another branch | `import_students` `link_parent` `move_student` `branch_teaches` |
-| `notices`, `followup`, `injury`, `contact` | Notices, follow-up calls, injury records, parents' phone numbers | `post_notice` `edit_notice` `take_down_notice` `log_follow_up_call` `record_injury` `edit_injury` `student_injuries` `update_my_phones` |
+| `notices`, `followup`, `contact` | Notices (parents' tab and the one important notice on their home), follow-up calls, parents' phone numbers | `post_notice` `edit_notice` `take_down_notice` `log_follow_up_call` `update_my_phones` |
 | `control` | Audit log, receipts, void requests | `request_void_document` `review_void_document` |
 | `admin` | Branches, class schedule, packages and prices, users | `generate_class_sessions`. It also writes `branches`, `branch_settings`, `class_schedules` and `package_templates` directly, which only admin's RLS allows. |
 | `accounting`, `belts`, `card`, `portal`, `shell` | Monthly sales file, belt icons, student card, parent home and calendar | none (reads and UI) |
@@ -116,9 +117,12 @@ The RPC column lists names passed to `callRpc` as a literal string. A feature ca
 | `20261117000001_mvp2.sql` | Teacher check-in, trials, void requests, CSV import, parent link, nightly job | `mvp2_test.sql` |
 | `20261205000001_mvp2_2.sql` | Settings history, seller on receipts, second admin, transfer date, consent, health | `mvp2_2_test.sql` |
 | `20261206000001_mvp3a.sql` | Class types, new packages, old students and QR, branch move, adults | `mvp3a_test.sql` |
-| `20261207000001_mvp3b.sql` | Regular classes, notices, follow-up list, injuries, parent phones | `mvp3b_test.sql` |
+| `20261207000001_mvp3b.sql` | Regular classes, notices, follow-up list, injuries (removed in MVP3b.3), parent phones | `mvp3b_test.sql` |
 | `20261212000001_notice_edit.sql` | Edit a notice with history (MVP3b.1; answer 145) | `mvp3b_1_test.sql` |
 | `20261212000002_teacher_is_manager.sql` | Manager role merged into teacher (MVP3b.2; answers 155, 156): managers become teachers, `profiles_role_no_manager` check | `mvp3b_2_test.sql` |
+| `20261214000001_teacher_rights_to_owner.sql` | Payments, stock, class timetable and CSV import are the owner's again (MVP3b.3; answer 155) | `mvp3b_3_test.sql` |
+| `20261214000002_important_notices.sql` | `notices.important`, at most one live for the same parents (MVP3b.3) | `mvp3b_3_test.sql` |
+| `20261214000003_remove_injury.sql` | Drops the injury records, their history and functions (MVP3b.3) | `mvp3b_3_test.sql` |
 
 Also: `tests/auth_stub.sql` (fake Supabase auth for plain Postgres), `tests/dev_panel_test.sql`,
 `supabase/seed.sql` (local only, users `*@demo.test`), `supabase/demo/cloud_demo.sql` (cloud demo data tied to real

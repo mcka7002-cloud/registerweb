@@ -38,12 +38,12 @@ select '00000000-0000-0000-0000-000000000000', u.id, 'authenticated', 'authentic
        '{"provider":"email","providers":["email"]}', jsonb_build_object('full_name', u.full_name), now(), now(),
        '', '', '', ''
   from (values
-    ('22222222-0000-0000-0000-000000000001'::uuid, 'admin@demo.test', 'ผู้ดูแล ทดสอบ'),
+    ('22222222-0000-0000-0000-000000000001'::uuid, 'admin@demo.test', 'เจ้าของ ทดสอบ'),
     ('22222222-0000-0000-0000-000000000003'::uuid, 'teacher@demo.test', 'ครูสมชาย ทดสอบ'),
     ('22222222-0000-0000-0000-000000000004'::uuid, 'parent@demo.test', 'คุณแม่ ทดสอบ'),
     ('22222222-0000-0000-0000-000000000005'::uuid, 'kiosk@demo.test', 'เครื่องเช็คชื่อ สาขาหลัก'),
     ('22222222-0000-0000-0000-000000000006'::uuid, 'newparent@demo.test', 'คุณพ่อ บัญชีใหม่'),
-    ('22222222-0000-0000-0000-000000000007'::uuid, 'admin2@demo.test', 'ผู้ดูแลคนที่สอง ทดสอบ'),
+    ('22222222-0000-0000-0000-000000000007'::uuid, 'admin2@demo.test', 'เจ้าของคนที่สอง ทดสอบ'),
     ('22222222-0000-0000-0000-000000000008'::uuid, 'teacher2@demo.test', 'ครูสมหญิง ทดสอบ')
   ) as u(id, email, full_name);
 
@@ -238,13 +238,11 @@ select public.book_sessions(
     where branch_id = '11111111-0000-0000-0000-000000000002' and class_type in ('basic', 'athletes')
       and class_date between (now() at time zone 'Asia/Bangkok')::date and (now() at time zone 'Asia/Bangkok')::date + 6));
 
--- ผู้ดูแลตั้งครูสาขาสอง · ผู้จัดการนำเข้านักเรียนเก่า 1 คน: เหลือ 3 จาก 8 ครั้ง มาเรียนแล้ว 6 ครั้งตั้งแต่สอบครั้งล่าสุด
+-- เจ้าของตั้งครูสาขาสองและนำเข้านักเรียนเก่า 1 คน: เหลือ 3 จาก 8 ครั้ง มาเรียนแล้ว 6 ครั้งตั้งแต่สอบครั้งล่าสุด
 select set_config('request.jwt.claims', '{"sub":"22222222-0000-0000-0000-000000000001","role":"authenticated"}', false);
 select set_config('request.jwt.claim.sub', '22222222-0000-0000-0000-000000000001', false);
 select public.set_session_teachers(s.id, array['22222222-0000-0000-0000-000000000008']::uuid[], false)
   from public.class_sessions s where s.branch_id = '11111111-0000-0000-0000-000000000002';
-select set_config('request.jwt.claims', '{"sub":"22222222-0000-0000-0000-000000000003","role":"authenticated"}', false);
-select set_config('request.jwt.claim.sub', '22222222-0000-0000-0000-000000000003', false);
 select public.import_students('11111111-0000-0000-0000-000000000001', jsonb_build_array(jsonb_build_object(
   'code', 'OLD-101', 'first_name', 'ด.ญ.ใบบัว', 'last_name', 'ตัวอย่าง', 'nickname', 'ใบบัว', 'birth_date', '2016-09-12', 'gender', 'หญิง',
   'belt', 'สายเหลือง 1', 'membership_expires_on', ((now() at time zone 'Asia/Bangkok')::date + 120)::text, 'exam_count', '6',
@@ -253,7 +251,7 @@ select public.import_students('11111111-0000-0000-0000-000000000001', jsonb_buil
 select set_config('request.jwt.claims', '', false);
 select set_config('request.jwt.claim.sub', '', false);
 
--- ---------- MVP3b: ต้นน้ำ (จ่ายแล้ว ยังไม่เลือกวันเรียน) · ณัทซื้อวิ่งเช้า · ประกาศ · บันทึกการบาดเจ็บ · รายชื่อติดตาม ----------
+-- ---------- MVP3b: ต้นน้ำ (จ่ายแล้ว ยังไม่เลือกวันเรียน) · ณัทซื้อวิ่งเช้า · ประกาศ · รายชื่อติดตาม ----------
 -- คลาส 4 สัปดาห์ข้างหน้าของทุกสาขา เหมือนงานทุกคืน (ผู้ปกครองเลือกวันได้ถึงวันที่ +27)
 select public._generate_sessions(id, (now() at time zone 'Asia/Bangkok')::date, (now() at time zone 'Asia/Bangkok')::date + 27)
   from public.branches;
@@ -272,13 +270,6 @@ select public.sell_package(
   (select student_id from public.registrations where id = '33333333-0000-0000-0000-000000000006'),
   (select id from public.package_templates where name = '8 ครั้ง / 30 วัน'), true, 'cash');
 
--- ครูบันทึกการบาดเจ็บของภูมิเมื่อวาน (ผู้ปกครองดูในหน้าประวัติการเรียน ไม่มีการ์ดในหน้าแรก ข้อ 146)
-select public.record_injury(
-  (select student_id from public.registrations where id = '33333333-0000-0000-0000-000000000001'), null,
-  jsonb_build_object('occurred_at', now() - interval '1 day', 'what_happened', 'ล้มตอนฝึกเตะ ข้อเท้าซ้ายพลิก',
-                     'care_given', 'ประคบเย็น 15 นาที นั่งพักจนจบคลาส เดินได้ปกติ', 'helpers', 'ครูสมชาย',
-                     'parent_informed_at', now() - interval '1 day' + interval '15 minutes'));
-
 -- ณัท (สาขาสอง) ซื้อวิ่งเช้า 5 ครั้ง: ผู้ปกครองเลือกทีละครั้ง
 select set_config('request.jwt.claims', '{"sub":"22222222-0000-0000-0000-000000000008","role":"authenticated"}', false);
 select set_config('request.jwt.claim.sub', '22222222-0000-0000-0000-000000000008', false);
@@ -286,11 +277,11 @@ select public.sell_package(
   (select student_id from public.registrations where id = '33333333-0000-0000-0000-000000000005'),
   (select id from public.package_templates where name = 'วิ่งเช้า 5 ครั้ง / 30 วัน'), false, 'cash');
 
--- ประกาศ: ผู้จัดการลงของสาขาหลัก · แอดมินลงทุกสาขาและสาขาสอง
+-- ประกาศ: ครูลงของสาขาหลักเป็นประกาศสำคัญ (ขึ้นหน้าแรกผู้ปกครอง) · เจ้าของลงทุกสาขาและสาขาสองแบบธรรมดา
 select set_config('request.jwt.claims', '{"sub":"22222222-0000-0000-0000-000000000003","role":"authenticated"}', false);
 select set_config('request.jwt.claim.sub', '22222222-0000-0000-0000-000000000003', false);
 select public.post_notice('11111111-0000-0000-0000-000000000001', 'ที่จอดรถหน้ายิมปิดซ่อมถึงวันที่ 20 ธ.ค. กรุณาจอดที่ลานด้านหลังอาคาร',
-                          (now() at time zone 'Asia/Bangkok')::date + 14);
+                          (now() at time zone 'Asia/Bangkok')::date + 14, true);
 -- แก้ข้อความหนึ่งครั้ง ให้รายการประกาศมีประวัติการแก้ให้ดู (ข้อ 145)
 select public.edit_notice((select id from public.notices where body = 'ที่จอดรถหน้ายิมปิดซ่อมถึงวันที่ 20 ธ.ค. กรุณาจอดที่ลานด้านหลังอาคาร'),
                           'ที่จอดรถหน้ายิมปิดซ่อมถึงสิ้นเดือน กรุณาจอดที่ลานด้านหลังอาคาร', (now() at time zone 'Asia/Bangkok')::date + 14);

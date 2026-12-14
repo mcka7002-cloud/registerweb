@@ -135,7 +135,7 @@ select pg_temp.check(pg_temp.err(format('select public.request_package_purchase(
 -- ============================================================
 -- ตารางเรียน → คลาส
 -- ============================================================
-select pg_temp.as_user('a0000000-0000-0000-0000-000000000002');
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000001');   -- ตารางคลาสเป็นของเจ้าของ (MVP3b.3)
 select public.generate_class_sessions('b0000000-0000-0000-0000-000000000001', pg_temp.wk(0, 0), pg_temp.wk(3, 6));
 select pg_temp.check((select count(*) = 4 and bool_and(class_type = 'basic' and age_min = 4 and age_max = 8) from public.class_sessions
   where schedule_id = 'c1000000-0000-0000-0000-000000000001'), 'สร้างคลาส: ได้ประเภทและช่วงอายุจากตาราง');
@@ -267,7 +267,7 @@ select pg_temp.check((select exam_counter = 0 from public.students where id = :'
 create function pg_temp.imp(p_row jsonb) returns jsonb language sql as $$
   select public.import_students('b0000000-0000-0000-0000-000000000001', jsonb_build_array('{"first_name":"เก่า","last_name":"หนึ่ง","birth_date":"2015-03-15"}'::jsonb || p_row), false) -> 'errors' $$;
 grant execute on function pg_temp.imp(jsonb) to authenticated;
-select pg_temp.as_user('a0000000-0000-0000-0000-000000000002');
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000001');
 set local role authenticated;
 select pg_temp.check(pg_temp.imp('{}') = '[]', 'ไม่มีชื่ออังกฤษก็นำเข้าได้');
 select pg_temp.check((select bool_and(e.got = e.want) from (values
@@ -322,8 +322,8 @@ select pg_temp.check((select code ~ '^S\d{5}$' and pdpa_consent_at is null and n
   and (select sessions_total is null and carried_over from public.student_packages where student_id = :'plu'), 'ครูเพิ่มนักเรียนเก่า: ระบบตั้งรหัสเอง ยังไม่มีความยินยอม');
 select pg_temp.check(pg_temp.err($q$select public.add_old_student('b0000000-0000-0000-0000-000000000002', '{}')$q$) = 'FORBIDDEN'
   and pg_temp.err($q$select public.import_students('b0000000-0000-0000-0000-000000000002', '[]', true)$q$) = 'FORBIDDEN'
-  and pg_temp.err($q$select public.import_students('b0000000-0000-0000-0000-000000000001', '[]', true)$q$) <> 'FORBIDDEN',
-  'ครูเพิ่มและนำเข้าที่สาขาอื่นไม่ได้ · นำเข้าทั้งไฟล์ในสาขาตัวเองได้ (สิทธิ์ที่เคยเป็นของผู้จัดการ รวมเข้ากับครู)');
+  and pg_temp.err($q$select public.import_students('b0000000-0000-0000-0000-000000000001', '[]', true)$q$) = 'FORBIDDEN',
+  'ครูเพิ่มที่สาขาอื่นไม่ได้ และนำเข้าทั้งไฟล์ไม่ได้ (เจ้าของเท่านั้น, MVP3b.3)');
 select pg_temp.as_user('a0000000-0000-0000-0000-000000000005');
 select pg_temp.check(pg_temp.err($q$select public.add_old_student('b0000000-0000-0000-0000-000000000001', '{"first_name":"x","last_name":"y","birth_date":"2015-01-01"}')$q$) = 'FORBIDDEN', 'ผู้ปกครองเพิ่มไม่ได้');
 select pg_temp.as_user('a0000000-0000-0000-0000-000000000001');

@@ -309,3 +309,26 @@ tests `mvp3b_2_test.sql`. This supersedes every "manager" row in the contracts a
   `.claude/agents/persona-branch-manager.md` is a reviewer persona for desktop screens, not a role.
 - **Test panel:** the `manager` user is gone from `/dev`, `seed.sql` and the step map; the demo steps that a manager did are done by
   the teacher (`teacher@demo.test`).
+
+## MVP3b.3 (three rights back to the owner, the parents' notification tab, injury records removed, admin reads "เจ้าของ")
+
+The owner's order (14 Dec 2026; it answers story question 155 with "no" for three items). Migrations `20261214000001`–`3`,
+tests `mvp3b_3_test.sql`. It supersedes the MVP3b.2 list and every injury row above.
+
+- **Owner only again:** the branch's payments (`payments_read`; a teacher still reads what they received themselves through
+  `payments_received`), stock movements, writing `class_schedules` and `class_sessions`, `generate_class_sessions`,
+  `import_students`, and other teachers' day claims (`day_claims_self`: since MVP3b.2 every teacher could read all of them).
+- **Teachers keep:** selling and slip review, adding one old student at a time, `set_session_teachers`, check-in for any class
+  of the branch, notices of their own branch.
+- **Important notice:** `notices.important`. `post_notice(…, p_important default false)` and `edit_notice(…, p_important default
+  null = keep)` refuse with `IMPORTANT_EXISTS` when another live important notice shows to the same parents (same branch, or
+  one of the two is for every branch), under an advisory lock. Whoever may post or edit a notice may mark it. The history
+  keeps `before_important`.
+- **Parents:** a fourth tab "แจ้งเตือน" (`/portal/notices`, not drawn in Figma) lists every live notice of their children's
+  branches and of the school, the important one first. The home page shows only the important one. Payment, pick-days and
+  waiting cards stay on the home page: they ask the parent to act.
+- **Injury records:** tables, functions, screens, texts and the three lines of the privacy notice are removed; the data is
+  deleted. `audit_logs` rows stay, with their labels. Health notes given at registration (`students.medical_notes`) are not
+  injury records and stay. Question 147 (lawyer) no longer applies.
+- **Words:** the role `admin` reads "เจ้าของ" on screen. The enum, the code and the consent texts are unchanged ("ครูและผู้ดูแล
+  ของสาขา" in the health consent is a versioned text).

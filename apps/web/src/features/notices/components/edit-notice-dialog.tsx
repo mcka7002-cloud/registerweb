@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { CheckboxField } from "@/features/admin/components/checkbox-field";
 import { thaiWeekdayDate } from "@/features/students/format";
 import { cn, errorKey, formatThaiDate } from "@/lib/utils";
 import { editNotice } from "../actions";
@@ -26,6 +27,7 @@ export function EditNoticeDialog({
   noticeId,
   body: savedBody,
   showUntil: savedUntil,
+  important: savedImportant,
   from,
   postedOn,
   today,
@@ -34,6 +36,7 @@ export function EditNoticeDialog({
   body: string;
   /** YYYY-MM-DD. */
   showUntil: string;
+  important: boolean;
   /** The card's heading for parents: "ประกาศจาก…". */
   from: string;
   /** The date shown on the card, already formatted. */
@@ -47,6 +50,7 @@ export function EditNoticeDialog({
   const [open, setOpen] = useState(false);
   const [body, setBody] = useState(savedBody);
   const [showUntil, setShowUntil] = useState(savedUntil);
+  const [important, setImportant] = useState(savedImportant);
   const [problems, setProblems] = useState<Problems>({});
   const [pending, startTransition] = useTransition();
 
@@ -59,6 +63,7 @@ export function EditNoticeDialog({
     if (next) {
       setBody(savedBody);
       setShowUntil(savedUntil);
+      setImportant(savedImportant);
       setProblems({});
     }
     setOpen(next);
@@ -70,12 +75,13 @@ export function EditNoticeDialog({
       body: length === 0 ? tc("errors.BODY_REQUIRED") : undefined,
       date: showUntil ? undefined : t("form.dateRequired"),
     };
-    if (!found.body && !found.date && body.trim() === savedBody && showUntil === savedUntil) found.form = tc("errors.NO_CHANGE");
+    const unchanged = body.trim() === savedBody && showUntil === savedUntil && important === savedImportant;
+    if (!found.body && !found.date && unchanged) found.form = tc("errors.NO_CHANGE");
     setProblems(found);
     if (found.body || found.date || found.form) return;
 
     startTransition(async () => {
-      const res = await editNotice({ notice_id: noticeId, body, show_until: showUntil });
+      const res = await editNotice({ notice_id: noticeId, body, show_until: showUntil, important });
       if (res.ok) {
         toast.success(t("edit.done"));
         setOpen(false);
@@ -154,9 +160,25 @@ export function EditNoticeDialog({
             />
           </Field>
 
+          <CheckboxField
+            id={`notice-edit-important-${noticeId}`}
+            label={t("form.important")}
+            checked={important}
+            onChange={(v) => {
+              setImportant(v);
+              clear("form");
+            }}
+          />
+
           <div className="grid gap-1.5">
             <p className="text-label font-medium">{t("form.previewLabel")}</p>
-            <NoticeCard from={from} body={body.trim() || t("form.previewEmpty")} muted={!body.trim()} date={postedOn} />
+            <NoticeCard
+              from={from}
+              tag={important ? t("important") : undefined}
+              body={body.trim() || t("form.previewEmpty")}
+              muted={!body.trim()}
+              date={postedOn}
+            />
           </div>
 
           <p className="text-meta text-muted-foreground">{t("edit.hint")}</p>

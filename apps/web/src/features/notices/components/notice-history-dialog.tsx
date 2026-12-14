@@ -33,7 +33,7 @@ export function NoticeHistoryDialog({ edits }: { edits: NoticeEdit[] }) {
                 {t("by", { name: e.editedByName ?? t("someone"), when: formatThaiDateTimeText(e.editedAt) })}
               </p>
               <div className="grid gap-0.5">
-                <p className="text-meta text-muted-foreground">{t("before")}</p>
+                <p className="text-meta text-muted-foreground">{e.beforeImportant ? t("beforeImportant") : t("before")}</p>
                 <blockquote className="rounded-md bg-muted p-3.5 text-label break-words whitespace-pre-line">{e.beforeBody}</blockquote>
               </div>
               {e.beforeShowUntil ? (

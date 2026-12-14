@@ -276,13 +276,11 @@ select pg_temp.check((select count(*) from public.audit_logs where action = 'req
 -- ============================================================
 -- #37 นำเข้าผู้เรียนจาก CSV
 -- ============================================================
-select pg_temp.as_user('a0000000-0000-0000-0000-000000000004');   -- ครูสาขาอื่น
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000002');   -- ครู BKK
 set local role authenticated;
 select pg_temp.check(pg_temp.err($q$select public.import_students('b0000000-0000-0000-0000-000000000001', '[]', false)$q$) = 'FORBIDDEN',
-  'ครูสาขาอื่นนำเข้าที่ BKK ไม่ได้');
-select pg_temp.as_user('a0000000-0000-0000-0000-000000000002');
-select pg_temp.check(pg_temp.err($q$select public.import_students('b0000000-0000-0000-0000-000000000002', '[]', false)$q$) = 'FORBIDDEN',
-  'ครู BKK นำเข้าสาขาอื่นไม่ได้ (นำเข้าสาขาตัวเองได้ ดูข้างล่าง)');
+  'ครูนำเข้าไม่ได้ แม้สาขาตัวเอง (MVP3b.3)');
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000001');   -- เจ้าของ
 select pg_temp.check(pg_temp.err(format('select public.import_students(%L, %L, false)', 'b0000000-0000-0000-0000-000000000001',
   (select jsonb_agg('{}'::jsonb) from generate_series(1, 501)))) = 'TOO_MANY', 'เกิน 500 แถว TOO_MANY');
 select public.import_students('b0000000-0000-0000-0000-000000000001', $j$[
@@ -314,7 +312,7 @@ select pg_temp.check((select birth_date = '2012-03-15' and gender = 'male' and b
   from public.students where code = 'OLD-001'), 'แปลงวันที่ พ.ศ. / เพศ / สาย / วันหมดสมาชิก');
 select pg_temp.check((select phones = array['0812345678'] and relation = 'แม่' from public.guardians g
   join public.students s on s.id = g.student_id where s.code = 'OLD-001'), 'สร้างผู้ปกครอง + เบอร์ตัวเลขล้วน');
-select pg_temp.check((select waive_reason = 'นำเข้าข้อมูลเดิม' and waived_by = 'a0000000-0000-0000-0000-000000000002'
+select pg_temp.check((select waive_reason = 'นำเข้าข้อมูลเดิม' and waived_by = 'a0000000-0000-0000-0000-000000000001'
   from public.memberships m join public.students s on s.id = m.student_id where s.code = 'OLD-001'), 'สมาชิกนำเข้าบันทึกเป็นยกเว้นโดยผู้นำเข้า');
 select pg_temp.check((select code ~ '^S\d{5}$' and belt_rank_id = 3 from public.students where first_name = 'สมหญิง'),
   'ไม่มีรหัสเดิม → ได้รหัส S ใหม่');

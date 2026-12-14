@@ -36,8 +36,7 @@
     "trial": "ทดลองเรียน",
     "age": "อายุ {years} ปี",
     "assess": "ประเมิน",
-    "assessed": "ประเมินแล้ว",
-    "injury": "บันทึกการบาดเจ็บ"
+    "assessed": "ประเมินแล้ว"
   },
   "roster": {
     "back": "กลับไปหน้าคลาสเรียน",
@@ -62,8 +61,7 @@
     "recordedBy": "บันทึกโดย {name} · {time} น.",
     "voided": "ยกเลิกแล้ว",
     "voidReason": "ยกเลิกโดย {name}: {reason}",
-    "unknownPerson": "ไม่ทราบชื่อ",
-    "injury": "บันทึกการบาดเจ็บ"
+    "unknownPerson": "ไม่ทราบชื่อ"
   },
   "bookingStatus": {
     "booked": "จองแล้ว",
@@ -111,7 +109,7 @@
     "save": "บันทึก",
     "saved": "บันทึกครูประจำคลาสแล้ว ({count} คลาส)",
     "roles": {
-      "admin": "ผู้ดูแลระบบ",
+      "admin": "เจ้าของ",
       "branch_manager": "ผู้จัดการสาขา",
       "teacher": "ครู"
     }

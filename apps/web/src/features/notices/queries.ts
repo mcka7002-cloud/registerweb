@@ -29,39 +29,62 @@ export interface ParentNotice {
   /** null = posted for every branch ("ประกาศจากโรงเรียน"). */
   branchName: string | null;
   body: string;
+  important: boolean;
   createdAt: string;
 }
 
-/**
- * M2d: the notices a parent sees for one student: that student's branch and the all-branch ones, newest first.
+const PARENT_COLS = "id, body, important, created_at, branches(name)";
+type ParentRow = { id: string; body: string; important: boolean; created_at: string; branches: unknown };
+
+const toParentNotice = (n: ParentRow): ParentNotice => ({
+  id: n.id,
+  branchName: (n.branches as { name: string } | null)?.name ?? null,
+  body: n.body,
+  important: n.important,
+  createdAt: n.created_at,
+});
+
+/*
  * Which notices are live (not taken down, not past `show_until`) and whose they are is decided by the RLS policy
- * `notices_customer`.
+ * `notices_customer`: the branches of the parent's children and the all-branch ones.
  */
-export async function listParentNotices(studentId: string): Promise<ParentNotice[]> {
+
+/**
+ * Parent home (M2d): the important notice of the selected student's branch or of every branch. The database allows one
+ * at a time for the same parents, so this is one card or none.
+ */
+export async function listImportantNotices(studentId: string): Promise<ParentNotice[]> {
   const supabase = await createClient();
-  const { data: student, error: studentError } = await supabase
-    .from("students")
-    .select("branch_id, branches(name)")
-    .eq("id", studentId)
-    .maybeSingle();
-  if (studentError) console.error("[listParentNotices] student", studentError);
+  const { data: student, error: studentError } = await supabase.from("students").select("branch_id").eq("id", studentId).maybeSingle();
+  if (studentError) console.error("[listImportantNotices] student", studentError);
   if (!student) return [];
 
   const { data, error } = await supabase
     .from("notices")
-    .select("id, branch_id, body, created_at")
+    .select(PARENT_COLS)
+    .eq("important", true)
     .or(`branch_id.is.null,branch_id.eq.${student.branch_id}`)
+    .order("created_at", { ascending: false })
+    .order("id");
+  if (error) {
+    console.error("[listImportantNotices]", error);
+    return [];
+  }
+  return (data ?? []).map(toParentNotice);
+}
+
+/** The "แจ้งเตือน" tab: every live notice for any of the parent's children, important ones first, then newest first. */
+export async function listParentNotices(): Promise<ParentNotice[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("notices")
+    .select(PARENT_COLS)
+    .order("important", { ascending: false })
     .order("created_at", { ascending: false })
     .order("id");
   if (error) {
     console.error("[listParentNotices]", error);
     return [];
   }
-  const branchName = (student.branches as { name: string } | null)?.name ?? null;
-  return (data ?? []).map((n) => ({
-    id: n.id,
-    branchName: n.branch_id ? branchName : null,
-    body: n.body,
-    createdAt: n.created_at,
-  }));
+  return (data ?? []).map(toParentNotice);
 }
