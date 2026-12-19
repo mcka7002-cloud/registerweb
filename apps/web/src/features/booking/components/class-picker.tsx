@@ -7,7 +7,7 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { formatClassDay } from "@/features/portal/format";
 import { timeRange } from "@/lib/class-label";
 import { cn } from "@/lib/utils";
-import { blockOf, repeatWeekly, seriesOf, unrepeatWeekly, type BookedSlot, type PickContext, type Slot } from "../pick";
+import { blockOf, canRepeat, repeatWeekly, seriesOf, unrepeatWeekly, type BookedSlot, type PickContext, type Slot } from "../pick";
 import { BookingCalendar, type CalendarMark } from "./booking-calendar";
 import { TickBox } from "./portal-parts";
 
@@ -131,7 +131,7 @@ export function ClassPicker({
                     {block !== "booked" && s.full ? <StatusPill tone="warn">{t("full")}</StatusPill> : null}
                     {s.note ? <StatusPill tone="gold">{s.note}</StatusPill> : null}
                   </label>
-                  {on && series.length > 1 ? (
+                  {on && canRepeat(s.id, ctx) ? (
                     <label className="flex min-h-11 cursor-pointer items-center gap-3 border-t px-3.5 text-meta">
                       <Repeat className="size-[18px] shrink-0 text-muted-foreground" aria-hidden />
                       <span className="min-w-0 flex-1">{t("repeatFor", { time })}</span>

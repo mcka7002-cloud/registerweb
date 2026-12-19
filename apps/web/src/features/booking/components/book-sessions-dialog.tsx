@@ -101,7 +101,7 @@ export function BookSessionsDialog({
           {t("book")}
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[640px]">
+      <DialogContent className="max-h-[90vh] grid-cols-[minmax(0,1fr)] overflow-y-auto sm:max-w-[640px]">
         <DialogHeader>
           <DialogTitle>{t("bookTitle")}</DialogTitle>
           <DialogDescription>{t("bookHint")}</DialogDescription>
@@ -110,7 +110,7 @@ export function BookSessionsDialog({
           <p className="text-sm text-muted-foreground">{t("noPackages")}</p>
         ) : (
           <>
-            <div className="grid gap-2">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
               <Label>{t("pickPackage")}</Label>
               <Select
                 value={packageId}

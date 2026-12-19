@@ -155,7 +155,7 @@ export function ChangeRegularDialog({
           {t("change")}
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[640px]">
+      <DialogContent className="max-h-[90vh] grid-cols-[minmax(0,1fr)] overflow-y-auto sm:max-w-[640px]">
         <DialogHeader>
           <DialogTitle>{t("dialogTitle", { name: studentName })}</DialogTitle>
           <DialogDescription className="sr-only">{t("hint", { count: days, types: pkg?.types ?? "" })}</DialogDescription>

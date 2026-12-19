@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blockOf, repeatWeekly, unrepeatWeekly, type PickContext, type Slot } from "./pick";
+import { blockOf, canRepeat, repeatWeekly, unrepeatWeekly, type PickContext, type Slot } from "./pick";
 
 const slot = (id: string, class_date: string, from: string, to: string): Slot => ({
   id,
@@ -68,5 +68,17 @@ describe("repeatWeekly", () => {
 describe("unrepeatWeekly", () => {
   it("removes only that series after the chosen class", () => {
     expect(unrepeatWeekly("m1", all, ["m1", "w1", "m2", "m3"])).toEqual(["m1", "w1"]);
+  });
+});
+
+describe("canRepeat", () => {
+  const booked = (id: string, class_date: string) => ({ class_session_id: id, class_date, starts_at: "17:00:00", ends_at: "18:00:00", counts: true });
+  it("is false when every later week is already booked, or there is none", () => {
+    expect(canRepeat("m1", ctx({ booked: [booked("m2", "2027-01-11"), booked("m3", "2027-01-18")] }))).toBe(false);
+    expect(canRepeat("w1", ctx())).toBe(false);
+  });
+  it("is true while a later week can still be picked or is picked", () => {
+    expect(canRepeat("m1", ctx({ booked: [booked("m2", "2027-01-11")] }))).toBe(true);
+    expect(canRepeat("m1", ctx({ picked: ["m1", "m2", "m3"] }))).toBe(true);
   });
 });

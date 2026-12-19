@@ -80,6 +80,11 @@ export function repeatWeekly<S extends Slot>(slotId: string, ctx: PickContext<S>
   return { picked, skipped };
 }
 
+/** Whether "ทำซ้ำทุกสัปดาห์" has anything to do: a later class of the series that is not booked yet. */
+export function canRepeat<S extends Slot>(slotId: string, ctx: PickContext<S>): boolean {
+  return seriesOf(slotId, ctx.all).some((s) => s.id !== slotId && !ctx.booked.some((x) => x.class_session_id === s.id));
+}
+
 /** Takes the series off again, keeping the class it was repeated from. */
 export function unrepeatWeekly<S extends Slot>(slotId: string, all: readonly S[], picked: readonly string[]): string[] {
   const rest = new Set(seriesOf(slotId, all).map((s) => s.id));
