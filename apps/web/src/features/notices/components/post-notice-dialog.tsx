@@ -5,10 +5,10 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { CircleAlert } from "lucide-react";
 import { toast } from "sonner";
+import { DateField } from "@/components/ui/date-field";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CheckboxField } from "@/features/admin/components/checkbox-field";
 import { thaiWeekdayDate } from "@/features/students/format";
@@ -168,17 +168,16 @@ export function PostNoticeDialog({
           </Field>
 
           <Field label={t("form.showUntil")} htmlFor="notice-until" required hint={dateHint} error={problems.date}>
-            <Input
+            <DateField
               id="notice-until"
-              type="date"
               min={range.min}
               max={range.max}
               value={showUntil}
               aria-required
               aria-invalid={problems.date ? true : undefined}
               aria-describedby={problems.date ? "notice-until-error" : "notice-until-hint"}
-              onChange={(e) => {
-                setShowUntil(e.target.value);
+              onValueChange={(v) => {
+                setShowUntil(v);
                 clear("date", "form");
               }}
             />

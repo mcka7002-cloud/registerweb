@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { addDays } from "@registerweb/domain";
+import { DateField } from "@/components/ui/date-field";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -168,6 +169,11 @@ function OldStudentForm({
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => set(field, e.target.value),
     autoComplete: "off",
   });
+  const dateInput = (field: OldStudentField) => ({
+    ...control(field),
+    value: form[field],
+    onValueChange: (value: string) => set(field, value),
+  });
   const field = (name: OldStudentField | "branch") => ({ label: t(`fields.${name}`), htmlFor: `old-${name}`, error: errors[name] });
 
   return (
@@ -198,7 +204,7 @@ function OldStudentForm({
               </Select>
             </Field>
             <Field {...field("birth_date")} required>
-              <Input {...input("birth_date")} type="date" max={today} />
+              <DateField {...dateInput("birth_date")} max={today} />
             </Field>
             <Field {...field("first_name")} required>
               <Input {...input("first_name")} maxLength={100} />
@@ -228,7 +234,7 @@ function OldStudentForm({
               <Input {...input("exam_count")} inputMode="numeric" maxLength={3} />
             </Field>
             <Field {...field("membership_expires_on")} hint={t("membershipHint")}>
-              <Input {...input("membership_expires_on")} type="date" />
+              <DateField {...dateInput("membership_expires_on")} />
             </Field>
           </div>
         </Card>
@@ -271,7 +277,7 @@ function OldStudentForm({
                   date: formatThaiDate(addDays(today, chosen.days - 1)),
                 })}
               >
-                <Input {...input("package_expires_on")} type="date" min={today} max={addDays(today, chosen.days - 1)} />
+                <DateField {...dateInput("package_expires_on")} min={today} max={addDays(today, chosen.days - 1)} />
               </Field>
             </div>
           ) : null}

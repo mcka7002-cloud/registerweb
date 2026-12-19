@@ -5,9 +5,9 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { CircleAlert } from "lucide-react";
 import { toast } from "sonner";
+import { DateField } from "@/components/ui/date-field";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -227,13 +227,12 @@ export function ChangeRegularDialog({
 
         <div className="grid gap-2">
           <Label htmlFor="regular-from">{t("from")}</Label>
-          <Input
+          <DateField
             id="regular-from"
-            type="date"
             min={today}
             max={pkg?.lastDay ?? undefined}
             value={from}
-            onChange={(e) => choose(pkg, picked, e.target.value)}
+            onValueChange={(v) => choose(pkg, picked, v)}
             className="sm:w-60"
           />
         </div>

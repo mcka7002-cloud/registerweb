@@ -1,4 +1,19 @@
 {
+  "picker": {
+    "calendar": "ปฏิทิน",
+    "datePlaceholder": "เลือกวันที่",
+    "previousMonth": "เดือนก่อนหน้า",
+    "nextMonth": "เดือนถัดไป",
+    "month": "เดือน",
+    "year": "ปี",
+    "today": "วันนี้",
+    "clear": "ล้าง",
+    "time": "เลือกเวลา",
+    "timePlaceholder": "เลือกเวลา",
+    "hour": "ชั่วโมง",
+    "minute": "นาที",
+    "done": "เสร็จ"
+  },
   "app": {
     "name": "RegisterWeb",
     "tagline": "ระบบโรงเรียนเทควันโด",

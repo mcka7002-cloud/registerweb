@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { ChevronLeft, ChevronRight, CircleAlert } from "lucide-react";
+import { DateField } from "@/components/ui/date-field";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { StatusPill } from "@/components/ui/status-pill";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { DataTable, TD, TH } from "@/features/admin/components/data-table";
@@ -44,13 +44,13 @@ export default async function AuditPage({
 
       <form
         method="get"
-        className="mb-6 grid gap-4 rounded-2xl border bg-card p-6 sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto] lg:items-end"
+        className="mb-6 grid gap-4 rounded-2xl border bg-card p-6 sm:grid-cols-2 xl:grid-cols-[repeat(4,minmax(0,1fr))_auto] xl:items-end"
       >
         <Field label={t("from")} htmlFor="from">
-          <Input id="from" name="from" type="date" defaultValue={filters.from} />
+          <DateField key={filters.from} id="from" name="from" defaultValue={filters.from} />
         </Field>
         <Field label={t("to")} htmlFor="to">
-          <Input id="to" name="to" type="date" defaultValue={filters.to} />
+          <DateField key={filters.to} id="to" name="to" defaultValue={filters.to} />
         </Field>
         <Field label={t("branch")} htmlFor="branch">
           <select id="branch" name="branch" defaultValue={filters.branch ?? ""} className={SELECT_CLASS}>

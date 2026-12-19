@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { TimeField } from "@/components/ui/time-field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { addSchedule, generateSessions, setScheduleActive, updateScheduleKind } from "../actions";
 import type { ScheduleRow } from "../queries";
@@ -103,10 +103,10 @@ export function AddScheduleDialog({ branchId }: { branchId: string }) {
           </Field>
           <div className="grid items-start gap-4 sm:grid-cols-2">
             <Field label={t("startsAt")} htmlFor="s-start">
-              <Input id="s-start" type="time" required value={startsAt} onChange={(e) => setStartsAt(e.target.value)} />
+              <TimeField id="s-start" required value={startsAt} onValueChange={setStartsAt} />
             </Field>
             <Field label={t("endsAt")} htmlFor="s-end">
-              <Input id="s-end" type="time" required value={endsAt} onChange={(e) => setEndsAt(e.target.value)} />
+              <TimeField id="s-end" required value={endsAt} onValueChange={setEndsAt} />
             </Field>
           </div>
           <ScheduleKindFields value={kind} onChange={setKind} />

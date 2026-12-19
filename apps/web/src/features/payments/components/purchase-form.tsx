@@ -122,7 +122,7 @@ export function PurchaseForm({
   const [failure, setFailure] = useState<Failure>(null);
   const [pickedDate, setPickedDate] = useState<string | null>(null);
   const [showDateError, setShowDateError] = useState(false);
-  const dateRef = useRef<HTMLInputElement>(null);
+  const dateRef = useRef<HTMLButtonElement>(null);
   const previewRef = useRef<HTMLCanvasElement>(null);
   const [previewReady, setPreviewReady] = useState(false);
 
