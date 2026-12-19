@@ -17,13 +17,14 @@ export interface BranchRow {
   vat_rate: number;
   promptpay_id: string | null;
   bank_account: string | null;
+  old_student_kiosk_enabled: boolean;
 }
 
 export async function listBranches(): Promise<BranchRow[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("branches")
-    .select("id, code, name, address, tax_id, legal_name, tax_branch_code, branch_settings(vat_enabled, vat_inclusive, vat_rate, promptpay_id, bank_account)")
+    .select("id, code, name, address, tax_id, legal_name, tax_branch_code, branch_settings(vat_enabled, vat_inclusive, vat_rate, promptpay_id, bank_account, old_student_kiosk_enabled)")
     .order("code");
   if (error) console.error("[listBranches]", error);
   return (data ?? []).map((b) => {
@@ -41,6 +42,7 @@ export async function listBranches(): Promise<BranchRow[]> {
       vat_rate: Number(s?.vat_rate ?? 7),
       promptpay_id: s?.promptpay_id ?? null,
       bank_account: s?.bank_account ?? null,
+      old_student_kiosk_enabled: s?.old_student_kiosk_enabled ?? false,
     };
   });
 }
@@ -50,7 +52,7 @@ export async function getBranch(id: string): Promise<(BranchRow & { updated_at: 
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("branches")
-    .select("id, code, name, address, tax_id, legal_name, tax_branch_code, branch_settings(vat_enabled, vat_inclusive, vat_rate, promptpay_id, bank_account, updated_at)")
+    .select("id, code, name, address, tax_id, legal_name, tax_branch_code, branch_settings(vat_enabled, vat_inclusive, vat_rate, promptpay_id, bank_account, old_student_kiosk_enabled, updated_at)")
     .eq("id", id)
     .maybeSingle();
   if (error) console.error("[getBranch]", error);
@@ -69,6 +71,7 @@ export async function getBranch(id: string): Promise<(BranchRow & { updated_at: 
     vat_rate: Number(s?.vat_rate ?? 7),
     promptpay_id: s?.promptpay_id ?? null,
     bank_account: s?.bank_account ?? null,
+    old_student_kiosk_enabled: s?.old_student_kiosk_enabled ?? false,
     updated_at: s?.updated_at ?? null,
   };
 }

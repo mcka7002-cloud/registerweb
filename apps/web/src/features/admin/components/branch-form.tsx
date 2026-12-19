@@ -29,6 +29,7 @@ const EMPTY: BranchRow = {
   vat_rate: 7,
   promptpay_id: "",
   bank_account: "",
+  old_student_kiosk_enabled: false,
 };
 
 /**
@@ -84,6 +85,7 @@ export function BranchForm({
           vat_rate: Number(form.vat_rate),
           promptpay_id: form.promptpay_id ?? "",
           bank_account: form.bank_account ?? "",
+          old_student_kiosk_enabled: form.old_student_kiosk_enabled,
         }),
       (data) => {
         toast.success(tc("status.saved"));
@@ -185,6 +187,17 @@ export function BranchForm({
               onChange={(e) => set("bank_account", e.target.value)}
             />
           </Field>
+        </fieldset>
+
+        <fieldset className="mt-2 grid gap-2 border-t pt-5">
+          <legend className="float-left mb-1 w-full text-meta font-semibold">{t("kioskSection")}</legend>
+          <CheckboxField
+            id="b-kiosk-old"
+            label={t("kioskOldStudent")}
+            checked={form.old_student_kiosk_enabled}
+            onChange={(v) => set("old_student_kiosk_enabled", v)}
+          />
+          <p className="text-meta text-muted-foreground">{t("kioskOldStudentHint")}</p>
         </fieldset>
 
         <div className="mt-2 flex flex-wrap items-center gap-3">

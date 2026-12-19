@@ -237,14 +237,14 @@ isOneToOne: false
                   ]
                 },"branch_settings": {
                   Row: {
-                    "bank_account": string | null,"branch_id": string,"promptpay_id": string | null,"updated_at": string,"vat_enabled": boolean,"vat_inclusive": boolean,"vat_rate": number
+                    "bank_account": string | null,"branch_id": string,"old_student_kiosk_enabled": boolean,"promptpay_id": string | null,"updated_at": string,"vat_enabled": boolean,"vat_inclusive": boolean,"vat_rate": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "bank_account"?: string | null,"branch_id": string,"promptpay_id"?: string | null,"updated_at"?: string,"vat_enabled"?: boolean,"vat_inclusive"?: boolean,"vat_rate"?: number
+                    "old_student_kiosk_enabled"?: boolean,"bank_account"?: string | null,"branch_id": string,"promptpay_id"?: string | null,"updated_at"?: string,"vat_enabled"?: boolean,"vat_inclusive"?: boolean,"vat_rate"?: number
                   }
                   Update: {
-                    "bank_account"?: string | null,"branch_id"?: string,"promptpay_id"?: string | null,"updated_at"?: string,"vat_enabled"?: boolean,"vat_inclusive"?: boolean,"vat_rate"?: number
+                    "old_student_kiosk_enabled"?: boolean,"bank_account"?: string | null,"branch_id"?: string,"promptpay_id"?: string | null,"updated_at"?: string,"vat_enabled"?: boolean,"vat_inclusive"?: boolean,"vat_rate"?: number
                   }
                   Relationships: [
                     {
@@ -1345,14 +1345,14 @@ isOneToOne: false
                   ]
                 },"registrations": {
                   Row: {
-                    "account_id": string | null,"branch_id": string,"consent_version": string | null,"created_at": string,"health_consent": boolean,"id": string,"payload": NonNullable<Json>,"pdpa_consent": boolean,"publish_consent": boolean,"reject_reason": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"status": Database["public"]['Enums']["registration_status"],"student_id": string | null,"trial_at": string | null,"trial_attended_at": string | null,"trial_notes": Json | null,"trial_session_id": string | null
+                    "account_id": string | null,"branch_id": string,"consent_version": string | null,"created_at": string,"health_consent": boolean,"id": string,"old_student": boolean,"payload": NonNullable<Json>,"pdpa_consent": boolean,"publish_consent": boolean,"reject_reason": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"status": Database["public"]['Enums']["registration_status"],"student_id": string | null,"trial_at": string | null,"trial_attended_at": string | null,"trial_notes": Json | null,"trial_session_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "account_id"?: string | null,"branch_id": string,"consent_version"?: string | null,"created_at"?: string,"health_consent"?: boolean,"id"?: string,"payload": NonNullable<Json>,"pdpa_consent": boolean,"publish_consent"?: boolean,"reject_reason"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["registration_status"],"student_id"?: string | null,"trial_at"?: string | null,"trial_attended_at"?: string | null,"trial_notes"?: Json | null,"trial_session_id"?: string | null
+                    "account_id"?: string | null,"branch_id": string,"consent_version"?: string | null,"created_at"?: string,"health_consent"?: boolean,"id"?: string,"old_student"?: boolean,"payload": NonNullable<Json>,"pdpa_consent": boolean,"publish_consent"?: boolean,"reject_reason"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["registration_status"],"student_id"?: string | null,"trial_at"?: string | null,"trial_attended_at"?: string | null,"trial_notes"?: Json | null,"trial_session_id"?: string | null
                   }
                   Update: {
-                    "account_id"?: string | null,"branch_id"?: string,"consent_version"?: string | null,"created_at"?: string,"health_consent"?: boolean,"id"?: string,"payload"?: NonNullable<Json>,"pdpa_consent"?: boolean,"publish_consent"?: boolean,"reject_reason"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["registration_status"],"student_id"?: string | null,"trial_at"?: string | null,"trial_attended_at"?: string | null,"trial_notes"?: Json | null,"trial_session_id"?: string | null
+                    "account_id"?: string | null,"branch_id"?: string,"consent_version"?: string | null,"created_at"?: string,"health_consent"?: boolean,"id"?: string,"old_student"?: boolean,"payload"?: NonNullable<Json>,"pdpa_consent"?: boolean,"publish_consent"?: boolean,"reject_reason"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["registration_status"],"student_id"?: string | null,"trial_at"?: string | null,"trial_attended_at"?: string | null,"trial_notes"?: Json | null,"trial_session_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -1946,6 +1946,12 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "kiosk_claim":
+{ Args: { "p_branch": string }; Returns: Json
+                           },
+"kiosk_student_info":
+{ Args: { "p_token": string }; Returns: Json
+                           },
+"kiosk_students":
 { Args: { "p_branch": string }; Returns: Json
                            },
 "link_parent":

@@ -1,14 +1,16 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth";
 import type { Json } from "@/lib/database.types";
 import { putFile } from "@/lib/files/store";
 import { reportError } from "@/lib/report-error";
+import { callRpc } from "@/lib/rpc";
 import { createClient } from "@/lib/supabase/server";
 import { CONSENT_VERSION } from "./consent";
 import {
-  FORM_FIELDS,
+  formValues,
   PHOTO_MAX_BYTES,
   PHOTO_TYPES,
   photoType,
@@ -16,9 +18,6 @@ import {
   type RegisterResult,
   type RegistrationField,
 } from "./schema";
-
-/** A box that is not ticked sends nothing, so it stays undefined; every other missing field counts as empty text. */
-const CHECKBOXES = new Set<string>(["pdpa_consent", "health_consent", "publish_consent"]);
 
 /** The database has the same rules (triggers `registrations_health` and `registrations_contacts`): what to mark for each. */
 const DB_REFUSALS: Record<string, RegistrationField[]> = {
@@ -32,12 +31,7 @@ const DB_REFUSALS: Record<string, RegistrationField[]> = {
 export async function submitRegistration(_prev: RegisterResult | null, formData: FormData): Promise<RegisterResult> {
   const me = await requireRole();
 
-  const raw: Record<string, string> = {};
-  for (const key of FORM_FIELDS) {
-    const value = formData.get(key);
-    if (typeof value === "string") raw[key] = value;
-    else if (!CHECKBOXES.has(key)) raw[key] = "";
-  }
+  const raw = formValues(formData);
 
   // An empty file input arrives as a File with size 0: treat it as "no photo".
   const photoEntry = formData.get("photo");
@@ -83,6 +77,25 @@ export async function submitRegistration(_prev: RegisterResult | null, formData:
     photo_path,
     ...f.contacts,
   } satisfies Json;
+
+  // From the QR of "นักเรียนเดิม": the database takes the names and branch from the entry and uses the link up.
+  const invite = formData.get("invite_token");
+  if (typeof invite === "string" && invite !== "") {
+    const res = await callRpc<{ id: string }>("submit_kiosk_registration", {
+      p_token: invite,
+      p_payload: payload,
+      p_health: f.health_consent === "on",
+      p_publish: f.publish_consent === "on",
+      p_version: CONSENT_VERSION,
+    });
+    if (!res.ok) {
+      const fields = DB_REFUSALS[res.code];
+      return fields ? { ok: false, code: "INVALID_INPUT", fields } : { ok: false, code: res.code };
+    }
+    revalidatePath("/register");
+    // From the server: the link is used up now, so this page, rendered again, would say the QR no longer works.
+    redirect(`/register/sent/${res.data.id}?old=1`);
+  }
 
   const { data, error } = await supabase
     .from("registrations")

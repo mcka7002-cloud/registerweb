@@ -21,11 +21,12 @@ function isPublicPath(pathname: string): boolean {
 }
 
 /**
- * The link in the QR that connects a parent to a child (docs/mvp3a/contracts.md). A signed-out parent signs in with Google
+ * The link in the school's QR: `/claim/<token>` connects a parent to a child (docs/mvp3a/contracts.md), `/apply/<token>` is
+ * the application of an existing student (docs/kiosk-old-student/contracts.md). A signed-out parent signs in with Google
  * first; this cookie brings them back to the link, because the OAuth callback always returns to `/`.
  */
 export const CLAIM_COOKIE = "rw_claim";
-const CLAIM_PATH = /^\/claim\/([0-9a-f]{32})$/;
+export const CLAIM_PATH = /^\/(?:claim|apply)\/[0-9a-f]{32}$/;
 const CLAIM_COOKIE_SECONDS = 15 * 60;
 
 /** Refreshes the Supabase session cookie and sends signed-out users to /login (official @supabase/ssr pattern). */
@@ -60,7 +61,7 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     url.search = "";
     const redirect = NextResponse.redirect(url);
     response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
-    const claim = CLAIM_PATH.exec(request.nextUrl.pathname)?.[1];
+    const claim = CLAIM_PATH.test(request.nextUrl.pathname) ? request.nextUrl.pathname : null;
     if (claim) {
       redirect.cookies.set(CLAIM_COOKIE, claim, {
         httpOnly: true,

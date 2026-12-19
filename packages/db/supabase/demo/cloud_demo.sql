@@ -136,6 +136,7 @@ begin
         promptpay_id = coalesce(excluded.promptpay_id, public.branch_settings.promptpay_id),
         bank_account = coalesce(excluded.bank_account, public.branch_settings.bank_account),
         updated_at = now();
+  update public.branch_settings set old_student_kiosk_enabled = true where branch_id = v_branch;   -- #117
 
   insert into public.class_schedules (branch_id, weekday, starts_at, ends_at, capacity)
   select v_branch, s.weekday, s.starts_at, s.ends_at, 30

@@ -6,6 +6,8 @@ import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { SegmentedLinks } from "@/components/ui/segmented";
 import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
+import { listBelts } from "@/features/claim/queries";
+import { listCarryPackages } from "@/features/import/queries";
 import { isAdult } from "@/features/register/age";
 import { BookTrialDialog } from "@/features/trial/components/book-trial-dialog";
 import { RejectTrialDialog } from "@/features/trial/components/reject-trial-dialog";
@@ -117,6 +119,10 @@ async function RegistrationDetail({ id }: { id: string }) {
   if (!reg) return <EmptyState title={t("review.notFound")} />;
 
   const open = reg.status === "pending" || reg.status === "trial_booked";
+  const oldStudent =
+    open && reg.old_student
+      ? await Promise.all([listBelts(), listCarryPackages(reg.branch_id)]).then(([belts, packages]) => ({ belts, packages }))
+      : undefined;
   const sessions = open && trial ? await listUpcomingSessions(trial.branchId) : [];
   const recommendedTemplateId = trial?.notes?.recommended_template_id ?? null;
   const { guardians, photo_path, ...fields } = reg.payload;
@@ -207,7 +213,7 @@ async function RegistrationDetail({ id }: { id: string }) {
         </section>
       </div>
 
-      {open && trial ? (
+      {open && trial && !reg.old_student ? (
         <section className="grid grid-cols-[minmax(0,1fr)] gap-3 border-t pt-6" aria-labelledby={`trial-${reg.id}`}>
           <h3 id={`trial-${reg.id}`} className="text-card-title font-semibold">
             {tt("book.inlineTitle")}
@@ -240,17 +246,18 @@ async function RegistrationDetail({ id }: { id: string }) {
       ) : null}
 
       {open ? (
-        <details id="approve" open={reg.status === "trial_booked"} className="group scroll-mt-6 border-t pt-6">
+        <details id="approve" open={reg.status === "trial_booked" || reg.old_student} className="group scroll-mt-6 border-t pt-6">
           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-card-title font-semibold [&::-webkit-details-marker]:hidden">
             <ChevronRight className="size-5 transition-transform group-open:rotate-90" aria-hidden />
             {t("review.approveTitle")}
           </summary>
-          <p className="mb-4 text-meta text-muted-foreground">{t("review.approveHint")}</p>
+          <p className="mb-4 text-meta text-muted-foreground">{t(reg.old_student ? "review.approveHintOld" : "review.approveHint")}</p>
           <ApproveForm
             registrationId={reg.id}
             payload={reg.payload}
             healthConsent={reg.health_consent}
             recommendedTemplateId={recommendedTemplateId}
+            oldStudent={oldStudent}
           />
         </details>
       ) : (

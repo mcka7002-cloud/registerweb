@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Check } from "lucide-react";
 import { toast } from "sonner";
+import { ConfirmReview, type ReviewSection } from "@/components/confirm-review";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
@@ -13,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { ErrorBox } from "@/features/portal/components/screen-parts";
 import { cn, errorKey } from "@/lib/utils";
 import { claimStudent } from "../actions";
-import type { ClaimField, ClaimInfo } from "../details";
+import { CLAIM_FIELDS, claimDetails, type ClaimField, type ClaimInfo } from "../details";
 
 const GROUP = "gap-4 p-5";
 const GROUP_TITLE = "font-sans text-card-title font-semibold";
@@ -95,6 +96,8 @@ export function ClaimForm({ token, info }: { token: string; info: ClaimInfo }) {
   const [wrong, setWrong] = useState<ReadonlySet<ClaimField>>(new Set());
   const [problem, setProblem] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  /** Set by the submit button when every field is right; the form stays on the page, hidden. */
+  const [review, setReview] = useState<FormData | null>(null);
 
   /** The consent texts of the application form (features/register/consent.ts); an adult reads them in the first person. */
   const consent = (key: "pdpaTitle" | "pdpa" | "healthTitle" | "health" | "publishTitle" | "publish") =>
@@ -114,12 +117,25 @@ export function ClaimForm({ token, info }: { token: string; info: ClaimInfo }) {
     e.preventDefault();
     if (pending) return;
     const data = new FormData(e.currentTarget);
+    const parsed = claimDetails(values(data), info);
+    if (!parsed.ok) {
+      refuse("INVALID_INPUT", parsed.fields);
+      return;
+    }
+    setWrong(new Set());
+    setProblem(null);
+    setReview(data);
+    window.scrollTo({ top: 0 });
+  }
+
+  function send(data: FormData) {
     startTransition(async () => {
       let res: Awaited<ReturnType<typeof claimStudent>>;
       try {
         res = await claimStudent(token, data);
       } catch (err) {
         console.error("[ClaimForm]", err);
+        setReview(null);
         refuse("NETWORK", []);
         return;
       }
@@ -135,8 +151,49 @@ export function ClaimForm({ token, info }: { token: string; info: ClaimInfo }) {
         router.refresh();
         return;
       }
+      setReview(null);
       refuse(res.code, res.fields);
     });
+  }
+
+  const values = (data: FormData) => {
+    const raw: Partial<Record<ClaimField, string>> = {};
+    for (const f of CLAIM_FIELDS) {
+      const value = data.get(f);
+      if (typeof value === "string") raw[f] = value.trim();
+    }
+    return raw;
+  };
+
+  function sections(data: FormData): ReviewSection[] {
+    const v = values(data);
+    const row = (name: ClaimField, label = t(`fields.${name}`)): [string, string] => [label, v[name] ?? ""];
+    const agreed = (name: ConsentField) => (v[name] === "on" ? tRoot("register.review.agreed") : tRoot("register.review.notAgreed"));
+    const student: [string, string][] = [
+      [t("reviewName"), info.name],
+      ...(info.needs_names ? [row("first_name_en"), row("last_name_en")] : []),
+      ...(info.nickname ? [] : [row("nickname")]),
+      ...(info.needs_consent ? [row("medical_notes")] : []),
+    ];
+    const contacts: [string, string][] = info.adult
+      ? [row("phone", t("fields.phoneAdult")), row("emergency_name"), row("emergency_phone")]
+      : [row("guardian_name"), row("relation"), row("phone")];
+    return [
+      { title: t(info.adult ? "studentAdult" : "student"), rows: student },
+      { title: t(info.adult ? "contact" : "you"), rows: contacts },
+      ...(info.needs_consent
+        ? [
+            {
+              title: t("consent"),
+              rows: [
+                [consent("healthTitle"), agreed("health")],
+                [consent("pdpaTitle"), agreed("pdpa")],
+                [consent("publishTitle"), agreed("publish")],
+              ] as [string, string][],
+            },
+          ]
+        : []),
+    ];
   }
 
   function clear(name: ClaimField) {
@@ -173,7 +230,20 @@ export function ClaimForm({ token, info }: { token: string; info: ClaimInfo }) {
   const asksStudent = info.needs_names || !info.nickname || info.needs_consent;
 
   return (
-    <form ref={formRef} onSubmit={submit} className="flex flex-1 flex-col gap-4" noValidate>
+    <>
+    {review ? (
+      <ConfirmReview
+        title={tRoot("register.review.title")}
+        lead={tRoot("register.review.lead")}
+        sections={sections(review)}
+        backLabel={tRoot("register.review.back")}
+        confirmLabel={pending ? t("submitting") : tRoot("register.review.confirm")}
+        pending={pending}
+        onBack={() => setReview(null)}
+        onConfirm={() => send(review)}
+      />
+    ) : null}
+    <form ref={formRef} onSubmit={submit} hidden={!!review} className={cn("flex-1 flex-col gap-4", review ? "hidden" : "flex")} noValidate>
       {asksStudent ? (
         <Card className={GROUP}>
           <h2 className={GROUP_TITLE}>{t(info.adult ? "studentAdult" : "student")}</h2>
@@ -268,5 +338,6 @@ export function ClaimForm({ token, info }: { token: string; info: ClaimInfo }) {
         </Button>
       </div>
     </form>
+    </>
   );
 }

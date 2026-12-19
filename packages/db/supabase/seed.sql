@@ -13,6 +13,8 @@ insert into public.branches (id, code, name, address, tax_id, legal_name, tax_br
 insert into public.branch_settings (branch_id, vat_enabled, vat_inclusive, vat_rate, promptpay_id, bank_account) values
   ('11111111-0000-0000-0000-000000000001', true, true, 7, '0000000000', 'บัญชีเดโม (ไม่ใช่บัญชีจริง) ธนาคารตัวอย่าง 000-0-00000-0'),
   ('11111111-0000-0000-0000-000000000002', true, true, 7, '0000000000', 'บัญชีเดโม (ไม่ใช่บัญชีจริง) ธนาคารตัวอย่าง 000-0-00000-0');
+-- #117: สาขาหลักเปิด "เพิ่มนักเรียนเดิม" ที่คีออส (สาขาสองปิด ไว้ลองสวิตช์)
+update public.branch_settings set old_student_kiosk_enabled = true where branch_id = '11111111-0000-0000-0000-000000000001';
 
 -- ตารางคลาสประจำสัปดาห์ (0 = อาทิตย์) · สาขาหลักมีแต่เบสิค: จ./พ./ศ. 17:00–18:00 ทุกวัย · ส. 10:00–11:00 อายุ 4–8 ปี
 -- สาขาสองมีครบทุกประเภท (แบบ JAS Green Village) จึงขายแพ็กเกจได้ทุกแบบ

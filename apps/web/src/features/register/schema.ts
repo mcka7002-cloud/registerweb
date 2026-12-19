@@ -108,6 +108,19 @@ type FormField = keyof typeof studentFields | keyof typeof guardianFields | keyo
 /** Every field of both versions, without the photo. */
 export const FORM_FIELDS = Object.keys({ ...studentFields, ...guardianFields, ...adultFields }) as FormField[];
 
+const CHECKBOXES = new Set<string>(["pdpa_consent", "health_consent", "publish_consent"]);
+
+/** The form's text fields as the schema reads them (an unticked box is absent). Used on screen and on the server. */
+export function formValues(data: FormData): Record<string, string> {
+  const raw: Record<string, string> = {};
+  for (const key of FORM_FIELDS) {
+    const value = data.get(key);
+    if (typeof value === "string") raw[key] = value;
+    else if (!CHECKBOXES.has(key)) raw[key] = "";
+  }
+  return raw;
+}
+
 /** Optional student photo (a File entry, checked separately from the string fields). Matches bucket `student-photos`. */
 export const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
 export const PHOTO_TYPES = {

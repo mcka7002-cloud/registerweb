@@ -5,16 +5,17 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Calendar, Camera, Check } from "lucide-react";
 import { toast } from "sonner";
+import { ConfirmReview, type ReviewSection } from "@/components/confirm-review";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
 import { Segmented } from "@/components/ui/segmented";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { cn, errorKey } from "@/lib/utils";
+import { cn, errorKey, formatThaiDate } from "@/lib/utils";
 import { submitRegistration } from "../actions";
 import { isAdult } from "../age";
 import type { BranchOption } from "../queries";
-import { PHOTO_ACCEPT, PHOTO_MAX_BYTES, photoType, type RegisterResult, type RegistrationField } from "../schema";
+import { formValues, PHOTO_ACCEPT, PHOTO_MAX_BYTES, photoType, registrationSchema, type RegisterResult, type RegistrationField } from "../schema";
 import { AdultContactCard, GuardianCards } from "./contact-cards";
 import { TextField, type Invalid } from "./text-field";
 
@@ -195,23 +196,45 @@ function ConsentBox({
  * ทดลองเรียน / ความยินยอม and one red "ส่งใบสมัคร"; on success the parent lands on M6b. A birth date of 20 years ago or more
  * turns ผู้ปกครอง into เบอร์ติดต่อ and the consents into the first person (M6e).
  */
-export function RegistrationForm({ branches }: { branches: BranchOption[] }) {
+export interface Invite {
+  token: string;
+  firstName: string;
+  lastName: string;
+  branch: BranchOption;
+}
+
+export function RegistrationForm({ branches, invite }: { branches: BranchOption[]; invite?: Invite }) {
   const t = useTranslations("register");
   const tRoot = useTranslations();
   const router = useRouter();
   const [state, dispatch, pending] = useActionState<RegisterResult | null, FormData>(submitRegistration, null);
-  const defaultBranch = branches.length === 1 ? branches[0].id : "";
+  const defaultBranch = invite?.branch.id ?? (branches.length === 1 ? branches[0].id : "");
   const [branchId, setBranchId] = useState(defaultBranch);
   const [gender, setGender] = useState<Gender>("");
   const [birthDate, setBirthDate] = useState("");
   const adult = isAdult(birthDate);
 
-  const invalid = new Set<RegistrationField>(state && !state.ok && state.fields ? state.fields : []);
+  /** Set by "ส่งใบสมัคร" when every field is right: the form is hidden (not unmounted, the photo stays) and this is sent. */
+  const [review, setReview] = useState<{ data: FormData; photoUrl: string | null } | null>(null);
+  const [localFields, setLocalFields] = useState<RegistrationField[] | null>(null);
+  const invalid = new Set<RegistrationField>(localFields ?? (state && !state.ok && state.fields ? state.fields : []));
+
+  useEffect(() => {
+    const url = review?.photoUrl;
+    return () => {
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [review]);
 
   useEffect(() => {
     if (!state) return;
     if (state.ok) {
       router.push(`/register/sent/${state.data.id}`);
+      return;
+    }
+    setReview(null);
+    if (state.code === "INVITE_INVALID") {
+      router.refresh();
     } else if (state.code === "INVALID_INPUT") {
       toast.error(t("invalid"));
       document.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
@@ -220,14 +243,78 @@ export function RegistrationForm({ branches }: { branches: BranchOption[] }) {
     } else {
       toast.error(tRoot(errorKey(state.code)));
     }
-  }, [state, t, tRoot, router]);
+  }, [state, t, tRoot, router, invite]);
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     // Dispatch manually so React does not reset the form when validation fails.
     e.preventDefault();
     if (pending) return;
-    const data = new FormData(e.currentTarget);
-    startTransition(() => dispatch(data));
+    const form = e.currentTarget;
+    const data = new FormData(form);
+    const raw = formValues(data);
+    const parsed = registrationSchema(raw.birth_date).safeParse(raw);
+    if (!parsed.success) {
+      setLocalFields([...new Set(parsed.error.issues.map((i) => i.path[0] as RegistrationField))]);
+      toast.error(t("invalid"));
+      requestAnimationFrame(() => form.querySelector<HTMLElement>("[aria-invalid=true]")?.focus());
+      return;
+    }
+    setLocalFields(null);
+    const photo = data.get("photo");
+    setReview({ data, photoUrl: photo instanceof File && photo.size > 0 ? URL.createObjectURL(photo) : null });
+    window.scrollTo({ top: 0 });
+  }
+
+  function sections({ data, photoUrl }: { data: FormData; photoUrl: string | null }): ReviewSection[] {
+    const v = formValues(data);
+    const row = (label: string, value: string | undefined): [string, string] => [label, (value ?? "").trim()];
+    const yes = (name: string) => (v[name] === "on" ? t("review.agreed") : t("review.notAgreed"));
+    const student: [string, string][] = [
+      row(t("fields.firstName"), v.first_name),
+      row(t("fields.lastName"), v.last_name),
+      row(t("fields.firstNameEn"), v.first_name_en),
+      row(t("fields.lastNameEn"), v.last_name_en),
+      row(t("fields.nickname"), v.nickname),
+      row(t("fields.birthDate"), v.birth_date ? formatThaiDate(v.birth_date) : ""),
+      row(t("fields.gender"), v.gender === "male" || v.gender === "female" ? t(`gender.${v.gender}`) : ""),
+      row(t("fields.heightCm"), v.height_cm),
+      row(t("fields.medicalNotes"), v.medical_notes),
+    ];
+    const contacts: [string, string][] = adult
+      ? [
+          row(t("fields.ownPhone"), v.phone),
+          row(t("fields.emergencyName"), v.emergency_name),
+          row(t("fields.emergencyPhone"), v.emergency_phone),
+        ]
+      : [
+          row(t("fields.guardianName"), v.guardian_name),
+          row(t("fields.relation"), v.relation),
+          row(t("fields.phone1"), [v.phone1, v.phone2, v.phone3].filter(Boolean).join(", ")),
+          ...(v.guardian2_name
+            ? [row(t("guardian2.title"), `${v.guardian2_name}\n${v.guardian2_relation}\n${v.guardian2_phone}`)]
+            : []),
+        ];
+    const branch = invite?.branch.name ?? branches.find((b) => b.id === v.branch_id)?.name ?? "";
+    return [
+      {
+        title: t("sections.student"),
+        rows: student,
+        extra: photoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element -- local blob preview
+          <img src={photoUrl} alt={t("photo.previewAlt")} className="size-18 rounded-full border object-cover" />
+        ) : undefined,
+      },
+      { title: t(adult ? "sections.contact" : "sections.guardian"), rows: contacts },
+      {
+        title: t("sections.consent"),
+        rows: [
+          row(t("fields.branch"), branch),
+          row(consentText("healthTitle"), yes("health_consent")),
+          row(consentText("pdpaTitle"), yes("pdpa_consent")),
+          row(consentText("publishTitle"), yes("publish_consent")),
+        ],
+      },
+    ];
   }
 
   const fieldError = (name: RegistrationField) => (invalid.has(name) ? t(`fieldErrors.${name}`) : undefined);
@@ -237,12 +324,26 @@ export function RegistrationForm({ branches }: { branches: BranchOption[] }) {
   const groupTitle = "font-sans text-[1.0625rem] font-semibold";
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-1 flex-col gap-4" noValidate>
+    <>
+    {review ? (
+      <ConfirmReview
+        title={t("review.title")}
+        lead={t("review.lead")}
+        sections={sections(review)}
+        backLabel={t("review.back")}
+        confirmLabel={pending ? t("submitting") : t("review.confirm")}
+        pending={pending}
+        onBack={() => setReview(null)}
+        onConfirm={() => startTransition(() => dispatch(review.data))}
+      />
+    ) : null}
+    <form onSubmit={onSubmit} hidden={!!review} className={cn("flex-1 flex-col gap-4", review ? "hidden" : "flex")} noValidate>
+      {invite ? <input type="hidden" name="invite_token" value={invite.token} /> : null}
       <Card className={group}>
         <h2 className={groupTitle}>{t("sections.student")}</h2>
         <PhotoField invalid={invalid} uploadFailed={state?.ok === false && state.code === "UPLOAD_FAILED"} resetKey={0} />
-        <TextField invalid={invalid} name="first_name" label={t("fields.firstName")} required autoComplete="off" />
-        <TextField invalid={invalid} name="last_name" label={t("fields.lastName")} required autoComplete="off" />
+        <TextField invalid={invalid} name="first_name" label={t("fields.firstName")} required autoComplete="off" defaultValue={invite?.firstName} readOnly={!!invite} />
+        <TextField invalid={invalid} name="last_name" label={t("fields.lastName")} required autoComplete="off" defaultValue={invite?.lastName} readOnly={!!invite} />
         <TextField invalid={invalid} name="first_name_en" label={t("fields.firstNameEn")} required autoComplete="off" lang="en" />
         <TextField invalid={invalid} name="last_name_en" label={t("fields.lastNameEn")} required autoComplete="off" lang="en" />
         <TextField
@@ -306,6 +407,13 @@ export function RegistrationForm({ branches }: { branches: BranchOption[] }) {
         <AdultContactCard invalid={invalid} />
       </fieldset>
 
+      {invite ? (
+        <Card className={group}>
+          <h2 className={groupTitle}>{t("fields.branch")}</h2>
+          <input type="hidden" name="branch_id" value={invite.branch.id} />
+          <p className="text-label">{invite.branch.name}</p>
+        </Card>
+      ) : (
       <Card className={group}>
         <h2 className={groupTitle}>{t("sections.trial")}</h2>
         <Field label={t("fields.branch")} htmlFor="reg-branch_id" required error={fieldError("branch_id")}>
@@ -327,6 +435,7 @@ export function RegistrationForm({ branches }: { branches: BranchOption[] }) {
           {t("fields.trialNote")}
         </p>
       </Card>
+      )}
 
       <Card className={group}>
         <h2 className={groupTitle}>{t("sections.consent")}</h2>
@@ -356,5 +465,6 @@ export function RegistrationForm({ branches }: { branches: BranchOption[] }) {
         </Button>
       </div>
     </form>
+    </>
   );
 }

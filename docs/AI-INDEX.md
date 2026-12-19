@@ -123,6 +123,7 @@ The RPC column lists names passed to `callRpc` as a literal string. A feature ca
 | `20261214000001_teacher_rights_to_owner.sql` | Payments, stock, class timetable and CSV import are the owner's again (MVP3b.3; answer 155) | `mvp3b_3_test.sql` |
 | `20261214000002_important_notices.sql` | `notices.important`, at most one live for the same parents (MVP3b.3) | `mvp3b_3_test.sql` |
 | `20261214000003_remove_injury.sql` | Drops the injury records, their history and functions (MVP3b.3) | `mvp3b_3_test.sql` |
+| `20261219000001_kiosk_old_students.sql` | Kiosk "นักเรียนเดิม": QR application by name, branch switch, carried-over data at approval | `kiosk_old_student_test.sql` |
 
 Also: `tests/auth_stub.sql` (fake Supabase auth for plain Postgres), `tests/dev_panel_test.sql`,
 `supabase/seed.sql` (local only, users `*@demo.test`), `supabase/demo/cloud_demo.sql` (cloud demo data tied to real

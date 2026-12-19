@@ -51,6 +51,10 @@
       "export_sales": "ดาวน์โหลดยอดขาย",
       "add_old_student": "เพิ่มนักเรียนเก่า",
       "open_claim": "เปิด QR ให้ผู้ปกครอง",
+      "add_kiosk_student": "เพิ่มนักเรียนเดิมที่คีออส",
+      "renew_kiosk_student": "ออก QR นักเรียนเดิมใหม่",
+      "delete_kiosk_student": "ลบรายการนักเรียนเดิม",
+      "submit_kiosk_registration": "ส่งใบสมัครนักเรียนเดิม",
       "claim_student": "ผู้ปกครองเชื่อมกับลูกผ่าน QR",
       "unlink_parent": "ยกเลิกการเชื่อมบัญชีผู้ปกครอง",
       "move_student": "ย้ายนักเรียนไปอีกสาขา",
@@ -110,7 +114,8 @@
         "vat_inclusive": "ราคารวม VAT แล้ว",
         "vat_rate": "อัตรา VAT",
         "promptpay_id": "เลขพร้อมเพย์",
-        "bank_account": "บัญชีธนาคาร"
+        "bank_account": "บัญชีธนาคาร",
+        "old_student_kiosk_enabled": "เพิ่มนักเรียนเดิมที่คีออส"
       },
       "package_templates": {
         "name": "ชื่อแพ็กเกจ",

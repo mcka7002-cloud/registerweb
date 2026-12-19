@@ -37,6 +37,7 @@ const branchSchema = z.object({
     .refine((v) => v === "" || /^(\d{10}|\d{13})$/.test(v))
     .transform((v) => v || null),
   bank_account: optText,
+  old_student_kiosk_enabled: z.boolean(),
 });
 export type BranchInput = z.input<typeof branchSchema>;
 
@@ -44,7 +45,7 @@ export async function saveBranch(input: BranchInput): Promise<RpcResult<{ id: st
   await requireRole("admin");
   const parsed = branchSchema.safeParse(input);
   if (!parsed.success) return INVALID_INPUT;
-  const { id, vat_enabled, vat_inclusive, vat_rate, promptpay_id, bank_account, ...branch } = parsed.data;
+  const { id, vat_enabled, vat_inclusive, vat_rate, promptpay_id, bank_account, old_student_kiosk_enabled, ...branch } = parsed.data;
   const supabase = await createClient();
 
   let branchId = id;
@@ -66,6 +67,7 @@ export async function saveBranch(input: BranchInput): Promise<RpcResult<{ id: st
       vat_rate,
       promptpay_id,
       bank_account,
+      old_student_kiosk_enabled,
       updated_at: new Date().toISOString(),
     });
   revalidatePath("/admin/branches");

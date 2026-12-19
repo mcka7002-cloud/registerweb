@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeftRight, CalendarClock } from "lucide-react";
+import { ArrowLeftRight, CalendarClock, UserPlus } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { BrandLogo, Mascot } from "@/components/brand";
 import { SignOutButton } from "@/components/sign-out-button";
@@ -9,8 +9,10 @@ import { ClaimWatcher } from "@/features/checkin/components/claim-panel";
 import { Scanner } from "@/features/checkin/components/scanner";
 import { bangkokTimeOfDay, hhmm, pickCurrentSession } from "@/features/checkin/kiosk";
 import { getSessionBoard, listKioskBranches, listSessions } from "@/features/checkin/queries";
+import { readList } from "@/features/kiosk-students/list";
 import { requireRole } from "@/lib/auth";
 import { sessionKind } from "@/lib/class-label";
+import { callRpc } from "@/lib/rpc";
 import { formatThaiDate, todayInBangkok } from "@/lib/utils";
 
 /** Branch and class pickers: reached from the quiet "เปลี่ยนคลาส / เปลี่ยนสาขา" links on the scan screen. */
@@ -87,6 +89,10 @@ export default async function KioskPage({
   }
 
   const branchHref = `/kiosk?branch=${branch.id}`;
+  // "เพิ่มนักเรียนเดิม": hidden only when the branch switched it off and nothing is left to show.
+  const oldRes = await callRpc("kiosk_students", { p_branch: branch.id });
+  const oldList = oldRes.ok ? readList(oldRes.data) : null;
+  const showOld = !!oldList && (oldList.enabled || oldList.items.length > 0);
   const sessions = await listSessions(branch.id, today);
   const current = pickCurrentSession(sessions, bangkokTimeOfDay());
   const session = pick ? null : (sessions.find((s) => s.id === sessionParam) ?? current);
@@ -124,6 +130,11 @@ export default async function KioskPage({
           </div>
         )}
         <div className="flex flex-wrap gap-3">
+          {showOld ? (
+            <Button asChild variant="outline" size="lg">
+              <Link href={`/kiosk/students?branch=${branch.id}`}>{tc("kioskStudents.link")}</Link>
+            </Button>
+          ) : null}
           {sessions.length > 0 ? (
             <Button asChild variant="outline" size="lg">
               <Link href={branchHref}>{t("backToScan")}</Link>
@@ -161,6 +172,12 @@ export default async function KioskPage({
             <CalendarClock aria-hidden />
             {t("changeSession")}
           </Link>
+          {showOld ? (
+            <Link href={`/kiosk/students?branch=${branch.id}`} className={QUIET_LINK}>
+              <UserPlus aria-hidden />
+              {tc("kioskStudents.link")}
+            </Link>
+          ) : null}
           {branches.length > 1 ? (
             <Link href="/kiosk" className={QUIET_LINK}>
               <ArrowLeftRight aria-hidden />
