@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useOptimistic, useState } from "react";
+import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Search } from "lucide-react";
+import { usePendingNav } from "@/components/pending-nav";
 import { ChoiceChip } from "@/components/ui/choice-chip";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
@@ -32,19 +33,20 @@ export function StudentFilters({
   total: number;
 }) {
   const t = useTranslations("students");
-  const router = useRouter();
+  const { navigate } = usePendingNav();
   const pathname = usePathname();
   const [text, setText] = useState(q);
+  const [shown, setShown] = useOptimistic({ f: filter, belt, status });
 
   function go(next: Partial<{ q: string; f: ListFilter; belt: string; status: string }>) {
-    const v = { q: text, f: filter, belt, status, ...next };
+    const v = { q: text, ...shown, ...next };
     const params = new URLSearchParams();
     if (v.q.trim()) params.set("q", v.q.trim());
     if (v.f !== "all") params.set("f", v.f);
     if (v.belt !== ALL) params.set("belt", v.belt);
     if (v.status !== ALL) params.set("status", v.status);
     const qs = params.toString();
-    router.push(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    navigate(qs ? `${pathname}?${qs}` : pathname, { scroll: false, optimistic: () => setShown(v) });
   }
 
   const chips: { key: ListFilter; label: string }[] = [
@@ -78,12 +80,12 @@ export function StudentFilters({
       </form>
       <div role="radiogroup" aria-label={t("list.filters")} className="flex flex-wrap gap-2">
         {chips.map((c) => (
-          <ChoiceChip key={c.key} role="radio" selected={filter === c.key} onClick={() => go({ f: c.key })}>
+          <ChoiceChip key={c.key} role="radio" selected={shown.f === c.key} onClick={() => go({ f: c.key })}>
             {c.label}
           </ChoiceChip>
         ))}
       </div>
-      <Select value={belt} onValueChange={(v) => go({ belt: v })}>
+      <Select value={shown.belt} onValueChange={(v) => go({ belt: v })}>
         <SelectTrigger size="sm" className="h-11 font-medium" aria-label={t("list.belt")}>
           <SelectValue />
         </SelectTrigger>
@@ -96,7 +98,7 @@ export function StudentFilters({
           ))}
         </SelectContent>
       </Select>
-      <Select value={status} onValueChange={(v) => go({ status: v })}>
+      <Select value={shown.status} onValueChange={(v) => go({ status: v })}>
         <SelectTrigger size="sm" className="h-11 font-medium" aria-label={t("list.status")}>
           <SelectValue />
         </SelectTrigger>

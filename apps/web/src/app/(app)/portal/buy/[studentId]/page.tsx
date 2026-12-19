@@ -4,6 +4,8 @@ import { Phone, UserX } from "lucide-react";
 import { z } from "zod";
 import { EmptyState } from "@/components/empty-state";
 import { FocusHeader } from "@/components/focus-header";
+import { PageSkeleton } from "@/components/page-skeleton";
+import { PendingArea } from "@/components/pending-nav";
 import { Button } from "@/components/ui/button";
 import { PurchaseForm } from "@/features/payments/components/purchase-form";
 import { parsePurchaseState, purchaseQuery, type PurchaseMethod } from "@/features/payments/purchase-helpers";
@@ -20,7 +22,7 @@ type SearchParams = Record<string, string | string[] | undefined>;
  * ซื้อแพ็กเกจ / ต่ออายุสมาชิก: three steps (M3–M5) driven by `?step=&package=&renew=&method=`, the sent screen (M5b,
  * `?sent=1`) and the waiting state while a slip is under review.
  */
-export default async function BuyPackagePage({
+async function BuyPackagePageContent({
   params,
   searchParams,
 }: {
@@ -106,5 +108,13 @@ export default async function BuyPackagePage({
         canChangeStudent={ctx.studentCount > 1}
       />
     </>
+  );
+}
+
+export default function BuyPackagePage(props: React.ComponentProps<typeof BuyPackagePageContent>) {
+  return (
+    <PendingArea fallback={<PageSkeleton kind="focus" />}>
+      <BuyPackagePageContent {...props} />
+    </PendingArea>
   );
 }

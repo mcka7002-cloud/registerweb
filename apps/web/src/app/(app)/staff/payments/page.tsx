@@ -1,5 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/page-header";
+import { PageSkeleton } from "@/components/page-skeleton";
+import { PendingArea } from "@/components/pending-nav";
 import { SegmentedLinks } from "@/components/ui/segmented";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ReviewWorkspace, type QueueOrder } from "@/features/payments/components/review-workspace";
@@ -81,87 +83,89 @@ export default async function StaffPaymentsPage({ searchParams }: { searchParams
         }))}
       />
 
-      {tab === "pending" ? (
-        <ReviewWorkspace orders={orders} selectedId={order ?? null} reviewed={reviewed} schoolName={tApp("logoAlt")} />
-      ) : null}
+      <PendingArea fallback={<PageSkeleton kind="panel" />}>
+        {tab === "pending" ? (
+          <ReviewWorkspace orders={orders} selectedId={order ?? null} reviewed={reviewed} schoolName={tApp("logoAlt")} />
+        ) : null}
 
-      {tab === "today" ? (
-        <section aria-labelledby="today-title" className="grid gap-3">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 id="today-title" className="text-card-title font-semibold">
-              {t("today.title")}
-            </h2>
-            <p className="text-meta text-muted-foreground">{seesBranch ? t("today.branch") : t("today.mine")}</p>
-          </div>
-          {takings.payments.length === 0 ? (
-            <p className="rounded-2xl border bg-card p-6 text-center text-label text-muted-foreground">{t("today.empty")}</p>
-          ) : (
-            <TakingsTable
-              payments={takings.payments}
-              footer={
-                <TableFooter className="bg-muted">
-                  <TableRow className="hover:bg-transparent">
-                    <TableCell colSpan={4} className="px-5 py-3 font-semibold">
-                      {t("today.grandTotal")}
-                      <span className="ml-3 font-normal text-muted-foreground">
-                        {takings.byMethod
-                          .filter((m) => m.total > 0)
-                          .map((m) => `${t(`methods.${m.method}`)} ${formatBaht(m.total)}`)
-                          .join(" · ")}
-                      </span>
-                    </TableCell>
-                    <TableCell className="px-5 py-3 text-right font-heading text-xl font-medium tabular-nums">{formatBaht(takings.grandTotal)}</TableCell>
-                  </TableRow>
-                </TableFooter>
-              }
-            />
-          )}
-
-          {takings.cancelledCount > 0 ? (
-            <>
-              <div className="mt-3 flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="text-card-title font-semibold">{t("today.cancelledTitle")}</h2>
-                <p className="text-meta text-muted-foreground">{t("today.cancelledNote", { amount: formatBaht(takings.cancelledTotal) })}</p>
-              </div>
-              <TakingsTable payments={takings.cancelled} cancelled />
-            </>
-          ) : null}
-        </section>
-      ) : null}
-
-      {tab === "rejected" ? (
-        <section aria-labelledby="rejected-title" className="grid gap-3">
-          <h2 id="rejected-title" className="text-card-title font-semibold">
-            {t("rejectedList.title")}
-          </h2>
-          {rejected.length === 0 ? (
-            <p className="rounded-2xl border bg-card p-6 text-center text-label text-muted-foreground">{t("rejectedList.empty")}</p>
-          ) : (
-            <div className="overflow-hidden rounded-2xl border bg-card">
-              <Table className="text-label">
-                <TableHeader>
-                  <TableRow className="hover:bg-transparent">
-                    <TableHead className="h-auto px-5 py-2.5 text-meta font-semibold text-muted-foreground">{t("rejectedList.when")}</TableHead>
-                    <TableHead className="h-auto px-5 py-2.5 text-meta font-semibold text-muted-foreground">{t("rejectedList.student")}</TableHead>
-                    <TableHead className="h-auto px-5 py-2.5 text-meta font-semibold text-muted-foreground">{t("rejectedList.reason")}</TableHead>
-                    <TableHead className="h-auto px-5 py-2.5 text-right text-meta font-semibold text-muted-foreground">{t("rejectedList.amount")}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {rejected.map((r) => (
-                    <TableRow key={r.id}>
-                      <TableCell className="px-5 py-3.5 text-muted-foreground">{r.reviewed_at ? formatThaiDateTime(r.reviewed_at) : "—"}</TableCell>
-                      <TableCell className="px-5 py-3.5 whitespace-normal">{r.students.join(", ") || "—"}</TableCell>
-                      <TableCell className="px-5 py-3.5 whitespace-normal">{r.reason ?? "—"}</TableCell>
-                      <TableCell className="px-5 py-3.5 text-right font-medium tabular-nums">{formatBaht(r.total)}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+        {tab === "today" ? (
+          <section aria-labelledby="today-title" className="grid gap-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 id="today-title" className="text-card-title font-semibold">
+                {t("today.title")}
+              </h2>
+              <p className="text-meta text-muted-foreground">{seesBranch ? t("today.branch") : t("today.mine")}</p>
             </div>
-          )}
-        </section>
-      ) : null}
+            {takings.payments.length === 0 ? (
+              <p className="rounded-2xl border bg-card p-6 text-center text-label text-muted-foreground">{t("today.empty")}</p>
+            ) : (
+              <TakingsTable
+                payments={takings.payments}
+                footer={
+                  <TableFooter className="bg-muted">
+                    <TableRow className="hover:bg-transparent">
+                      <TableCell colSpan={4} className="px-5 py-3 font-semibold">
+                        {t("today.grandTotal")}
+                        <span className="ml-3 font-normal text-muted-foreground">
+                          {takings.byMethod
+                            .filter((m) => m.total > 0)
+                            .map((m) => `${t(`methods.${m.method}`)} ${formatBaht(m.total)}`)
+                            .join(" · ")}
+                        </span>
+                      </TableCell>
+                      <TableCell className="px-5 py-3 text-right font-heading text-xl font-medium tabular-nums">{formatBaht(takings.grandTotal)}</TableCell>
+                    </TableRow>
+                  </TableFooter>
+                }
+              />
+            )}
+
+            {takings.cancelledCount > 0 ? (
+              <>
+                <div className="mt-3 flex flex-wrap items-baseline justify-between gap-2">
+                  <h2 className="text-card-title font-semibold">{t("today.cancelledTitle")}</h2>
+                  <p className="text-meta text-muted-foreground">{t("today.cancelledNote", { amount: formatBaht(takings.cancelledTotal) })}</p>
+                </div>
+                <TakingsTable payments={takings.cancelled} cancelled />
+              </>
+            ) : null}
+          </section>
+        ) : null}
+
+        {tab === "rejected" ? (
+          <section aria-labelledby="rejected-title" className="grid gap-3">
+            <h2 id="rejected-title" className="text-card-title font-semibold">
+              {t("rejectedList.title")}
+            </h2>
+            {rejected.length === 0 ? (
+              <p className="rounded-2xl border bg-card p-6 text-center text-label text-muted-foreground">{t("rejectedList.empty")}</p>
+            ) : (
+              <div className="overflow-hidden rounded-2xl border bg-card">
+                <Table className="text-label">
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead className="h-auto px-5 py-2.5 text-meta font-semibold text-muted-foreground">{t("rejectedList.when")}</TableHead>
+                      <TableHead className="h-auto px-5 py-2.5 text-meta font-semibold text-muted-foreground">{t("rejectedList.student")}</TableHead>
+                      <TableHead className="h-auto px-5 py-2.5 text-meta font-semibold text-muted-foreground">{t("rejectedList.reason")}</TableHead>
+                      <TableHead className="h-auto px-5 py-2.5 text-right text-meta font-semibold text-muted-foreground">{t("rejectedList.amount")}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {rejected.map((r) => (
+                      <TableRow key={r.id}>
+                        <TableCell className="px-5 py-3.5 text-muted-foreground">{r.reviewed_at ? formatThaiDateTime(r.reviewed_at) : "—"}</TableCell>
+                        <TableCell className="px-5 py-3.5 whitespace-normal">{r.students.join(", ") || "—"}</TableCell>
+                        <TableCell className="px-5 py-3.5 whitespace-normal">{r.reason ?? "—"}</TableCell>
+                        <TableCell className="px-5 py-3.5 text-right font-medium tabular-nums">{formatBaht(r.total)}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </section>
+        ) : null}
+      </PendingArea>
     </>
   );
 }

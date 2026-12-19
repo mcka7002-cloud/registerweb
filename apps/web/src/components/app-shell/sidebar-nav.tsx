@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { QueryLink } from "@/components/pending-nav";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { CountBadge } from "@/components/ui/status-pill";
@@ -38,7 +38,8 @@ export function SidebarNav({
               const Icon = item.icon;
               return (
                 <li key={item.href}>
-                  <Link
+                  <QueryLink
+                    scope="page"
                     href={item.href}
                     onClick={onNavigate}
                     aria-current={active ? "page" : undefined}
@@ -55,7 +56,7 @@ export function SidebarNav({
                         <span className="sr-only">{t("countWaiting", { count })}</span>
                       </>
                     ) : null}
-                  </Link>
+                  </QueryLink>
                 </li>
               );
             })}

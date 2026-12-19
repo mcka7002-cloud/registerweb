@@ -2,6 +2,8 @@ import Link from "next/link";
 import { UserPlus } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/page-header";
+import { PageSkeleton } from "@/components/page-skeleton";
+import { PendingArea } from "@/components/pending-nav";
 import { Button } from "@/components/ui/button";
 import { OrderNotice } from "@/features/payments/components/pending-order-notice";
 import { ParentNotices } from "@/features/notices/components/parent-notices";
@@ -54,23 +56,25 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
     <div className="flex flex-col gap-4 pb-2">
       <h1 className="sr-only">{t("title")}</h1>
       <StudentSwitcher students={students} currentId={current.id} />
-      <ParentNotices studentId={current.id} />
-      {needsDays ? <PickDaysCard student={current} pkg={needsDays} /> : null}
-      <StudentSummaryCard student={current} buyVariant={needsDays ? "outline" : "default"} />
-      {current.order ? (
-        <OrderNotice
-          status={current.order.status}
-          total={current.order.total}
-          createdAt={current.order.createdAt}
-          reason={current.order.rejectReason}
-          href={`/portal/buy/${current.id}`}
-        />
-      ) : null}
-      {current.classesRequired ? <ExamCard done={current.examCounter} required={current.classesRequired} /> : null}
-      <ScheduleCard student={current} month={parseMonth(m, today)} monthChosen={m !== undefined} today={today} />
-      <ContactLink />
-      <ConsentSection studentId={current.id} adult={current.adult} consents={consents} />
-      {waiting.length > 0 ? <WaitingCard items={waiting} /> : null}
+      <PendingArea fallback={<PageSkeleton kind="cards" />}>
+        <ParentNotices studentId={current.id} />
+        {needsDays ? <PickDaysCard student={current} pkg={needsDays} /> : null}
+        <StudentSummaryCard student={current} buyVariant={needsDays ? "outline" : "default"} />
+        {current.order ? (
+          <OrderNotice
+            status={current.order.status}
+            total={current.order.total}
+            createdAt={current.order.createdAt}
+            reason={current.order.rejectReason}
+            href={`/portal/buy/${current.id}`}
+          />
+        ) : null}
+        {current.classesRequired ? <ExamCard done={current.examCounter} required={current.classesRequired} /> : null}
+        <ScheduleCard student={current} month={parseMonth(m, today)} monthChosen={m !== undefined} today={today} />
+        <ContactLink />
+        <ConsentSection studentId={current.id} adult={current.adult} consents={consents} />
+        {waiting.length > 0 ? <WaitingCard items={waiting} /> : null}
+      </PendingArea>
     </div>
   );
 }

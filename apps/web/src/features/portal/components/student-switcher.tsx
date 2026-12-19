@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { UserPlus } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { QueryLink } from "@/components/pending-nav";
 import { cn } from "@/lib/utils";
 import type { PortalStudent } from "../queries";
 
@@ -21,7 +22,7 @@ export async function StudentSwitcher({ students, currentId }: { students: Porta
           const active = s.id === currentId;
           return (
             <li key={s.id}>
-              <Link
+              <QueryLink
                 href={`/portal?s=${s.id}`}
                 aria-current={active ? "page" : undefined}
                 className={cn(
@@ -32,7 +33,7 @@ export async function StudentSwitcher({ students, currentId }: { students: Porta
                 )}
               >
                 {s.nickname || s.fullName}
-              </Link>
+              </QueryLink>
             </li>
           );
         })}

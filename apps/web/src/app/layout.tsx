@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale } from "next-intl/server";
+import { PendingNavProvider } from "@/components/pending-nav";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
@@ -21,7 +22,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang={locale}>
       <body className="min-h-screen antialiased">
         <NextIntlClientProvider>
-          {children}
+          <PendingNavProvider>{children}</PendingNavProvider>
           <Toaster richColors position="top-center" />
         </NextIntlClientProvider>
       </body>

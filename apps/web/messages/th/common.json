@@ -18,6 +18,7 @@
     "name": "RegisterWeb",
     "tagline": "ระบบโรงเรียนเทควันโด",
     "logoAlt": "PANIPAK TAEKWONDO",
+    "loading": "กำลังโหลด…",
     "home": "หน้าหลัก PANIPAK TAEKWONDO"
   },
   "roles": {

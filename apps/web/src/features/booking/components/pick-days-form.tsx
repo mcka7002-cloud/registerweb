@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { usePendingNav } from "@/components/pending-nav";
 import { StickyActionBar } from "@/components/sticky-action-bar";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -54,7 +54,7 @@ export function PickDaysForm({
 }) {
   const t = useTranslations("booking.pick");
   const tc = useTranslations();
-  const router = useRouter();
+  const { navigate } = usePendingNav();
   const [picked, setPicked] = useState<string[]>(() => initialDays.filter((id) => schedules.some((s) => s.id === id)).slice(0, daysToPick));
   const [first, setFirst] = useState<string | null>(initialFirst);
 
@@ -76,7 +76,7 @@ export function PickDaysForm({
 
   function next() {
     if (!complete || !firstDay) return;
-    router.push(`/portal/schedule/${packageId}?step=2&days=${picked.join(",")}&first=${firstDay}`);
+    navigate(`/portal/schedule/${packageId}?step=2&days=${picked.join(",")}&first=${firstDay}`);
   }
 
   return (

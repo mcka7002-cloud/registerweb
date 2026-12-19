@@ -1,7 +1,9 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { useOptimistic } from "react";
+import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { usePendingNav } from "@/components/pending-nav";
 import { ChoiceChip } from "@/components/ui/choice-chip";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { FOLLOW_UP_TABS, type FollowUpTab } from "../shared";
@@ -25,29 +27,30 @@ export function FollowUpFilters({
   branches?: { id: string; name: string }[];
 }) {
   const t = useTranslations("followup");
-  const router = useRouter();
+  const { navigate } = usePendingNav();
+  const [shown, setShown] = useOptimistic({ tab, branch: branch ?? ALL });
   const pathname = usePathname();
 
   function go(next: Partial<{ tab: FollowUpTab; branch: string }>) {
-    const v = { tab, branch: branch ?? ALL, ...next };
+    const v = { ...shown, ...next };
     const params = new URLSearchParams();
     if (v.tab !== "all") params.set("tab", v.tab);
     if (v.branch !== ALL) params.set("branch", v.branch);
     const qs = params.toString();
-    router.push(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    navigate(qs ? `${pathname}?${qs}` : pathname, { scroll: false, optimistic: () => setShown(v) });
   }
 
   return (
     <div className="mb-6 flex flex-wrap items-center gap-3">
       <div role="radiogroup" aria-label={t("tabs.label")} className="flex flex-wrap gap-2">
         {FOLLOW_UP_TABS.map((k) => (
-          <ChoiceChip key={k} role="radio" selected={tab === k} onClick={() => go({ tab: k })}>
+          <ChoiceChip key={k} role="radio" selected={shown.tab === k} onClick={() => go({ tab: k })}>
             {t(`tabs.${k}`, { count: counts[k] })}
           </ChoiceChip>
         ))}
       </div>
       {branch !== undefined && branches ? (
-        <Select value={branch} onValueChange={(v) => go({ branch: v })}>
+        <Select value={shown.branch} onValueChange={(v) => go({ branch: v })}>
           <SelectTrigger size="sm" className="h-11 font-medium sm:ml-auto" aria-label={t("branch.label")}>
             <SelectValue />
           </SelectTrigger>
