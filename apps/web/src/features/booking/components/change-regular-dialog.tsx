@@ -17,6 +17,7 @@ import { formatClassDayShort } from "@/features/portal/format";
 import { ageGroupText, timeRange, weekdaysText } from "@/lib/class-label";
 import { cn, errorKey } from "@/lib/utils";
 import { changeRegularClasses, type RegularChange } from "../actions";
+import { BookingCalendar, type CalendarMark } from "./booking-calendar";
 import type { RegularOptions } from "../queries";
 import { firstFull } from "../regular";
 import { TickBox } from "./portal-parts";
@@ -70,10 +71,12 @@ export function ChangeRegularDialog({
   const schedules = opts?.schedules ?? [];
   const days = opts?.days_to_pick ?? 0;
   const pickedRows = schedules.filter((s) => picked.includes(s.id));
+  type Row = (typeof schedules)[number];
+  const clash = (a: Row, b: Row) => a.id !== b.id && a.weekday === b.weekday && a.starts_at < b.ends_at && b.starts_at < a.ends_at;
   const isComplete = (p: ChangeRegularPackage | undefined, ids: string[], day: string) => {
     const rows = (p?.options?.schedules ?? []).filter((s) => ids.includes(s.id));
     const need = p?.options?.days_to_pick ?? 0;
-    return need > 0 && rows.length === need && new Set(rows.map((s) => s.weekday)).size === need && day >= today;
+    return need > 0 && rows.length === need && !rows.some((a) => rows.some((b) => clash(a, b))) && day >= today;
   };
   const complete = isComplete(pkg, picked, from);
 
@@ -106,6 +109,12 @@ export function ChangeRegularDialog({
         router.refresh();
       },
     );
+  }
+
+  function planMarks(d: RegularChange) {
+    const marks: Record<string, CalendarMark[]> = {};
+    for (const x of d.dates) (marks[x.date] ??= []).push({ kind: "picked", label: x.starts_at.slice(0, 5) });
+    return marks;
   }
 
   function line(d: RegularChange): string {
@@ -191,7 +200,7 @@ export function ChangeRegularDialog({
             <legend className="sr-only">{t("schedules")}</legend>
             {schedules.map((s) => {
               const on = picked.includes(s.id);
-              const disabled = !on && (picked.length >= days || pickedRows.some((p) => p.weekday === s.weekday));
+              const disabled = !on && (picked.length >= days || pickedRows.some((p) => clash(p, s)));
               const seats = bookedMost[s.id] ?? 0;
               const full = s.capacity !== null && seats >= s.capacity;
               return (
@@ -251,6 +260,10 @@ export function ChangeRegularDialog({
               {checking || !preview ? t("previewing") : preview.ok ? line(preview.data) : tc(errorKey(preview.code))}
             </span>
           </p>
+        ) : null}
+
+        {complete && !checking && preview?.ok && preview.data.dates.length > 0 ? (
+          <BookingCalendar key={`${picked.join()}-${from}`} today={today} marks={planMarks(preview.data)} />
         ) : null}
 
         <DialogFooter>
