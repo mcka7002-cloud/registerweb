@@ -21,6 +21,7 @@ update public.branch_settings set old_student_kiosk_enabled = true where branch_
 insert into public.class_schedules (branch_id, weekday, starts_at, ends_at, capacity, class_type, age_min, age_max) values
   ('11111111-0000-0000-0000-000000000001', 1, '17:00', '18:00', 30, 'basic', null, null),
   ('11111111-0000-0000-0000-000000000001', 3, '17:00', '18:00', 30, 'basic', null, null),
+  ('11111111-0000-0000-0000-000000000001', 3, '18:15', '19:15', 30, 'basic', null, null),
   ('11111111-0000-0000-0000-000000000001', 5, '17:00', '18:00', 30, 'basic', null, null),
   ('11111111-0000-0000-0000-000000000001', 6, '10:00', '11:00', 30, 'basic', 4, 8),
   ('11111111-0000-0000-0000-000000000002', 3, '16:00', '17:30', 20, 'basic', null, null),
@@ -109,7 +110,7 @@ select public.sell_package(
 select public.book_sessions(
   (select sp.id from public.student_packages sp join public.registrations r on r.student_id = sp.student_id
     where r.id = '33333333-0000-0000-0000-000000000001' limit 1),
-  -- แพ็ก 8 ครั้ง: วันละ 1 คลาส สัปดาห์ละไม่เกิน 2
+  -- แพ็ก 8 ครั้ง: สัปดาห์ละไม่เกิน 2 ครั้ง (วันเดียวกันสองเวลาได้ถ้าไม่ทับกัน)
   (select array_agg(id) from (
      select id from (select id, class_date, row_number() over (partition by date_trunc('week', class_date::timestamp) order by class_date) as n
                        from (select distinct on (class_date) id, class_date from public.class_sessions

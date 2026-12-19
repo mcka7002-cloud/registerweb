@@ -95,6 +95,11 @@ const STEP_PAGES: Readonly<Record<string, string>> = {
   "mvp3b-9": "/portal/contact",
   "mvp3b-9.1": "/staff/students",
   "mvp3b-10": "/portal",
+  "mvp3b-11": "/portal",
+  "mvp3b-11.1": "/portal",
+  "mvp3b-12": "/staff/students",
+  "mvp3b-13": "/staff/students",
+  "mvp3b-14": "/staff/sessions",
 };
 
 /** Pages the setups link to. */

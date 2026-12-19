@@ -140,7 +140,7 @@ begin
 
   insert into public.class_schedules (branch_id, weekday, starts_at, ends_at, capacity)
   select v_branch, s.weekday, s.starts_at, s.ends_at, 30
-    from (values (1, time '17:00', time '18:00'), (3, time '17:00', time '18:00'),
+    from (values (1, time '17:00', time '18:00'), (3, time '17:00', time '18:00'), (3, time '18:15', time '19:15'),
                  (5, time '17:00', time '18:00'), (6, time '10:00', time '11:00')) as s(weekday, starts_at, ends_at)
    where not exists (select 1 from public.class_schedules cs
                       where cs.branch_id = v_branch and cs.weekday = s.weekday and cs.starts_at = s.starts_at);

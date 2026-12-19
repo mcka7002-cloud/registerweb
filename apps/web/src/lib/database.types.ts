@@ -1998,6 +1998,9 @@ isOneToOne: false
 "portal_book_session":
 { Args: { "p_package": string,"p_session": string }; Returns: Json
                            },
+"portal_book_sessions":
+{ Args: { "p_package": string,"p_sessions": string[] }; Returns: Json
+                           },
 "post_notice":
 { Args: { "p_body": string,"p_branch": string,"p_important"?: boolean,"p_show_until": string }; Returns: Json
                            },

@@ -83,12 +83,13 @@ export async function chooseRegularClasses(input: z.input<typeof chooseSchema>):
 
 const portalBookSchema = z.object({
   package_id: uuid,
-  session_ids: z.array(uuid).min(1).max(31),
+  session_ids: z.array(uuid).min(1).max(60),
 });
 
 /**
- * M9c "จอง N ครั้ง": books the picked classes of a single-mode package one by one through `portal_book_session` (each call
- * checks every rule) and stops at the first refusal. `stopped_by` is that refusal's code when some were booked before it.
+ * M9c "จอง N ครั้ง": books the picked classes of a single-mode package in one call to `portal_book_sessions`, which books
+ * them in date order (checking every rule) and stops at the first refusal. `stopped_by` is that refusal's code when some
+ * were booked before it.
  */
 export async function portalBookSessions(
   input: z.input<typeof portalBookSchema>,
@@ -98,19 +99,15 @@ export async function portalBookSessions(
   if (!parsed.success || new Set(parsed.data.session_ids).size !== parsed.data.session_ids.length) {
     return { ok: false, code: "INVALID_INPUT" };
   }
-  let booked = 0;
-  let stoppedBy: string | null = null;
-  for (const session of parsed.data.session_ids) {
-    const res = await callRpc<{ booked: number }>("portal_book_session", { p_package: parsed.data.package_id, p_session: session });
-    if (!res.ok) {
-      stoppedBy = res.code;
-      break;
-    }
-    booked += res.data.booked;
-  }
+  const res = await callRpc<{ booked: number; stopped_by: string | null }>("portal_book_sessions", {
+    p_package: parsed.data.package_id,
+    p_sessions: parsed.data.session_ids,
+  });
+  if (!res.ok) return res;
+  const { booked, stopped_by } = res.data;
   if (booked > 0) revalidatePath("/portal");
-  if (booked === 0 && stoppedBy) return { ok: false, code: stoppedBy };
-  return { ok: true, data: { booked, stopped_by: stoppedBy } };
+  if (booked === 0 && stopped_by) return { ok: false, code: stopped_by };
+  return res;
 }
 
 const changeSchema = z.object({

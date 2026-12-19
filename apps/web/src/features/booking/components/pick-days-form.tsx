@@ -17,7 +17,7 @@ import { firstDayOptions } from "../regular";
 import { BarSummary, TickBox } from "./portal-parts";
 
 /**
- * M9 step 1 (Figma 344:2144): pick exactly `daysToPick` weekly classes on different weekdays, then the first day (dates
+ * M9 step 1 (Figma 344:2144): pick exactly `daysToPick` weekly classes that do not overlap, then the first day (dates
  * on those weekdays between `firstFrom` and `firstTo`, without holidays). "ถัดไป" writes the choice to the URL; step 2
  * (M9b) previews it with `choose_regular_classes(…, false)`, which checks every rule again.
  */
@@ -91,7 +91,10 @@ export function PickDaysForm({
         <ul className="grid gap-2.5">
           {schedules.map((s) => {
             const on = picked.includes(s.id);
-            const disabled = !on && (picked.length >= daysToPick || pickedRows.some((p) => p.weekday === s.weekday));
+            const disabled =
+              !on &&
+              (picked.length >= daysToPick ||
+                pickedRows.some((p) => p.weekday === s.weekday && p.starts_at < s.ends_at && s.starts_at < p.ends_at));
             const sub = [tc(`classType.${s.class_type}`), ageGroupText(tc, s.age_min, s.age_max), branchName].filter(Boolean).join(" · ");
             return (
               <li key={s.id}>

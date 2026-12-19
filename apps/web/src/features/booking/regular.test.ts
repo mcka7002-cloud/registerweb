@@ -55,6 +55,14 @@ describe("regularLine", () => {
       ]),
     ).toBe("ทุกวันจันทร์และเสาร์ · จันทร์ 17:00–18:00 น. · เสาร์ 10:00–11:00 น.");
   });
+  it("names a day once when it has two classes", () => {
+    expect(
+      regularLine(t, [
+        { weekday: 6, starts_at: "13:00:00", ends_at: "14:00:00" },
+        { weekday: 6, starts_at: "10:00:00", ends_at: "11:00:00" },
+      ]),
+    ).toBe("ทุกวันเสาร์ · เสาร์ 10:00–11:00 น. · เสาร์ 13:00–14:00 น.");
+  });
   it("is empty without days", () => {
     expect(regularLine(t, [])).toBe("");
   });

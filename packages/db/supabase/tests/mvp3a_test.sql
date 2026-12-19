@@ -153,16 +153,16 @@ select pg_temp.sess(2, pg_temp.wk(1, 0), '16:00', 'basic') as mon, pg_temp.sess(
        pg_temp.sess(2, pg_temp.wk(1, 2), '16:00', 'basic') as wed, pg_temp.sess(2, pg_temp.wk(1, 2), '17:30', 'athletes') as wed_a,
        pg_temp.sess(2, pg_temp.wk(1, 5), '09:00', 'poomsae') as sat_p, pg_temp.sess(2, pg_temp.wk(1, 6), '10:30', 'basic') as sun,
        pg_temp.sess(2, pg_temp.wk(2, 0), '16:00', 'basic') as mon_n, pg_temp.sess(2, pg_temp.wk(2, 1), '16:00', 'basic') as tue_n,
-       pg_temp.sess(2, pg_temp.wk(2, 2), '16:00', 'basic') as wed_n \gset
+       pg_temp.sess(2, pg_temp.wk(2, 2), '16:00', 'basic') as wed_n, pg_temp.sess(2, pg_temp.wk(1, 0), '16:30', 'basic') as mon_x \gset
 select pg_temp.as_user('a0000000-0000-0000-0000-000000000004');
 set local role authenticated;
 select pg_temp.sell(:'k2', '8 ครั้ง / 30 วัน') as p8 \gset
 select pg_temp.check((select class_types = '{basic}' and weekly_limit = 2 and not carried_over from public.student_packages where id = :'p8'), 'แพ็กที่ขายเก็บประเภทและเพดาน ณ วันขาย');
 select pg_temp.check(pg_temp.book(:'p8', :'mon_a') = 'CLASS_TYPE_MISMATCH' and pg_temp.book(:'p8', :'sat_p') = 'CLASS_TYPE_MISMATCH', 'แพ็กเบสิคจองคลาสนักกีฬาหรือพุมเซ่ไม่ได้');
-select pg_temp.check(pg_temp.book(:'p8', :'mon', :'mon2') = 'SAME_DAY', 'แพ็กรายครั้ง 2 คลาสในวันเดียวไม่ได้ (คำขอเดียวกัน)');
+select pg_temp.check(pg_temp.book(:'p8', :'mon', :'mon_x') = 'TIME_OVERLAP', 'สองคลาสที่เวลาทับกันจองไม่ได้ (คำขอเดียวกัน)');
 select pg_temp.check(pg_temp.book(:'p8', :'mon', :'wed', :'sun') = 'WEEKLY_LIMIT', 'เกินเพดานในคำขอเดียวกัน');
 select pg_temp.check(pg_temp.book(:'p8', :'mon', :'sun', :'mon_n') = '3', 'อาทิตย์เป็นวันสุดท้ายของสัปดาห์ จันทร์ถัดไปเริ่มนับใหม่');
-select pg_temp.check(pg_temp.book(:'p8', :'mon2') = 'SAME_DAY', 'วันเดียวกับที่จองไว้แล้วไม่ได้');
+select pg_temp.check(pg_temp.book(:'p8', :'mon_x') = 'TIME_OVERLAP', 'เวลาทับกับที่จองไว้แล้วไม่ได้');
 select pg_temp.check(pg_temp.book(:'p8', :'wed') = 'WEEKLY_LIMIT', 'สัปดาห์ที่จองครบแล้วจองเพิ่มไม่ได้');
 select public.cancel_booking((select id from public.bookings where student_package_id = :'p8' and class_session_id = :'mon'));
 select pg_temp.check(pg_temp.book(:'p8', :'mon2') = '1', 'ยกเลิกแล้ววันนั้นและสัปดาห์นั้นว่าง');
