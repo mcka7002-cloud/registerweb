@@ -50,7 +50,7 @@ describe("afterFailure (no internet)", () => {
   it("does not trust a clock that runs ahead while the server still said to show it", () => {
     const ahead = SHOW_UNTIL + 30 * min;
     expect(afterFailure({ claim, seenAt: ahead }, ahead + 5_000)).not.toBeNull();
-    expect(afterFailure({ claim, seenAt: ahead }, ahead + 30_000)).toBeNull();
+    expect(afterFailure({ claim, seenAt: ahead }, ahead + 80_000)).toBeNull();
   });
 
   it("takes it away 10 minutes after the last answer when the clock runs behind", () => {

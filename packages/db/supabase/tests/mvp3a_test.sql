@@ -356,6 +356,30 @@ select pg_temp.check(public.kiosk_claim('b0000000-0000-0000-0000-000000000001') 
 select public.hide_student_claim(:'old1');
 select pg_temp.check(public.kiosk_claim('b0000000-0000-0000-0000-000000000001') is null, 'ปิดแล้ว QR ของคนก่อนไม่กลับมา');
 
+-- สัญญาณ push ให้เครื่องเช็คชื่อ (แทนการถามทุก 5 วินาที): ไม่มีข้อมูลในสัญญาณ และเฉพาะคนของสาขาฟังได้
+reset role;  -- อ่าน realtime.messages ทั้งตาราง (RLS กรองตาม topic)
+select pg_temp.check((select count(*) > 0 and bool_and(topic = 'kiosk-claim:b0000000-0000-0000-0000-000000000001' and event = 'changed' and payload = '{}'::jsonb and private)
+  from realtime.messages), 'เปิด/ปิด QR ส่งสัญญาณไปช่องของสาขาเท่านั้น');
+select count(*) as sent from realtime.messages \gset
+select public.hide_student_claim(:'old1');
+select pg_temp.check((select count(*) from realtime.messages) = :sent, 'ปิดซ้ำไม่มีอะไรเปลี่ยน ไม่ส่งสัญญาณ');
+create function pg_temp.hears(p_user text, p_topic text) returns boolean language plpgsql as $$
+declare n bigint;
+begin
+  perform pg_temp.as_user(p_user);
+  perform set_config('realtime.topic', p_topic, true);
+  set local role authenticated;
+  select count(*) into n from realtime.messages;
+  reset role;
+  return n > 0;
+end $$;
+select pg_temp.check(pg_temp.hears('a0000000-0000-0000-0000-000000000008', 'kiosk-claim:b0000000-0000-0000-0000-000000000001'), 'เครื่องเช็คชื่อฟังช่องสาขาตัวเองได้');
+select pg_temp.check(not pg_temp.hears('a0000000-0000-0000-0000-000000000009', 'kiosk-claim:b0000000-0000-0000-0000-000000000001'), 'เครื่องสาขาอื่นฟังไม่ได้');
+select pg_temp.check(not pg_temp.hears('a0000000-0000-0000-0000-000000000005', 'kiosk-claim:b0000000-0000-0000-0000-000000000001'), 'ผู้ปกครองฟังไม่ได้');
+select pg_temp.check(not pg_temp.hears('a0000000-0000-0000-0000-000000000008', 'kiosk-claim:not-a-uuid'), 'ชื่อช่องผิดรูปแบบ ไม่ได้และไม่ error');
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000003');
+set local role authenticated;
+
 -- ผู้ปกครองสแกน
 select pg_temp.check(pg_temp.err(format('select public.claim_student(%L, %L)', :'tok', '{}')) = 'FORBIDDEN', 'บัญชีครูเชื่อมเป็นผู้ปกครองไม่ได้');
 select pg_temp.as_user('a0000000-0000-0000-0000-000000000006');
@@ -372,7 +396,13 @@ select pg_temp.check((select bool_and(g = w) from (values
    (pg_temp.claim(:'tok', '{"first_name_en":" "}'), 'FIELDS_REQUIRED'), (pg_temp.claim(:'tok', '{"guardian":null}'), 'GUARDIAN_REQUIRED'),
    (pg_temp.claim(:'tok', '{"guardian":{"full_name":"ก","relation":"พ่อ","phones":[""]}}'), 'GUARDIAN_REQUIRED'),
    (pg_temp.claim(:'tok', '{"pdpa":false}'), 'PDPA_REQUIRED'), (pg_temp.claim(:'tok', '{"health":false}'), 'HEALTH_CONSENT_REQUIRED')) t(g, w)), 'กรอกไม่ครบ: บอกเหตุผลแต่ละแบบ และ QR ยังไม่ถูกใช้');
+reset role;
+select count(*) as sent from realtime.messages \gset
+set local role authenticated;
 select pg_temp.claim(:'tok', '{}') as cl1 \gset
+reset role;
+select pg_temp.check((select count(*) from realtime.messages) = :sent + 1, 'ผู้ปกครองสแกน: ส่งสัญญาณให้เครื่องเช็คชื่อ');
+set local role authenticated;
 select pg_temp.check(:'cl1' = :'plu', 'ผู้ปกครองเชื่อมสำเร็จ ' || :'cl1');
 select pg_temp.check((select first_name_en = 'Pluem' and nickname = 'ปลื้ม' and medical_notes = 'แพ้ถั่ว' and pdpa_consent_at is not null and health_consent_at is not null and not publish_consent
   from public.students where id = :'plu'), 'ผู้ปกครองเห็นลูก และข้อมูลที่กรอกอยู่ในระบบ');

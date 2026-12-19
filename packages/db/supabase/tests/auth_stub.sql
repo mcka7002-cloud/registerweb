@@ -19,3 +19,17 @@ create table if not exists storage.objects (
 alter table storage.objects enable row level security;
 create or replace function storage.foldername(name text) returns text[] language sql immutable as $$
   select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
+
+-- stub ของ Supabase Realtime Broadcast (เฉพาะที่ migration ใช้) · send() เก็บแถวไว้ให้เทสต์ตรวจ
+create schema if not exists realtime;
+create table if not exists realtime.messages (
+  id bigserial primary key, topic text not null, extension text not null default 'broadcast',
+  event text, payload jsonb, private boolean);
+alter table realtime.messages enable row level security;
+create or replace function realtime.topic() returns text language sql stable as $$
+  select nullif(current_setting('realtime.topic', true), '') $$;
+create or replace function realtime.send(payload jsonb, event text, topic text, private boolean default true)
+returns void language sql as $$
+  insert into realtime.messages (topic, event, payload, private) values (topic, event, payload, private) $$;
+grant usage on schema realtime to authenticated;
+grant select, insert on realtime.messages to authenticated;

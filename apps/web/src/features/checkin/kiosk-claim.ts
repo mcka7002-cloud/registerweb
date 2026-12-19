@@ -18,7 +18,7 @@ export interface ShownClaim {
 /** `open_student_claim` shows a QR for 10 minutes. */
 const SHOW_MS = 10 * 60_000;
 /** A clock that is wrong may not close a QR that the server confirmed this short ago. */
-const FRESH_MS = 20_000;
+const FRESH_MS = 75_000; // longer than the 60 s backup check
 
 export function readKioskClaim(answer: unknown): KioskClaim | null {
   const a = answer as Partial<Record<keyof KioskClaim, unknown>> | null;
