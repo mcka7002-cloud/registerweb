@@ -353,7 +353,7 @@ export function RegistrationForm({ branches, invite }: { branches: BranchOption[
           placeholder={t("fields.nicknamePlaceholder")}
           autoComplete="off"
         />
-        <div className="grid grid-cols-2 items-start gap-3">
+        <div className="grid items-start gap-3 min-[360px]:grid-cols-2">
           <TextField
             invalid={invalid}
             name="birth_date"
