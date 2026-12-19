@@ -8,6 +8,7 @@ import { StickyActionBar } from "@/components/sticky-action-bar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { RegularPlan } from "@/features/booking/actions";
+import { BookingCalendar, type CalendarMark } from "@/features/booking/components/booking-calendar";
 import { ConfirmDaysButton } from "@/features/booking/components/confirm-days-button";
 import { PickDaysForm } from "@/features/booking/components/pick-days-form";
 import { BarSummary, PickStepper, WarnBox } from "@/features/booking/components/portal-parts";
@@ -20,7 +21,7 @@ import { packageHasBookings } from "@/features/portal/schedule-queries";
 import { requireRole } from "@/lib/auth";
 import { classTypesText, packageLabel, timeRange, weekdaysText } from "@/lib/class-label";
 import { callRpc } from "@/lib/rpc";
-import { errorKey, formatThaiDate } from "@/lib/utils";
+import { errorKey, formatThaiDate, todayInBangkok } from "@/lib/utils";
 
 type SearchParams = { step?: string; days?: string; first?: string };
 
@@ -114,6 +115,11 @@ export default async function PickDaysPage({
       const times =
         sharedTime(tc, chosen) ?? chosen.map((s) => `${tc(`weekday.${s.weekday}`)} ${timeRange(tc, s.starts_at, s.ends_at)}`).join(" · ");
       const types = classTypesText(tc, [...new Set(chosen.map((s) => s.class_type))]);
+      const marks: Record<string, CalendarMark[]> = {};
+      for (const d of plan.dates) (marks[d.date] ??= []).push({ kind: "picked", label: d.starts_at.slice(0, 5) });
+      const planHolidays = plan.dates.length
+        ? await listHolidays(pkg.branch_id, plan.dates[0].date, plan.dates[plan.dates.length - 1].date)
+        : [];
       const editHref = `/portal/schedule/${pkg.id}?days=${days.join(",")}&first=${first}`;
       return (
         <>
@@ -139,6 +145,7 @@ export default async function PickDaysPage({
               <h2 id="dates-title" className="text-[1.25rem] leading-[1.35]">
                 {t("willBook", { count: plan.dates.length })}
               </h2>
+              {plan.dates.length > 0 ? <BookingCalendar today={todayInBangkok()} marks={marks} holidays={planHolidays} /> : null}
               {plan.dates.length > 0 ? (
                 <Card className="gap-0 px-5 py-1">
                   <ol>

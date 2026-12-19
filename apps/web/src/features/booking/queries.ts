@@ -165,6 +165,8 @@ export interface BookableSessions {
     age_max: number | null;
     mine: boolean;
     full: boolean;
+    /** overlaps one of the student's bookings (any package) */
+    clash: boolean;
   }[];
 }
 

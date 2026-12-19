@@ -7,13 +7,14 @@ import { FocusHeader } from "@/components/focus-header";
 import { Button } from "@/components/ui/button";
 import { BookClassesForm } from "@/features/booking/components/book-classes-form";
 import { WarnBox } from "@/features/booking/components/portal-parts";
-import { getPackageForBooking, type BookableSessions } from "@/features/booking/queries";
+import { getPackageForBooking, listHolidays, type BookableSessions } from "@/features/booking/queries";
 import { ChildRow } from "@/features/payments/purchase-ui";
 import { ErrorBox } from "@/features/portal/components/screen-parts";
 import { requireRole } from "@/lib/auth";
 import { packageLabel } from "@/lib/class-label";
 import { callRpc } from "@/lib/rpc";
-import { errorKey, formatThaiDate } from "@/lib/utils";
+import { errorKey, formatThaiDate, todayInBangkok } from "@/lib/utils";
+import { addDays } from "@registerweb/domain";
 
 /**
  * M9c · เลือกคลาสวิ่งเช้า (Figma 344:2324): a package booked one class at a time (morning run, unlimited; answers 88 and 141).
@@ -49,6 +50,9 @@ export default async function BookClassesPage({ params }: { params: Promise<{ pa
   );
   const label = packageLabel(tc, { class_types: pkg.class_types, sessions: pkg.sessions_total, days: pkg.duration_days });
   const res = await callRpc<BookableSessions>("bookable_sessions", { p_package: pkg.id });
+  const today = todayInBangkok();
+  // bookable_sessions looks 28 days ahead
+  const holidays = res.ok ? await listHolidays(pkg.branch_id, today, addDays(today, 27)) : [];
   const notes = (
     <>
       {res.ok && res.data.last_day ? (
@@ -72,18 +76,11 @@ export default async function BookClassesPage({ params }: { params: Promise<{ pa
           </>
         ) : (
           <>
-            <section className="grid gap-2.5" aria-labelledby="book-title">
-              <div className="grid gap-1.5">
-                <h2 id="book-title" className="text-[1.25rem] leading-[1.35]">
-                  {t("pickTitle")}
-                </h2>
-                <p className="text-meta text-muted-foreground">{run ? t("hintRun") : t("hint")}</p>
-              </div>
-              <p className="text-label font-semibold">
-                {res.data.left === null
-                  ? t("countsUnlimited", { booked: res.data.booked })
-                  : t("counts", { left: Math.max(0, res.data.left), booked: res.data.booked })}
-              </p>
+            <section className="grid gap-1.5" aria-labelledby="book-title">
+              <h2 id="book-title" className="text-[1.25rem] leading-[1.35]">
+                {t("pickTitle")}
+              </h2>
+              <p className="text-meta text-muted-foreground">{run ? t("hintRun") : t("hint")}</p>
             </section>
             {res.data.sessions.length === 0 ? (
               <>
@@ -91,7 +88,7 @@ export default async function BookClassesPage({ params }: { params: Promise<{ pa
                 {notes}
               </>
             ) : (
-              <BookClassesForm packageId={pkg.id} data={res.data}>
+              <BookClassesForm packageId={pkg.id} data={res.data} today={today} weeklyLimit={pkg.weekly_limit} holidays={holidays}>
                 {notes}
               </BookClassesForm>
             )}
