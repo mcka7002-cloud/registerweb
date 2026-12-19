@@ -332,3 +332,18 @@ tests `mvp3b_3_test.sql`. It supersedes the MVP3b.2 list and every injury row ab
   injury records and stay. Question 147 (lawyer) no longer applies.
 - **Words:** the role `admin` reads "เจ้าของ" on screen. The enum, the code and the consent texts are unchanged ("ครูและผู้ดูแล
   ของสาขา" in the health consent is a versioned text).
+
+## MVP3b.4 (booking calendar; sheet answers 171–175)
+
+Migration `20261219000003_booking_multi_slot.sql`, tests `mvp3b_4_test.sql`. It replaces the rules "one class a day"
+(`SAME_DAY`) and "regular classes on different weekdays" (`SAME_WEEKDAY`) everywhere above.
+Design: `docs/superpowers/specs/2026-12-19-booking-calendar-design.md`.
+
+- **Several classes a day** for every package, regular classes included. One class = one session; the weekly limit still
+  counts classes.
+- **No overlap:** a student cannot hold two classes whose times overlap on one day, across packages (`TIME_OVERLAP`).
+  Back to back (17–18 and 18–19) is allowed. A cancelled booking or a cancelled class does not block.
+- **`bookable_sessions`** adds `clash` per session. **`portal_book_sessions(p_package, p_sessions)`** (linked parent) books
+  in date order in one call and stops at the first refusal: `{booked, stopped_by}`.
+- **Unchanged:** parents cannot cancel; a weekly package picks its regular classes once, and only staff book single days
+  for it; a basic check-in adds 1 to the exam counter each time (question 175 open).

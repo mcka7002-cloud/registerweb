@@ -139,13 +139,20 @@ select pg_temp.check((:'opts'::jsonb ->> 'days_to_pick')::int = 2 and (:'opts'::
   and (:'opts'::jsonb -> 'schedules' -> 0 ->> 'weekday')::int = 1, 'ผู้ปกครองเห็นเฉพาะคาบที่อายุตรง (ข้อ 57) เลือก 2 วัน เรียงจากวันจันทร์');
 select pg_temp.check(pg_temp.err(format('select public.regular_class_options(%L)', :'pb')) = 'FORBIDDEN'
   and pg_temp.err(format('select public.regular_class_options(%L)', :'prun')) = 'FORBIDDEN', 'ผู้ปกครองดูแพ็กของเด็กคนอื่นไม่ได้');
+reset role;
+insert into public.class_schedules (id, branch_id, weekday, starts_at, ends_at, class_type) values
+  ('c3000000-0000-0000-0000-000000000008', 'b0000000-0000-0000-0000-000000000001', 1, '17:30', '18:30', 'basic');
+set local role authenticated;
 select pg_temp.check(pg_temp.err(format('select public.choose_regular_classes(%L, array[%L]::uuid[], %L, false)', :'pa', :mon, pg_temp.wk(1, 0))) = 'WRONG_DAY_COUNT'
-  and pg_temp.err(format('select public.choose_regular_classes(%L, array[%L, %L]::uuid[], %L, false)', :'pa', :mon, :mon2, pg_temp.wk(1, 0))) = 'SAME_WEEKDAY'
+  and pg_temp.err(format('select public.choose_regular_classes(%L, array[%L, %L]::uuid[], %L, false)', :'pa', :mon, 'c3000000-0000-0000-0000-000000000008', pg_temp.wk(1, 0))) = 'TIME_OVERLAP'
   and pg_temp.err(format('select public.choose_regular_classes(%L, array[%L, %L]::uuid[], %L, false)', :'pa', :mon, :sat, pg_temp.wk(1, 0))) = 'AGE_MISMATCH'
   and pg_temp.err(format('select public.choose_regular_classes(%L, array[%L, %L]::uuid[], %L, false)', :'pa', :mon, :wed, pg_temp.wk(1, 1))) = 'FIRST_DATE'
   and pg_temp.err(format('select public.choose_regular_classes(%L, array[%L, %L]::uuid[], %L, false)', :'pa', :mon, :wed, pg_temp.today() + 35)) = 'FIRST_DATE'
   and pg_temp.err(format('select public.choose_regular_classes(%L, array[%L, gen_random_uuid()]::uuid[], %L, false)', :'pa', :mon, pg_temp.wk(1, 0))) = 'SCHEDULE_UNAVAILABLE',
-  'เลือกวันผิด: ไม่ครบ 2 วัน · วันซ้ำ · อายุไม่ตรง · วันแรกไม่ตรงวันที่เลือกหรือเกิน 4 สัปดาห์ · คาบไม่มี');
+  'เลือกวันผิด: ไม่ครบ 2 วัน · เวลาทับ · อายุไม่ตรง · วันแรกไม่ตรงวันที่เลือกหรือเกิน 4 สัปดาห์ · คาบไม่มี');
+reset role;
+delete from public.class_schedules where id = 'c3000000-0000-0000-0000-000000000008';
+set local role authenticated;
 select pg_temp.check(pg_temp.err(format('select public.choose_regular_classes(%L, array[%L, %L]::uuid[], %L, false)', :'prun', :mon, :wed, pg_temp.wk(1, 0))) = 'FORBIDDEN',
   'ผู้ปกครองเลือกวันให้เด็กคนอื่นไม่ได้');
 select public.choose_regular_classes(:'pa', array[:mon, :wed]::uuid[], pg_temp.wk(1, 0), false) as prev \gset
