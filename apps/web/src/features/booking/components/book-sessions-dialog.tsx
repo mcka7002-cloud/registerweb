@@ -30,6 +30,9 @@ export interface BookablePackage {
   remaining: number | null;
   class_types: ClassType[];
   weekly_limit: number | null;
+  expires_on: string | null;
+  duration_days: number;
+  must_start_by: string;
   /** An older package of the same class type must be used first. */
   waiting: boolean;
 }
@@ -146,6 +149,7 @@ export function BookSessionsDialog({
                 left={left}
                 weeklyLimit={pkg?.weekly_limit ?? null}
                 bookedCount={held}
+                window={pkg && { expires_on: pkg.expires_on, duration_days: pkg.duration_days, must_start_by: pkg.must_start_by }}
                 picked={selected}
                 onChange={setSelected}
               />

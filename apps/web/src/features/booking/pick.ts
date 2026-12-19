@@ -1,4 +1,4 @@
-import { weekStart, type ClassType } from "@registerweb/domain";
+import { addDays, weekStart, type ClassType } from "@registerweb/domain";
 import { weekdayOf } from "@/features/portal/calendar";
 
 /**
@@ -29,12 +29,28 @@ export interface PickContext<S extends Slot> {
   /** classes that may still be picked in all (bookings already taken off); null = unlimited */
   left: number | null;
   weeklyLimit: number | null;
+  /** when the package may be used; left out where the class list is already limited to it */
+  window?: PackageWindow;
 }
 
-export type Block = "booked" | "clash" | "week_full" | "none_left" | null;
+/** `student_packages`: the expiry once it has started, else the duration and the last day to start. */
+export interface PackageWindow {
+  expires_on: string | null;
+  duration_days: number;
+  must_start_by: string;
+}
+
+export type Block = "booked" | "clash" | "out_of_window" | "week_full" | "none_left" | null;
 
 type Times = Pick<Slot, "class_date" | "starts_at" | "ends_at">;
 const overlaps = (a: Times, b: Times) => a.class_date === b.class_date && a.starts_at < b.ends_at && b.starts_at < a.ends_at;
+
+/** The OUT_OF_WINDOW rule of `_book_sessions`: `held` = the classes the package already has or is about to get. */
+function outside(date: string, w: PackageWindow, held: readonly { class_date: string }[]): boolean {
+  if (w.expires_on !== null) return date > w.expires_on;
+  const days = [date, ...held.map((h) => h.class_date)].sort();
+  return days[days.length - 1] > addDays(days[0], w.duration_days - 1) || days[0] > w.must_start_by;
+}
 
 /** Why `slot` cannot be added to the picks; a picked slot is never blocked (it can be taken off). */
 export function blockOf<S extends Slot>(slot: S & { clash?: boolean }, ctx: PickContext<S>): Block {
@@ -42,6 +58,7 @@ export function blockOf<S extends Slot>(slot: S & { clash?: boolean }, ctx: Pick
   if (ctx.picked.includes(slot.id)) return null;
   const picked = ctx.all.filter((s) => ctx.picked.includes(s.id));
   if (slot.clash || [...ctx.booked, ...picked].some((o) => overlaps(o, slot))) return "clash";
+  if (ctx.window && outside(slot.class_date, ctx.window, [...ctx.booked.filter((b) => b.counts), ...picked])) return "out_of_window";
   if (ctx.weeklyLimit !== null) {
     const week = weekStart(slot.class_date);
     const used = [...ctx.booked.filter((b) => b.counts), ...picked].filter((x) => weekStart(x.class_date) === week).length;

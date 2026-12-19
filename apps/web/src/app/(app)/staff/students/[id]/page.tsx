@@ -199,6 +199,9 @@ export default async function StudentPage({
                 remaining: p.remaining,
                 class_types: p.class_types,
                 weekly_limit: p.weekly_limit,
+                expires_on: p.expires_on,
+                duration_days: p.duration_days,
+                must_start_by: p.must_start_by,
                 waiting: waiting.has(p.id),
               }))}
             sessionsByBranch={sessionsByBranch}

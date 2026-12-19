@@ -7,7 +7,7 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { formatClassDay } from "@/features/portal/format";
 import { timeRange } from "@/lib/class-label";
 import { cn } from "@/lib/utils";
-import { blockOf, canRepeat, repeatWeekly, seriesOf, unrepeatWeekly, type BookedSlot, type PickContext, type Slot } from "../pick";
+import { blockOf, canRepeat, repeatWeekly, seriesOf, unrepeatWeekly, type BookedSlot, type PackageWindow, type PickContext, type Slot } from "../pick";
 import { BookingCalendar, type CalendarMark } from "./booking-calendar";
 import { TickBox } from "./portal-parts";
 
@@ -21,7 +21,7 @@ export interface PickerSlot extends Slot {
   note?: string;
 }
 
-const REASON = { clash: "clash", week_full: "weekFull", none_left: "noneLeft" } as const;
+const REASON = { clash: "clash", out_of_window: "outOfWindow", week_full: "weekFull", none_left: "noneLeft" } as const;
 
 /**
  * The booking picker of M9c and D3c: what is left, the month calendar, and the classes of the tapped day, with
@@ -34,6 +34,7 @@ export function ClassPicker({
   left,
   weeklyLimit,
   bookedCount,
+  window,
   holidays,
   picked,
   onChange,
@@ -46,6 +47,7 @@ export function ClassPicker({
   weeklyLimit: number | null;
   /** bookings the package already holds, for the summary line */
   bookedCount: number;
+  window?: PackageWindow;
   holidays?: string[];
   picked: string[];
   onChange: (picked: string[]) => void;
@@ -55,7 +57,7 @@ export function ClassPicker({
   const tc = useTranslations();
   const [day, setDay] = useState<string | null>(() => slots[0]?.class_date ?? null);
   const [skipped, setSkipped] = useState(0);
-  const ctx: PickContext<PickerSlot> = { all: slots, picked, booked, left, weeklyLimit };
+  const ctx: PickContext<PickerSlot> = { all: slots, picked, booked, left, weeklyLimit, window };
 
   const marks: Record<string, CalendarMark[]> = {};
   for (const s of slots) {

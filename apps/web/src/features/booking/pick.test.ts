@@ -82,3 +82,25 @@ describe("canRepeat", () => {
     expect(canRepeat("m1", ctx({ picked: ["m1", "m2", "m3"] }))).toBe(true);
   });
 });
+
+describe("package window", () => {
+  const window = { expires_on: null, duration_days: 8, must_start_by: "2027-01-31" };
+  it("blocks classes after the expiry day", () => {
+    const c = ctx({ window: { ...window, expires_on: "2027-01-11" } });
+    expect(blockOf(byId("m2"), c)).toBeNull();
+    expect(blockOf(byId("m3"), c)).toBe("out_of_window");
+  });
+  it("counts the duration from the first picked class when not started", () => {
+    const c = ctx({ picked: ["m1"], window });
+    expect(blockOf(byId("m2"), c)).toBeNull();
+    expect(blockOf(byId("m3"), c)).toBe("out_of_window");
+    expect(repeatWeekly("m1", c)).toEqual({ picked: ["m1", "m2"], skipped: 1 });
+  });
+  it("counts the duration from a class the package already holds", () => {
+    const held = { class_session_id: "x", class_date: "2027-01-04", starts_at: "09:00:00", ends_at: "10:00:00", counts: true };
+    expect(blockOf(byId("m3"), ctx({ booked: [held], window }))).toBe("out_of_window");
+  });
+  it("blocks a start after the last day to start", () => {
+    expect(blockOf(byId("m3"), ctx({ window: { ...window, must_start_by: "2027-01-10" } }))).toBe("out_of_window");
+  });
+});

@@ -154,6 +154,8 @@ export interface BookableSessions {
   /** null = unlimited */
   left: number | null;
   booked: number;
+  /** this week's classes before today: not in `sessions`, still counted in the weekly limit */
+  earlier: { id: string; class_date: string; starts_at: string; ends_at: string }[];
   last_day: string | null;
   sessions: {
     id: string;

@@ -40,7 +40,7 @@ export function BookClassesForm({
   const [picked, setPicked] = useState<string[]>([]);
   const [pending, startTransition] = useTransition();
   const slots = data.sessions.map((s) => ({ ...s, kind: sessionKind(tc, s) }));
-  const booked = data.sessions.filter((s) => s.mine).map((s) => ({ ...s, class_session_id: s.id, counts: true }));
+  const booked = [...data.earlier, ...data.sessions.filter((s) => s.mine)].map((s) => ({ ...s, class_session_id: s.id, counts: true }));
 
   function submit() {
     if (picked.length === 0) return;

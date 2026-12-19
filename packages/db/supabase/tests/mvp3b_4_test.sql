@@ -116,6 +116,29 @@ select pg_temp.as_user('a0000000-0000-0000-0000-000000000006');
 select pg_temp.check((select (s ->> 'clash')::boolean and not (s ->> 'mine')::boolean
    from jsonb_array_elements(public.bookable_sessions(:'path') -> 'sessions') s where s ->> 'id' = :'x1730'), 'bookable_sessions บอกว่าทับ');
 
+-- คลาสเดียวกันที่จองด้วยอีกแพ็กของเด็กคนนี้ ต้องไม่ขึ้นว่าว่าง
+reset role;
+select pg_temp.sess(2, pg_temp.wk(1, 3), '19:30', '21:00', 'athletes') as other \gset
+insert into public.bookings (branch_id, student_id, student_package_id, class_session_id, created_by)
+  values ('b0000000-0000-0000-0000-000000000002', :'k2', :'p2', :'other', 'a0000000-0000-0000-0000-000000000004');
+set local role authenticated;
+select pg_temp.check((select (s ->> 'clash')::boolean and not (s ->> 'mine')::boolean
+   from jsonb_array_elements(public.bookable_sessions(:'path') -> 'sessions') s where s ->> 'id' = :'other'), 'คลาสเดียวกันที่จองด้วยอีกแพ็กไม่ขึ้นว่าว่าง');
+reset role;
+delete from public.bookings where class_session_id = :'other';
+set local role authenticated;
+-- คลาสที่เรียนไปแล้วในสัปดาห์นี้ นับในเพดาน จึงต้องส่งกลับมาด้วย
+reset role;
+insert into public.bookings (branch_id, student_id, student_package_id, class_session_id, created_by, status)
+  values ('b0000000-0000-0000-0000-000000000002', :'k2', :'path',
+          pg_temp.sess(2, date_trunc('week', pg_temp.today()::timestamp)::date - 0, '03:00', '04:00', 'athletes'), 'a0000000-0000-0000-0000-000000000004', 'attended');
+set local role authenticated;
+select pg_temp.check((select jsonb_array_length(public.bookable_sessions(:'path') -> 'earlier'))
+  = (case when pg_temp.today() = date_trunc('week', pg_temp.today()::timestamp)::date then 0 else 1 end), 'bookable_sessions บอกคลาสก่อนวันนี้ของสัปดาห์นี้');
+reset role;
+delete from public.bookings where student_package_id = :'path' and status = 'attended';
+set local role authenticated;
+
 -- ============================================================
 -- จองหลายคลาสในคำขอเดียว: หยุดที่ข้อแรกที่ถูกปฏิเสธ ของก่อนหน้ายังอยู่
 -- ============================================================

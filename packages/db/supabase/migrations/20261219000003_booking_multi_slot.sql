@@ -14,6 +14,8 @@ declare
 begin
   select * into pk from public.student_packages where id = p_package for update;
   if pk.id is null then raise exception 'FORBIDDEN'; end if;
+  -- ล็อกนักเรียนด้วย: กฎเวลาทับนับข้ามแพ็ก คำขอสองแพ็กพร้อมกันต้องรอกัน
+  perform 1 from public.students where id = pk.student_id for update;
   if pk.status <> 'active' or (pk.expires_on is not null and pk.expires_on < v_today)
      or (pk.starts_on is null and pk.must_start_by < v_today) then
     raise exception 'PACKAGE_EXPIRED';
@@ -195,6 +197,13 @@ begin
     'left', case when pk.sessions_total is null then null
                  else pk.sessions_total + pk.bonus_sessions - pk.sessions_used - v_booked end,
     'booked', v_booked,
+    -- คลาสของสัปดาห์นี้ที่ผ่านไปแล้ว: ไม่อยู่ในรายการ แต่ยังนับในเพดานต่อสัปดาห์
+    'earlier', coalesce((
+      select jsonb_agg(jsonb_build_object('id', o.id, 'class_date', o.class_date, 'starts_at', o.starts_at, 'ends_at', o.ends_at)
+                       order by o.class_date, o.starts_at)
+        from public.bookings b join public.class_sessions o on o.id = b.class_session_id
+       where b.student_package_id = pk.id and b.status <> 'cancelled' and not b.is_makeup
+         and o.class_date >= date_trunc('week', v_today::timestamp)::date and o.class_date < v_today), '[]'::jsonb),
     'last_day', case when v_first is null and pk.expires_on is null then null else v_last end,
     'sessions', coalesce((
       select jsonb_agg(jsonb_build_object('id', s.id, 'class_date', s.class_date, 'starts_at', s.starts_at, 'ends_at', s.ends_at,
@@ -206,7 +215,7 @@ begin
                      exists (select 1 from public.bookings b where b.class_session_id = cs.id and b.student_package_id = pk.id
                                and b.status <> 'cancelled') as mine,
                      exists (select 1 from public.bookings b join public.class_sessions o on o.id = b.class_session_id
-                              where b.student_id = pk.student_id and b.status <> 'cancelled' and o.id <> cs.id and not o.cancelled
+                              where b.student_id = pk.student_id and b.status <> 'cancelled' and not o.cancelled
                                 and o.class_date = cs.class_date and o.starts_at < cs.ends_at and cs.starts_at < o.ends_at) as clash
                 from public.class_sessions cs
                where cs.branch_id = pk.branch_id and not cs.cancelled and cs.class_type = any (pk.class_types)
