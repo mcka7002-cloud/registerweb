@@ -17,7 +17,7 @@ export type CheckinInput = z.input<typeof checkinSchema>;
 
 /** Online check-in by scan; every rule lives in record_checkin. */
 export async function checkIn(input: CheckinInput): Promise<RpcResult<CheckinResult>> {
-  await requireRole("kiosk", "admin", "branch_manager", "teacher");
+  await requireRole("kiosk", "admin", "teacher");
   const parsed = checkinSchema.safeParse(input);
   if (!parsed.success) return { ok: false, code: "UNKNOWN" };
   const v = parsed.data;

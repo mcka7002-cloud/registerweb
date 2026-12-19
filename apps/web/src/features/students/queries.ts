@@ -82,7 +82,7 @@ export async function getRegistration(id: string) {
   const { data, error } = await supabase
     .from("registrations")
     .select(
-      "id, status, created_at, trial_at, payload, pdpa_consent, health_consent, publish_consent, reject_reason, student_id, branches(name, code), profiles!registrations_account_id_fkey(full_name, email)",
+      "id, status, created_at, trial_at, old_student, branch_id, payload, pdpa_consent, health_consent, publish_consent, reject_reason, student_id, branches(name, code), profiles!registrations_account_id_fkey(full_name, email)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -99,6 +99,9 @@ export async function getRegistration(id: string) {
     status: data.status,
     created_at: data.created_at,
     trial_at: data.trial_at,
+    /** From the kiosk's "นักเรียนเดิม": no trial, and the teacher adds what the student already has. */
+    old_student: data.old_student,
+    branch_id: data.branch_id,
     /** Given on the application itself: `approve_registration` keeps a health note only with it. */
     health_consent: data.health_consent,
     consents: consentStates(rows ?? [], {

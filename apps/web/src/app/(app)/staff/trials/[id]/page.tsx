@@ -16,7 +16,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** T2 · ประเมินทดลองเรียน: who and when, the assessment form, then "ขั้นต่อไป" (approve or not) once it is saved. */
 export default async function TrialAssessmentPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireRole("admin", "branch_manager", "teacher");
+  await requireRole("admin", "teacher");
   const { id } = await params;
   const t = await getTranslations("trial");
   const info = UUID.test(id) ? await getTrialInfo(id) : null;

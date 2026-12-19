@@ -179,7 +179,7 @@ export interface TodayTakings extends TakingsSummary {
 
 /**
  * Payments since midnight Bangkok time that RLS lets the caller read
- * (teacher: received_by = me; manager/admin: the branch).
+ * (the owner: every branch; a teacher: only what they received, since MVP3b.3).
  */
 export async function getTodayTakings(): Promise<TodayTakings> {
   const supabase = await createClient();

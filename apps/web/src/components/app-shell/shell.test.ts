@@ -32,8 +32,11 @@ describe("navigation", () => {
     expect(navGroupsFor("admin").map((g) => g.key)).toEqual(["groupDaily", "groupAdmin"]);
     expect(navGroupsFor("teacher").map((g) => g.key)).toEqual(["groupDaily", "groupTools"]);
     expect(navGroupsFor("customer")).toEqual([]);
-    expect(tabsFor("customer").map((t) => t.href)).toEqual(["/portal", "/portal/card", "/register"]);
+    expect(tabsFor("customer").map((t) => t.href)).toEqual(["/portal", "/portal/card", "/portal/notices", "/register"]);
     expect(tabsFor("teacher").map((t) => t.href)).toEqual(["/staff/sessions", "/staff/trials", "/staff/students"]);
-    expect(tabsFor("branch_manager")).toEqual([]);
+    expect(tabsFor("admin")).toEqual([]);
+    expect(navGroupsFor("teacher")[0].items.map((i) => i.key)).toContain("notices");
+    expect(navGroupsFor("teacher")[1].items.map((i) => i.key)).toEqual(["kiosk"]);
+    expect(navGroupsFor("admin")[1].items.map((i) => i.key)).toContain("import");
   });
 });

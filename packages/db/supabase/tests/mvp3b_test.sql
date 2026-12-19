@@ -1,4 +1,4 @@
--- ทดสอบ migration 20261207000001_mvp3b (คาบประจำ จองทีละคลาส ประกาศ รายชื่อติดตาม บันทึกการบาดเจ็บ เบอร์โทรผู้ปกครอง)
+-- ทดสอบ migration 20261207000001_mvp3b (คาบประจำ จองทีละคลาส ประกาศ รายชื่อติดตาม เบอร์โทรผู้ปกครอง · บันทึกการบาดเจ็บเอาออกแล้วใน MVP3b.3)
 -- สัญญางาน docs/mvp3b/contracts.md
 begin;
 
@@ -24,17 +24,17 @@ create function pg_temp.at(d date, t time) returns timestamptz language sql immu
 grant usage on schema public, auth to anon, authenticated;
 grant all on all tables in schema public to anon, authenticated;
 
--- 1 admin · 2 ผู้จัดการ BKK · 3 ครู BKK · 4 ครู TWO · 5 ผู้ปกครองของ k1 และ k4 · 6 ผู้ปกครองของ k2 · 7 ผู้ปกครองของ k3
+-- 1 admin · 2 ครู BKK · 3 ครู BKK · 4 ครู TWO · 5 ผู้ปกครองของ k1 และ k4 · 6 ผู้ปกครองของ k2 · 7 ผู้ปกครองของ k3
 insert into auth.users (id, email, raw_user_meta_data) values
   ('a0000000-0000-0000-0000-000000000001', 'admin@demo.test', '{"full_name":"แอดมิน"}'),
-  ('a0000000-0000-0000-0000-000000000002', 'manager@demo.test', '{"full_name":"ผู้จัดการ"}'),
+  ('a0000000-0000-0000-0000-000000000002', 'teacher0@demo.test', '{"full_name":"ครูอีกคน"}'),
   ('a0000000-0000-0000-0000-000000000003', 'teacher@demo.test', '{"full_name":"ครูหนึ่ง"}'),
   ('a0000000-0000-0000-0000-000000000004', 'teacher2@demo.test', '{"full_name":"ครูสอง"}'),
   ('a0000000-0000-0000-0000-000000000005', 'parent@demo.test', '{"full_name":"คุณแม่"}'),
   ('a0000000-0000-0000-0000-000000000006', 'parent2@demo.test', '{"full_name":"คุณพ่อ"}'),
   ('a0000000-0000-0000-0000-000000000007', 'parent3@demo.test', '{"full_name":"คนอื่น"}');
 update public.profiles set role = 'admin' where id = 'a0000000-0000-0000-0000-000000000001';
-update public.profiles set role = 'branch_manager' where id = 'a0000000-0000-0000-0000-000000000002';
+update public.profiles set role = 'teacher' where id = 'a0000000-0000-0000-0000-000000000002';
 update public.profiles set role = 'teacher' where id in ('a0000000-0000-0000-0000-000000000003', 'a0000000-0000-0000-0000-000000000004');
 insert into public.branches (id, code, name) values
   ('b0000000-0000-0000-0000-000000000001', 'BKK', 'สาขาหลัก'), ('b0000000-0000-0000-0000-000000000002', 'TWO', 'สาขาสอง');
@@ -95,14 +95,14 @@ insert into public.student_accounts (student_id, account_id) values
 select pg_temp.check((select bool_and(has_function_privilege('authenticated', f, 'execute') and not has_function_privilege('anon', f, 'execute'))
   from unnest(array['public.regular_class_options(uuid)', 'public.choose_regular_classes(uuid,uuid[],date,boolean)',
     'public.change_regular_classes(uuid,uuid[],date,boolean)', 'public.bookable_sessions(uuid)', 'public.portal_book_session(uuid,uuid)',
-    'public.post_notice(uuid,text,date)', 'public.take_down_notice(uuid)', 'public.list_notices()', 'public.follow_up_list(uuid)',
-    'public.follow_up_count()', 'public.log_follow_up_call(uuid,public.follow_up_result,text)', 'public.record_injury(uuid,uuid,jsonb)',
-    'public.edit_injury(uuid,jsonb)', 'public.student_injuries(uuid,boolean)', 'public.update_my_phones(text[])']) f),
+    'public.post_notice(uuid,text,date,boolean)', 'public.take_down_notice(uuid)', 'public.list_notices()', 'public.follow_up_list(uuid)',
+    'public.follow_up_count()', 'public.log_follow_up_call(uuid,public.follow_up_result,text)',
+    'public.update_my_phones(text[])']) f),
   'RPC ใหม่ grant ให้ authenticated เท่านั้น');
 select pg_temp.check((select bool_and(not has_function_privilege('authenticated', f, 'execute') and not has_function_privilege('anon', f, 'execute'))
   from unnest(array['public._book_sessions(uuid,uuid[])', 'public._generate_sessions(uuid,date,date)', 'public._ensure_sessions(uuid,date,date)',
     'public._regular_plan(uuid,uuid[],date,integer,date,date)', 'public._book_plan(uuid,jsonb)', 'public._was_regular(uuid,uuid,uuid)',
-    'public._injury_fields(jsonb,timestamp with time zone)', 'public._package_first_day(uuid)', 'public._package_last_day(uuid)']) f),
+    'public._package_first_day(uuid)', 'public._package_last_day(uuid)']) f),
   'ฟังก์ชันภายในเรียกจาก API ไม่ได้');
 
 -- ============================================================
@@ -304,12 +304,12 @@ select pg_temp.check(pg_temp.err(format('select public.post_notice(%L, %L, %L)',
   and pg_temp.err(format('select public.post_notice(%L, %L, %L)', 'b0000000-0000-0000-0000-000000000001', 'x', pg_temp.today() + 91)) = 'BAD_DATE'
   and pg_temp.err(format('select public.post_notice(%L, %L, %L)', 'b0000000-0000-0000-0000-000000000001', 'x', pg_temp.today() - 1)) = 'BAD_DATE'
   and (select body = 'ที่จอดรถปิดซ่อม' from public.notices where id = :'n_bkk'),
-  'ผู้จัดการลงได้เฉพาะสาขาตัวเอง · ข้อความ 1–200 ตัว · หมดอายุภายใน 90 วัน');
+  'ครูลงได้เฉพาะสาขาตัวเอง · ข้อความ 1–200 ตัว · หมดอายุภายใน 90 วัน');
 select pg_temp.check(pg_temp.err($q$insert into public.notices (branch_id, body, show_until, created_by)
   values ('b0000000-0000-0000-0000-000000000001', 'x', current_date, auth.uid())$q$) like '%row-level security%', 'เขียนตาราง notices ตรงไม่ได้');
-select pg_temp.as_user('a0000000-0000-0000-0000-000000000003');
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000004');   -- ครูสาขาสอง
 select pg_temp.check(pg_temp.err(format('select public.post_notice(%L, %L, %L)', 'b0000000-0000-0000-0000-000000000001', 'x', pg_temp.today())) = 'FORBIDDEN',
-  'ครูลงประกาศไม่ได้');
+  'ครูสาขาอื่นลงประกาศของสาขาหลักไม่ได้');
 select pg_temp.as_user('a0000000-0000-0000-0000-000000000001');
 select (public.post_notice(null, 'รับชุดที่เคาน์เตอร์', pg_temp.today() + 10) ->> 'id') as n_all \gset
 select (public.post_notice('b0000000-0000-0000-0000-000000000002', 'รับสมัครแข่ง', pg_temp.today()) ->> 'id') as n_two \gset
@@ -319,10 +319,10 @@ select pg_temp.as_user('a0000000-0000-0000-0000-000000000006');
 select pg_temp.check((select array_agg(id order by created_at) from public.notices) = array[:'n_all', :'n_two']::uuid[], 'ผู้ปกครองสาขาสองไม่เห็นประกาศของสาขาหลัก');
 select pg_temp.as_user('a0000000-0000-0000-0000-000000000002');
 select pg_temp.check(pg_temp.err(format('select public.take_down_notice(%L)', :'n_all')) = 'FORBIDDEN'
-  and pg_temp.err(format('select public.take_down_notice(%L)', :'n_two')) = 'FORBIDDEN', 'ผู้จัดการเอาประกาศทุกสาขาหรือสาขาอื่นลงไม่ได้');
+  and pg_temp.err(format('select public.take_down_notice(%L)', :'n_two')) = 'FORBIDDEN', 'ครูเอาประกาศทุกสาขาหรือสาขาอื่นลงไม่ได้');
 select public.take_down_notice(:'n_bkk');
 select pg_temp.check(pg_temp.err(format('select public.take_down_notice(%L)', :'n_bkk')) = 'ALREADY_DOWN', 'เอาลงซ้ำไม่ได้');
-select pg_temp.check((select status = 'down' and taken_down_by_name = 'ผู้จัดการ' and created_by_name = 'ผู้จัดการ' and not can_take_down
+select pg_temp.check((select status = 'down' and taken_down_by_name = 'ครูอีกคน' and created_by_name = 'ครูอีกคน' and not can_take_down
                         from public.list_notices() where id = :'n_bkk')
   and (select created_by_name = 'แอดมิน' and not can_take_down from public.list_notices() where id = :'n_all')
   and not exists (select 1 from public.list_notices() where id = :'n_two'),
@@ -427,68 +427,6 @@ select pg_temp.check(exists (select 1 from public.follow_up_list(null) where stu
   'ซื้อแพ็กใหม่หลังแจ้งเลิก แล้วไม่มาอีก กลับมาในรายชื่อ · มาเรียนแล้วหายเอง');
 select pg_temp.check((select count(*) from public.follow_up_calls) = 3, 'ครูอ่านผลการโทรของสาขาตัวเองได้');
 reset role;
-
--- ============================================================
--- บันทึกการบาดเจ็บ (ข้อ 125, 146)
--- ============================================================
-select id as s_in from public.class_sessions cs
- where cs.id in (select class_session_id from public.bookings where student_package_id = :'pa' and status = 'booked') limit 1 \gset
-select id as s_out from public.class_sessions where schedule_id = :sat limit 1 \gset
-select pg_temp.as_user('a0000000-0000-0000-0000-000000000003');
-set local role authenticated;
-select format('{"occurred_at":"%s","what_happened":" ล้มตอนฝึกเตะ ข้อเท้าซ้ายพลิก ","care_given":"ประคบเย็น 15 นาที","helpers":"ครูเอ, ครูบี","parent_informed_at":"%s"}',
-              now() - interval '1 hour', now() - interval '40 minutes') as inj \gset
-select (public.record_injury(:'k1', :'s_in', :'inj'::jsonb) ->> 'id') as r1 \gset
-select pg_temp.check((select what_happened = 'ล้มตอนฝึกเตะ ข้อเท้าซ้ายพลิก' and class_session_id = :'s_in' and created_by = 'a0000000-0000-0000-0000-000000000003'
-                        and branch_id = 'b0000000-0000-0000-0000-000000000001' from public.injury_reports where id = :'r1'),
-  'ครูบันทึกการบาดเจ็บของเด็กในคลาส');
-select pg_temp.check(pg_temp.err(format('select public.record_injury(%L, %L, %L)', :'k1', :'s_out', :'inj')) = 'NOT_IN_CLASS'
-  and pg_temp.err(format('select public.record_injury(%L, null, %L)', :'k1', (:'inj'::jsonb - 'what_happened')::text)) = 'FIELDS_REQUIRED'
-  and pg_temp.err(format('select public.record_injury(%L, null, %L)', :'k1', jsonb_set(:'inj'::jsonb, '{occurred_at}', to_jsonb(now() + interval '1 day'))::text)) = 'BAD_TIME'
-  and pg_temp.err(format('select public.record_injury(%L, null, %L)', :'k1', jsonb_set(:'inj'::jsonb, '{occurred_at}', to_jsonb(now() - interval '8 days'))::text)) = 'BAD_TIME'
-  and pg_temp.err(format('select public.record_injury(%L, null, %L)', :'k1', jsonb_set(:'inj'::jsonb, '{parent_informed_at}', to_jsonb(now() - interval '2 hours'))::text)) = 'BAD_TIME'
-  and pg_temp.err(format('select public.record_injury(%L, null, %L)', :'k1', jsonb_set(:'inj'::jsonb, '{occurred_at}', '"abc"')::text)) = 'BAD_TIME'
-  and pg_temp.err(format('select public.record_injury(%L, null, %L)', :'k1', jsonb_set(:'inj'::jsonb, '{care_given}', to_jsonb(repeat('ก', 1001)))::text)) = 'TOO_LONG',
-  'บันทึกผิด: เด็กไม่ได้อยู่ในคลาส · ไม่กรอกสิ่งที่เกิด · เวลาอนาคต เกิน 7 วัน แจ้งก่อนเกิดเหตุ เวลาอ่านไม่ได้ · ยาวเกิน');
-select pg_temp.as_user('a0000000-0000-0000-0000-000000000004');
-select pg_temp.check(pg_temp.err(format('select public.record_injury(%L, null, %L)', :'k1', :'inj')) = 'FORBIDDEN'
-  and (select count(*) from public.injury_reports) = 0
-  and pg_temp.err(format('select public.student_injuries(%L)', :'k1')) = 'FORBIDDEN', 'ครูสาขาอื่นบันทึกและเห็นไม่ได้');
-select pg_temp.check(pg_temp.err(format('select public.edit_injury(%L, %L)', :'r1', :'inj')) = 'FORBIDDEN', 'ครูสาขาอื่นแก้ไม่ได้');
-select pg_temp.as_user('a0000000-0000-0000-0000-000000000002');
-select pg_temp.check(pg_temp.err(format('select public.edit_injury(%L, %L)', :'r1', :'inj')) = 'NO_CHANGE', 'แก้โดยไม่เปลี่ยนอะไรไม่ได้');
-select public.edit_injury(:'r1', jsonb_set(:'inj'::jsonb, '{care_given}', '"ประคบเย็น 15 นาที นั่งพักจนจบคลาส"'));
-select pg_temp.check((select edit_count = 1 and updated_by = 'a0000000-0000-0000-0000-000000000002' and care_given like '%นั่งพัก%'
-                        from public.injury_reports where id = :'r1')
-  and (select before ->> 'care_given' = 'ประคบเย็น 15 นาที' from public.injury_report_edits where report_id = :'r1'),
-  'ผู้จัดการแก้ได้ ประวัติเก็บค่าเดิม');
-delete from public.injury_reports where id = :'r1';
-update public.injury_reports set what_happened = 'x' where id = :'r1';
-select pg_temp.check((select count(*) = 1 and bool_and(what_happened <> 'x') from public.injury_reports), 'ลบหรือแก้ตารางตรงไม่ได้ แม้แต่ผู้จัดการ');
-select pg_temp.as_user('a0000000-0000-0000-0000-000000000001');
-delete from public.injury_reports where id = :'r1';
-select pg_temp.check((select count(*) from public.injury_reports) = 1, 'แอดมินก็ลบไม่ได้');
-select pg_temp.check((select (e ->> 'can_edit')::boolean and jsonb_array_length(e -> 'edits') = 1 and e ->> 'created_by_name' = 'ครูหนึ่ง'
-                        and e ->> 'updated_by_name' = 'ผู้จัดการ' from jsonb_array_elements(public.student_injuries(:'k1')) e),
-  'เจ้าหน้าที่เห็นชื่อคนบันทึก คนแก้ และประวัติการแก้');
-select pg_temp.as_user('a0000000-0000-0000-0000-000000000005');
-select pg_temp.check((select count(*) from public.injury_reports) = 0
-  and (select not (e ? 'created_by') and not (e ? 'edits') and not (e ? 'can_edit') and e ->> 'created_by_name' = 'ครูหนึ่ง'
-              and (e ->> 'edit_count')::int = 1 and e ->> 'class_type' = 'basic'
-         from jsonb_array_elements(public.student_injuries(:'k1')) e)
-  and jsonb_array_length(public.student_injuries(:'k1', true)) = 1,
-  'ผู้ปกครองเห็นบันทึกของลูกผ่านฟังก์ชันเท่านั้น ไม่มี id ของเจ้าหน้าที่และประวัติการแก้');
-select pg_temp.check(pg_temp.err(format('select public.edit_injury(%L, %L)', :'r1', :'inj')) = 'FORBIDDEN'
-  and pg_temp.err(format('select public.student_injuries(%L)', :'k3')) = 'FORBIDDEN', 'ผู้ปกครองแก้ไม่ได้ และดูของเด็กคนอื่นไม่ได้');
-reset role;
-update public.injury_reports set occurred_at = now() - interval '8 days', parent_informed_at = null where id = :'r1';
-select pg_temp.as_user('a0000000-0000-0000-0000-000000000005');
-set local role authenticated;
-select pg_temp.check(jsonb_array_length(public.student_injuries(:'k1', true)) = 0 and jsonb_array_length(public.student_injuries(:'k1')) = 1,
-  'การ์ดหน้าแรกขึ้น 7 วัน ประวัติยังเห็นอยู่ (ข้อ 146)');
-reset role;
-select pg_temp.check((select data = jsonb_build_object('student_id', :'k1') from public.audit_logs where action = 'record_injury'),
-  'ประวัติการแก้ไขไม่เก็บเนื้อหาสุขภาพ');
 
 -- ============================================================
 -- ผู้ปกครองแก้เบอร์โทร (ข้อ 130)

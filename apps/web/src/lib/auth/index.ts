@@ -14,14 +14,13 @@ export interface Me {
 }
 
 /** Roles that work in the back office. */
-export const STAFF_ROLES: Role[] = ["admin", "branch_manager", "teacher"];
+export const STAFF_ROLES: Role[] = ["admin", "teacher"];
 
 /** Home page per role; used by `/`. */
 export function homePathFor(role: Role): string {
   switch (role) {
     case "admin":
       return "/admin";
-    case "branch_manager":
     case "teacher":
       return "/staff";
     case "customer":

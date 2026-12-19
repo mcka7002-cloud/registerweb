@@ -95,6 +95,8 @@ export const ERROR_CODES = [
   "BODY_TOO_LONG",
   "BAD_DATE",
   "ALREADY_DOWN",
+  "NOTICE_ENDED",
+  "IMPORTANT_EXISTS",
   "NOTE_TOO_LONG",
   "BAD_RESULT",
   "NOT_IN_CLASS",
@@ -113,4 +115,13 @@ export type ErrorCode = (typeof ERROR_CODES)[number];
 /** Message key for an RpcResult code, falling back to UNKNOWN. Use with the root translator: `t(errorKey(res.code))`. */
 export function errorKey(code: string): `errors.${ErrorCode}` {
   return `errors.${(ERROR_CODES as readonly string[]).includes(code) ? (code as ErrorCode) : "UNKNOWN"}`;
+}
+
+/** A timestamp as its Bangkok date (YYYY-MM-DD) and clock time (HH:MM). */
+export function bkkParts(at: string | Date): { date: string; time: string } {
+  const d = typeof at === "string" ? new Date(at) : at;
+  return {
+    date: new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(d),
+    time: new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Asia/Bangkok" }).format(d),
+  };
 }

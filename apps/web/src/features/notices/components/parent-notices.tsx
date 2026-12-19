@@ -1,14 +1,14 @@
 import { getTranslations } from "next-intl/server";
 import { formatThaiDate, todayInBangkok } from "@/lib/utils";
-import { listParentNotices } from "../queries";
+import { listImportantNotices } from "../queries";
 import { NoticeCard } from "./notice-card";
 
 /**
- * M2d "ประกาศจากสาขา…" (Figma 344:2000): live notices for the selected student's branch and the all-branch ones,
- * newest first, read through the `notices` RLS policy. Renders nothing when there are none.
+ * M2d "ประกาศจากสาขา…" (Figma 344:2000) on the parent home: only the important notice (MVP3b.3); every notice is in
+ * the "แจ้งเตือน" tab. Renders nothing when there is none.
  */
 export async function ParentNotices({ studentId }: { studentId: string }) {
-  const notices = await listParentNotices(studentId);
+  const notices = await listImportantNotices(studentId);
   if (notices.length === 0) return null;
   const t = await getTranslations("notices.parent");
 

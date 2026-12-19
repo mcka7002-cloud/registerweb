@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { approveRegistration, updateStudent, type ApproveInput, type UpdateStudentInput } from "./actions";
 
 const { callRpc } = vi.hoisted(() => ({ callRpc: vi.fn<(fn: string, args: Record<string, unknown>) => Promise<unknown>>() }));
-vi.mock("@/lib/auth", () => ({ requireRole: async () => ({ id: "a1" }), STAFF_ROLES: ["admin", "branch_manager", "teacher"] }));
+vi.mock("@/lib/auth", () => ({ requireRole: async () => ({ id: "a1" }), STAFF_ROLES: ["admin", "teacher"] }));
 vi.mock("@/lib/rpc", () => ({ callRpc }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 

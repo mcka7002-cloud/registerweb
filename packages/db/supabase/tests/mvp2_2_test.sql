@@ -21,17 +21,17 @@ grant execute on all functions in schema pg_temp to anon, authenticated;
 grant usage on schema public, auth to anon, authenticated;
 grant all on all tables in schema public to anon, authenticated;
 
--- 1 admin · 2 ผู้จัดการ BKK · 3 ครู BKK · 4 ครู CNX · 5 ผู้ปกครอง · 6 admin คนที่ 2 · 7 ผู้ปกครองคนที่สอง
+-- 1 admin · 2 ครู BKK · 3 ครู BKK · 4 ครู CNX · 5 ผู้ปกครอง · 6 admin คนที่ 2 · 7 ผู้ปกครองคนที่สอง
 insert into auth.users (id, email, raw_user_meta_data) values
   ('a0000000-0000-0000-0000-000000000001', 'admin@demo.test', '{"full_name":"แอดมิน"}'),
-  ('a0000000-0000-0000-0000-000000000002', 'manager@demo.test', '{"full_name":"ผู้จัดการ"}'),
+  ('a0000000-0000-0000-0000-000000000002', 'teacher0@demo.test', '{"full_name":"ครูอีกคน"}'),
   ('a0000000-0000-0000-0000-000000000003', 'teacher@demo.test', '{"full_name":"ครูหนึ่ง"}'),
   ('a0000000-0000-0000-0000-000000000004', 'teacher2@demo.test', '{"full_name":"ครูเชียงใหม่"}'),
   ('a0000000-0000-0000-0000-000000000005', 'parent@demo.test', '{"full_name":"คุณแม่"}'),
   ('a0000000-0000-0000-0000-000000000006', 'admin2@demo.test', '{"full_name":"แอดมินสอง"}'),
   ('a0000000-0000-0000-0000-000000000007', 'parent2@demo.test', '{"full_name":"คุณพ่อ"}');
 update public.profiles set role = 'admin' where id in ('a0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000006');
-update public.profiles set role = 'branch_manager' where id = 'a0000000-0000-0000-0000-000000000002';
+update public.profiles set role = 'teacher' where id = 'a0000000-0000-0000-0000-000000000002';
 update public.profiles set role = 'teacher' where id in ('a0000000-0000-0000-0000-000000000003', 'a0000000-0000-0000-0000-000000000004');
 insert into public.branches (id, code, name, address, tax_id) values
   ('b0000000-0000-0000-0000-000000000001', 'BKK', 'สาขาหลัก', '1 ถนนเดิม', '0105500000001'),
@@ -61,8 +61,8 @@ update public.branch_settings set promptpay_id = '0899999999', updated_at = now(
 select pg_temp.check((select data -> 'changes' ? 'promptpay_id' and not data -> 'changes' ? 'updated_at'
   and branch_id = 'b0000000-0000-0000-0000-000000000001' and entity_id = branch_id
   from public.audit_logs where entity = 'branch_settings'), 'แก้เลขพร้อมเพย์: ติดสาขา ไม่เก็บ updated_at');
-update public.profiles set role = 'branch_manager', full_name = 'ชื่อใหม่' where id = 'a0000000-0000-0000-0000-000000000003';
-select pg_temp.check((select data = '{"changes":{"role":["teacher","branch_manager"],"full_name":true}}' from public.audit_logs where entity = 'profiles'),
+update public.profiles set role = 'kiosk', full_name = 'ชื่อใหม่' where id = 'a0000000-0000-0000-0000-000000000003';
+select pg_temp.check((select data = '{"changes":{"role":["teacher","kiosk"],"full_name":true}}' from public.audit_logs where entity = 'profiles'),
   'เปลี่ยนสิทธิ์: เก็บ role เดิมและใหม่ ไม่เก็บชื่อ');
 update public.profiles set role = 'teacher' where id = 'a0000000-0000-0000-0000-000000000003';
 insert into public.profile_branches (profile_id, branch_id) values ('a0000000-0000-0000-0000-000000000004', 'b0000000-0000-0000-0000-000000000001');
@@ -246,7 +246,7 @@ set local role authenticated;
 select pg_temp.check(pg_temp.err(format('select * from public.sales_month(%L, null, false)', :'m0')) = 'FORBIDDEN', 'ครูดูยอดขายรายเดือนไม่ได้');
 select pg_temp.as_user('a0000000-0000-0000-0000-000000000002');
 select public.request_void_document(:'doc3', 'ซื้อซ้ำ');
-select pg_temp.check(pg_temp.err(format('select * from public.sales_month(%L, null, false)', :'m0')) = 'FORBIDDEN', 'ผู้จัดการดูยอดขายรายเดือนไม่ได้');
+select pg_temp.check(pg_temp.err(format('select * from public.sales_month(%L, null, false)', :'m0')) = 'FORBIDDEN', 'ครูดูยอดขายรายเดือนไม่ได้');
 select pg_temp.as_user('a0000000-0000-0000-0000-000000000005');
 select pg_temp.check(pg_temp.err(format('select * from public.sales_month(%L, null, false)', :'m0')) = 'FORBIDDEN', 'ผู้ปกครองดูยอดขายรายเดือนไม่ได้');
 select pg_temp.as_user('a0000000-0000-0000-0000-000000000001');

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { Bandage, ChevronLeft } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
 import { FocusHeader } from "@/components/focus-header";
 import { PageHeader } from "@/components/page-header";
@@ -46,7 +46,7 @@ export default async function RosterPage({ params }: { params: Promise<{ id: str
   }
 
   const { session, rows } = roster;
-  const isManager = me.role === "admin" || (me.role === "branch_manager" && me.branchIds.includes(session.branch_id));
+  const isManager = me.role === "admin" || (me.role === "teacher" && me.branchIds.includes(session.branch_id));
   const canCheckin = !session.cancelled && showStaffCheckin(me, session);
   const [staff, trials] = await Promise.all([isManager ? listBranchStaff(session.branch_id) : Promise.resolve([]), listSessionTrials(session.id)]);
   const dateText = thaiWeekdayDate(session.class_date);
@@ -93,10 +93,6 @@ export default async function RosterPage({ params }: { params: Promise<{ id: str
         {trials.length > 0 ? <StatusPill tone="gold">{tt("summaryTrials", { count: trials.length })}</StatusPill> : null}
       </div>
 
-      {!canCheckin && !session.cancelled && me.role === "teacher" ? (
-        <p className="mb-3 rounded-md bg-muted px-4 py-3 text-meta text-muted-foreground">{t("noCheckinRight")}</p>
-      ) : null}
-
       <RosterList
         rows={rows}
         trials={trials}
@@ -108,13 +104,6 @@ export default async function RosterPage({ params }: { params: Promise<{ id: str
         today={todayInBangkok()}
       />
       {canCheckin ? <p className="mt-3 text-meta text-muted-foreground">{tt("note")}</p> : null}
-      {!session.cancelled && rows.length > 0 ? (
-        <Button asChild variant="outline" size="lg" className="mt-4 w-full lg:w-fit">
-          <Link href={`/staff/sessions/${session.id}/injury`}>
-            <Bandage aria-hidden /> {t("injury")}
-          </Link>
-        </Button>
-      ) : null}
     </>
   );
 }

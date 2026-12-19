@@ -21,17 +21,17 @@ grant execute on all functions in schema pg_temp to anon, authenticated;
 grant usage on schema public, auth to anon, authenticated;
 grant all on all tables in schema public to anon, authenticated;
 
--- 1 admin · 2 ผู้จัดการ BKK · 3 ครู BKK · 4 ครู CNX · 5 ผู้ปกครอง · 6 ครู BKK คนที่สอง · 7 ผู้ปกครองคนที่สอง
+-- 1 admin · 2 ครู BKK · 3 ครู BKK · 4 ครู CNX · 5 ผู้ปกครอง · 6 ครู BKK คนที่สอง · 7 ผู้ปกครองคนที่สอง
 insert into auth.users (id, email, raw_user_meta_data) values
   ('a0000000-0000-0000-0000-000000000001', 'admin@demo.test', '{"full_name":"แอดมิน"}'),
-  ('a0000000-0000-0000-0000-000000000002', 'manager@demo.test', '{"full_name":"ผู้จัดการ"}'),
+  ('a0000000-0000-0000-0000-000000000002', 'teacher0@demo.test', '{"full_name":"ครูอีกคน"}'),
   ('a0000000-0000-0000-0000-000000000003', 'teacher@demo.test', '{"full_name":"ครูหนึ่ง"}'),
   ('a0000000-0000-0000-0000-000000000004', 'teacher2@demo.test', '{"full_name":"ครูเชียงใหม่"}'),
   ('a0000000-0000-0000-0000-000000000005', 'parent@demo.test', '{"full_name":"คุณแม่"}'),
   ('a0000000-0000-0000-0000-000000000006', 'teacher3@demo.test', '{"full_name":"ครูสาม"}'),
   ('a0000000-0000-0000-0000-000000000007', 'Parent2@Demo.test', '{"full_name":"คุณพ่อ"}');
 update public.profiles set role = 'admin' where id = 'a0000000-0000-0000-0000-000000000001';
-update public.profiles set role = 'branch_manager' where id = 'a0000000-0000-0000-0000-000000000002';
+update public.profiles set role = 'teacher' where id = 'a0000000-0000-0000-0000-000000000002';
 update public.profiles set role = 'teacher' where id in ('a0000000-0000-0000-0000-000000000003',
   'a0000000-0000-0000-0000-000000000004', 'a0000000-0000-0000-0000-000000000006');
 insert into public.branches (id, code, name) values
@@ -100,15 +100,15 @@ insert into public.bookings (id, branch_id, student_id, student_package_id, clas
 -- ============================================================
 -- #16 ครูประจำคลาส
 -- ============================================================
-select pg_temp.as_user('a0000000-0000-0000-0000-000000000003');
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000004');   -- ครูสาขาอื่น
 set local role authenticated;
 select pg_temp.check(pg_temp.err($q$select public.set_session_teachers('c0000000-0000-0000-0000-000000000002', array['a0000000-0000-0000-0000-000000000003']::uuid[], false)$q$) = 'FORBIDDEN',
-  'ครูตั้งครูประจำคลาสเองไม่ได้');
+  'ครูสาขาอื่นตั้งครูประจำคลาสของ BKK ไม่ได้');
 select pg_temp.check(pg_temp.err($q$insert into public.class_session_teachers values ('c0000000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000003')$q$) like '%row-level security%',
   'เขียนตาราง class_session_teachers ตรงไม่ได้');
 select pg_temp.as_user('a0000000-0000-0000-0000-000000000002');
 select pg_temp.check(pg_temp.err($q$select public.set_session_teachers('c0000000-0000-0000-0000-000000000005', array[]::uuid[], false)$q$) = 'FORBIDDEN',
-  'ผู้จัดการตั้งครูคลาสสาขาอื่นไม่ได้');
+  'ครู BKK ตั้งครูคลาสสาขาอื่นไม่ได้ (ครูของสาขาตั้งได้ ดูข้างล่าง)');
 select pg_temp.check(pg_temp.err($q$select public.set_session_teachers('c0000000-0000-0000-0000-000000000004', array[]::uuid[], false)$q$) = 'SESSION_UNAVAILABLE',
   'คลาสที่ยกเลิก SESSION_UNAVAILABLE');
 select pg_temp.check(pg_temp.err($q$select public.set_session_teachers('c0000000-0000-0000-0000-000000000002', array['a0000000-0000-0000-0000-000000000004']::uuid[], false)$q$) = 'TEACHER_NOT_IN_BRANCH',
@@ -128,9 +128,9 @@ select pg_temp.check((public.set_session_teachers('c0000000-0000-0000-0000-00000
 -- ============================================================
 -- #18 ครูเช็คชื่อแทน
 -- ============================================================
-select pg_temp.as_user('a0000000-0000-0000-0000-000000000003');   -- ไม่ใช่ครูประจำคลาสวันนี้ (ครูสามเป็น)
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000003');   -- ไม่ใช่ครูประจำคลาสวันนี้ (ครูสามเป็น) แต่เป็นครูของสาขา
 select pg_temp.check(pg_temp.err(format('select public.staff_checkin(gen_random_uuid(), %L, %L, %L)',
-  'c0000000-0000-0000-0000-000000000002', :'sid', 'ลืมบัตร')) = 'FORBIDDEN', 'ครูที่ไม่ได้ประจำคลาส เช็คชื่อแทนไม่ได้');
+  'c0000000-0000-0000-0000-000000000002', :'sid', '  ')) = 'REASON_REQUIRED', 'ครูของสาขาที่ไม่ได้ประจำคลาส เช็คชื่อแทนได้ (ผ่านด่านสิทธิ์ ไปถึงขั้นตรวจเหตุผล)');
 select pg_temp.as_user('a0000000-0000-0000-0000-000000000004');
 select pg_temp.check(pg_temp.err(format('select public.staff_checkin(gen_random_uuid(), %L, %L, %L)',
   'c0000000-0000-0000-0000-000000000002', :'sid', 'ลืมบัตร')) = 'FORBIDDEN', 'ครูสาขาอื่นเช็คชื่อแทนไม่ได้');
@@ -163,7 +163,7 @@ select pg_temp.check((select sessions_used = 2 from public.student_packages wher
 select pg_temp.as_user('a0000000-0000-0000-0000-000000000002');
 set local role authenticated;
 select pg_temp.check(pg_temp.err(format('select public.void_attendance(%L, %L)', :'chk'::jsonb ->> 'attendance_id', 'ผิดคน')) = 'FORBIDDEN',
-  'ผู้จัดการยกเลิกการเช็คชื่อไม่ได้ (admin เท่านั้น)');
+  'ครูยกเลิกการเช็คชื่อไม่ได้ (admin เท่านั้น)');
 select pg_temp.as_user('a0000000-0000-0000-0000-000000000001');
 select pg_temp.check(pg_temp.err(format('select public.void_attendance(%L, %L)', :'chk'::jsonb ->> 'attendance_id', '')) = 'REASON_REQUIRED',
   'ยกเลิกไม่ใส่เหตุผล REASON_REQUIRED');
@@ -243,7 +243,7 @@ select pg_temp.as_user('a0000000-0000-0000-0000-000000000002');
 select pg_temp.check(pg_temp.err(format('select public.request_void_document(%L, %L)', :'doc2', '')) = 'REASON_REQUIRED', 'ขอยกเลิกไม่ใส่เหตุผล');
 select public.request_void_document(:'doc2', 'คิดเงินผิดแพ็กเกจ');
 select pg_temp.check(pg_temp.err(format('select public.request_void_document(%L, %L)', :'doc2', 'อีกครั้ง')) = 'VOID_PENDING', 'ขอซ้ำ VOID_PENDING');
-select pg_temp.check(pg_temp.err(format('select public.review_void_document(%L, true, null)', :'doc2')) = 'FORBIDDEN', 'ผู้จัดการอนุมัติเองไม่ได้');
+select pg_temp.check(pg_temp.err(format('select public.review_void_document(%L, true, null)', :'doc2')) = 'FORBIDDEN', 'ครูอนุมัติเองไม่ได้');
 select pg_temp.as_user('a0000000-0000-0000-0000-000000000001');
 select pg_temp.check(pg_temp.err(format('select public.review_void_document(%L, true, null)', :'doc1')) = 'NOT_REQUESTED', 'ยังไม่มีคำขอ NOT_REQUESTED');
 select pg_temp.check(pg_temp.err(format('select public.review_void_document(%L, false, %L)', :'doc2', '')) = 'REASON_REQUIRED', 'ไม่อนุมัติต้องใส่เหตุผล');
@@ -276,13 +276,11 @@ select pg_temp.check((select count(*) from public.audit_logs where action = 'req
 -- ============================================================
 -- #37 นำเข้าผู้เรียนจาก CSV
 -- ============================================================
-select pg_temp.as_user('a0000000-0000-0000-0000-000000000003');
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000002');   -- ครู BKK
 set local role authenticated;
 select pg_temp.check(pg_temp.err($q$select public.import_students('b0000000-0000-0000-0000-000000000001', '[]', false)$q$) = 'FORBIDDEN',
-  'ครูนำเข้าไม่ได้');
-select pg_temp.as_user('a0000000-0000-0000-0000-000000000002');
-select pg_temp.check(pg_temp.err($q$select public.import_students('b0000000-0000-0000-0000-000000000002', '[]', false)$q$) = 'FORBIDDEN',
-  'ผู้จัดการนำเข้าสาขาอื่นไม่ได้');
+  'ครูนำเข้าไม่ได้ แม้สาขาตัวเอง (MVP3b.3)');
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000001');   -- เจ้าของ
 select pg_temp.check(pg_temp.err(format('select public.import_students(%L, %L, false)', 'b0000000-0000-0000-0000-000000000001',
   (select jsonb_agg('{}'::jsonb) from generate_series(1, 501)))) = 'TOO_MANY', 'เกิน 500 แถว TOO_MANY');
 select public.import_students('b0000000-0000-0000-0000-000000000001', $j$[
@@ -314,7 +312,7 @@ select pg_temp.check((select birth_date = '2012-03-15' and gender = 'male' and b
   from public.students where code = 'OLD-001'), 'แปลงวันที่ พ.ศ. / เพศ / สาย / วันหมดสมาชิก');
 select pg_temp.check((select phones = array['0812345678'] and relation = 'แม่' from public.guardians g
   join public.students s on s.id = g.student_id where s.code = 'OLD-001'), 'สร้างผู้ปกครอง + เบอร์ตัวเลขล้วน');
-select pg_temp.check((select waive_reason = 'นำเข้าข้อมูลเดิม' and waived_by = 'a0000000-0000-0000-0000-000000000002'
+select pg_temp.check((select waive_reason = 'นำเข้าข้อมูลเดิม' and waived_by = 'a0000000-0000-0000-0000-000000000001'
   from public.memberships m join public.students s on s.id = m.student_id where s.code = 'OLD-001'), 'สมาชิกนำเข้าบันทึกเป็นยกเว้นโดยผู้นำเข้า');
 select pg_temp.check((select code ~ '^S\d{5}$' and belt_rank_id = 3 from public.students where first_name = 'สมหญิง'),
   'ไม่มีรหัสเดิม → ได้รหัส S ใหม่');

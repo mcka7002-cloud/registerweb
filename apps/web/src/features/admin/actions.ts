@@ -37,6 +37,7 @@ const branchSchema = z.object({
     .refine((v) => v === "" || /^(\d{10}|\d{13})$/.test(v))
     .transform((v) => v || null),
   bank_account: optText,
+  old_student_kiosk_enabled: z.boolean(),
 });
 export type BranchInput = z.input<typeof branchSchema>;
 
@@ -44,7 +45,7 @@ export async function saveBranch(input: BranchInput): Promise<RpcResult<{ id: st
   await requireRole("admin");
   const parsed = branchSchema.safeParse(input);
   if (!parsed.success) return INVALID_INPUT;
-  const { id, vat_enabled, vat_inclusive, vat_rate, promptpay_id, bank_account, ...branch } = parsed.data;
+  const { id, vat_enabled, vat_inclusive, vat_rate, promptpay_id, bank_account, old_student_kiosk_enabled, ...branch } = parsed.data;
   const supabase = await createClient();
 
   let branchId = id;
@@ -66,6 +67,7 @@ export async function saveBranch(input: BranchInput): Promise<RpcResult<{ id: st
       vat_rate,
       promptpay_id,
       bank_account,
+      old_student_kiosk_enabled,
       updated_at: new Date().toISOString(),
     });
   revalidatePath("/admin/branches");
@@ -217,10 +219,10 @@ export async function saveMembershipPrices(input: MembershipPriceInput): Promise
 }
 
 // ---------- profiles.role + profile_branches ----------
-const BRANCH_ROLES: string[] = ["teacher", "branch_manager", "kiosk"];
+const BRANCH_ROLES: string[] = ["teacher", "kiosk"];
 const userSchema = z.object({
   profile_id: uuid,
-  role: z.enum(["admin", "branch_manager", "teacher", "customer", "kiosk"]),
+  role: z.enum(["admin", "teacher", "customer", "kiosk"]),
   branch_ids: z.array(uuid),
 });
 export type UserAccessInput = z.input<typeof userSchema>;
@@ -232,7 +234,7 @@ export async function saveUserAccess(input: UserAccessInput): Promise<RpcResult<
   const { profile_id, role } = parsed.data;
   // Nobody changes their own role (the database trigger enforces it too).
   if (profile_id === me.id && role !== me.role) return { ok: false, code: "FORBIDDEN" };
-  // Only teachers, branch managers and kiosks are tied to branches; admins see all, customers none.
+  // Only teachers and kiosks are tied to branches; admins see all, customers none.
   const branch_ids = BRANCH_ROLES.includes(role) ? parsed.data.branch_ids : [];
 
   const supabase = await createClient();

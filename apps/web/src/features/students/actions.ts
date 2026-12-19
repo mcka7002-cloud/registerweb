@@ -43,17 +43,35 @@ const approveSchema = z.object({
 });
 export type ApproveInput = z.input<typeof approveSchema>;
 
-export async function approveRegistration(input: ApproveInput): Promise<RpcResult<{ student_id: string; code: string }>> {
+/** What an old student already has, as `approve_old_registration` reads it (the database checks it like an import row). */
+const carrySchema = z.object({
+  belt: text,
+  exam_count: text,
+  membership_expires_on: text,
+  package: text,
+  sessions_left: text,
+  package_expires_on: text,
+});
+export type CarryInput = z.input<typeof carrySchema>;
+
+export type Approval = { errors?: { field: string; code: string }[]; student_id?: string; code?: string };
+
+export async function approveRegistration(input: ApproveInput, carry?: CarryInput): Promise<RpcResult<Approval>> {
   await requireRole(...STAFF_ROLES);
   const parsed = approveSchema.safeParse(input);
   if (!parsed.success) return INVALID;
   const { registration_id, student } = parsed.data;
   // The database asks for a guardian when the application is sent; here the teacher could have taken the last one out.
   if (student.guardians.length === 0 && !isAdult(student.birth_date)) return { ok: false, code: "GUARDIAN_REQUIRED" };
-  const res = await callRpc<{ student_id: string; code: string }>("approve_registration", {
-    p_registration: registration_id,
-    p_student: student,
-  });
+  const old = carry === undefined ? null : carrySchema.safeParse(carry);
+  if (old && !old.success) return INVALID;
+  const res = old
+    ? await callRpc<Approval>("approve_old_registration", {
+        p_registration: registration_id,
+        p_student: student,
+        p_carry: old.data,
+      })
+    : await callRpc<Approval>("approve_registration", { p_registration: registration_id, p_student: student });
   if (res.ok) {
     revalidatePath("/staff");
     revalidatePath("/staff/registrations");

@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { errorKey } from "@/lib/utils";
-import { useFocusInvalid } from "@/features/injury/use-focus-invalid";
+import { useFocusInvalid } from "@/lib/use-focus-invalid";
 import { updateMyPhones } from "../actions";
 import { formatPhone, phoneFieldErrors, type PhoneProblem } from "../phone";
 

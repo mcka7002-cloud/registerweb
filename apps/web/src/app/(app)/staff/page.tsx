@@ -12,8 +12,8 @@ import { sessionKind } from "@/lib/class-label";
 import { formatThaiDate, todayInBangkok } from "@/lib/utils";
 
 /**
- * Staff landing page. Teachers go straight to "คลาสวันนี้" (T1, their first tab). Managers and admins see today's
- * classes of their branches and the applications waiting.
+ * Staff landing page. Teachers go straight to "คลาสวันนี้" (T1, their first tab). Admins see today's classes of
+ * their branches and the applications waiting.
  */
 export default async function StaffHomePage() {
   const me = await requireRole(...STAFF_ROLES);

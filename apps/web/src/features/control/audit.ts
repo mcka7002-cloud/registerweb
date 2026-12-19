@@ -30,6 +30,10 @@ export const AUDIT_ACTIONS = [
   "export_sales",
   "add_old_student",
   "open_claim",
+  "add_kiosk_student",
+  "renew_kiosk_student",
+  "delete_kiosk_student",
+  "submit_kiosk_registration",
   "claim_student",
   "unlink_parent",
   "move_student",
@@ -117,6 +121,7 @@ export const AUDIT_COLUMNS = {
     vat_rate: "percent",
     promptpay_id: "text",
     bank_account: "text",
+    old_student_kiosk_enabled: "yesNo",
   } satisfies AllColumns<"branch_settings">,
   package_templates: {
     name: "text",

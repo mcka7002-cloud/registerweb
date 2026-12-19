@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogT
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { CheckboxField } from "@/features/admin/components/checkbox-field";
 import { thaiWeekdayDate } from "@/features/students/format";
 import { cn, errorKey, formatThaiDate } from "@/lib/utils";
 import { postNotice } from "../actions";
@@ -39,6 +40,7 @@ export function PostNoticeDialog({
   const [branch, setBranch] = useState("");
   const [body, setBody] = useState("");
   const [showUntil, setShowUntil] = useState("");
+  const [important, setImportant] = useState(false);
   const [problems, setProblems] = useState<Problems>({});
   const [pending, startTransition] = useTransition();
 
@@ -55,6 +57,7 @@ export function PostNoticeDialog({
       setBranch(!isAdmin && branches.length === 1 ? branches[0].id : "");
       setBody("");
       setShowUntil("");
+      setImportant(false);
       setProblems({});
     }
     setOpen(next);
@@ -71,7 +74,7 @@ export function PostNoticeDialog({
     if (found.branch || found.body || found.date) return;
 
     startTransition(async () => {
-      const res = await postNotice({ branch, body, show_until: showUntil });
+      const res = await postNotice({ branch, body, show_until: showUntil, important });
       if (res.ok) {
         toast.success(t("form.done"));
         setOpen(false);
@@ -84,9 +87,10 @@ export function PostNoticeDialog({
     });
   }
 
+  const where = important ? t("form.whereImportant") : t("form.whereNormal");
   const effect = showUntil
-    ? t("form.effect", { audience, date: formatThaiDate(showUntil, { day: "numeric", month: "short" }) })
-    : t("form.effectNoDate", { audience });
+    ? t("form.effect", { where, audience, date: formatThaiDate(showUntil, { day: "numeric", month: "short" }) })
+    : t("form.effectNoDate", { where, audience });
   const dateHint = showUntil
     ? t("form.showUntilChosen", { date: thaiWeekdayDate(showUntil), max: formatThaiDate(range.max) })
     : t("form.showUntilHint", { max: formatThaiDate(range.max) });
@@ -180,9 +184,25 @@ export function PostNoticeDialog({
             />
           </Field>
 
+          <CheckboxField
+            id="notice-important"
+            label={t("form.important")}
+            checked={important}
+            onChange={(v) => {
+              setImportant(v);
+              clear("form");
+            }}
+          />
+
           <div className="grid gap-1.5">
             <p className="text-label font-medium">{t("form.previewLabel")}</p>
-            <NoticeCard from={from} body={body.trim() || t("form.previewEmpty")} muted={!body.trim()} date={formatThaiDate(today)} />
+            <NoticeCard
+              from={from}
+              tag={important ? t("important") : undefined}
+              body={body.trim() || t("form.previewEmpty")}
+              muted={!body.trim()}
+              date={formatThaiDate(today)}
+            />
           </div>
 
           <p className="text-meta text-muted-foreground">{isAdmin ? effect : `${effect} · ${t("form.managerHint")}`}</p>

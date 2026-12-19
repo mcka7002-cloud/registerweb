@@ -24,8 +24,8 @@ describe("changeParts", () => {
   });
 
   it("shows roles, branches and people by their Thai name", () => {
-    expect(text("profiles", { changes: { role: ["teacher", "branch_manager"], full_name: true } })).toBe(
-      "สิทธิ์: ครู → ผู้จัดการสาขา · แก้ไขชื่อ",
+    expect(text("profiles", { changes: { role: ["branch_manager", "teacher"], full_name: true } })).toBe(
+      "สิทธิ์: ผู้จัดการสาขา → ครู · แก้ไขชื่อ",
     );
     expect(text("profile_branches", { new: { profile_id: "p1", branch_id: "b1" } })).toBe("ผู้ใช้: ครูเอ ทดสอบ · สาขา: สาขาหลัก");
     expect(text("package_templates", { changes: { branch_id: [null, "b1"] } })).toBe("ใช้กับ: ทุกสาขา → สาขาหลัก");

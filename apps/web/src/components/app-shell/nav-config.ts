@@ -1,4 +1,5 @@
 import {
+  Bell,
   Building2,
   Calendar,
   CalendarCheck,
@@ -68,7 +69,7 @@ const DAILY: NavGroup = {
   ],
 };
 
-/** MVP3b (D3e): every staff role calls children on the follow-up list; only admins and managers post notices. */
+/** MVP3b (D3e): every staff role calls children on the follow-up list and, since MVP3b.2, posts notices (the manager role was merged into the teacher). */
 const FOLLOW_UP: NavItem = { href: "/staff/follow-up", key: "followUp", icon: PhoneCall, count: "followUp" };
 const NOTICES: NavItem = { href: "/staff/notices", key: "notices", icon: Megaphone };
 
@@ -93,21 +94,19 @@ const ADMIN: NavGroup = {
   ],
 };
 
-/** Sidebar groups per staff role. Branch managers keep student import (not drawn in D1, but they use it). */
+/** Sidebar groups per staff role. Teachers post notices since MVP3b.2; student import is the owner's again since MVP3b.3. */
 export function navGroupsFor(role: Role): NavGroup[] {
   switch (role) {
     case "admin":
       return [daily(true), ADMIN];
-    case "branch_manager":
-      return [daily(true), { key: "groupTools", items: [KIOSK, IMPORT] }];
     case "teacher":
-      return [daily(false), { key: "groupTools", items: [KIOSK] }];
+      return [daily(true), { key: "groupTools", items: [KIOSK] }];
     default:
       return [];
   }
 }
 
-export type TabKey = "tabStudents" | "tabCard" | "tabRegister" | "tabClassesToday" | "tabTrials" | "tabStaffStudents";
+export type TabKey = "tabStudents" | "tabCard" | "tabNotices" | "tabRegister" | "tabClassesToday" | "tabTrials" | "tabStaffStudents";
 
 export interface TabItem {
   href: string;
@@ -122,6 +121,7 @@ export function tabsFor(role: Role): TabItem[] {
     return [
       { href: "/portal", key: "tabStudents", icon: "home" },
       { href: "/portal/card", key: "tabCard", icon: CreditCard },
+      { href: "/portal/notices", key: "tabNotices", icon: Bell },
       { href: "/register", key: "tabRegister", icon: UserPlus },
     ];
   }

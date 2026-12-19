@@ -4,7 +4,6 @@ import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { OrderNotice } from "@/features/payments/components/pending-order-notice";
-import { ParentInjuryCard } from "@/features/injury/components/parent-injury-card";
 import { ParentNotices } from "@/features/notices/components/parent-notices";
 import { parseMonth } from "@/features/portal/calendar";
 import { ConsentSection } from "@/features/portal/components/consent-section";
@@ -56,7 +55,6 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
       <h1 className="sr-only">{t("title")}</h1>
       <StudentSwitcher students={students} currentId={current.id} />
       <ParentNotices studentId={current.id} />
-      <ParentInjuryCard studentId={current.id} />
       {needsDays ? <PickDaysCard student={current} pkg={needsDays} /> : null}
       <StudentSummaryCard student={current} buyVariant={needsDays ? "outline" : "default"} />
       {current.order ? (

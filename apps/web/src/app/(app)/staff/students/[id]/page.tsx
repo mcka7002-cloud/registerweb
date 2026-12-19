@@ -18,7 +18,6 @@ import { listBookingsFrom, listUpcomingSessions, type SessionOption } from "@/fe
 import { ParentAccounts } from "@/features/claim/components/parent-accounts";
 import { PhoneHistoryNote } from "@/features/contact/components/phone-history-note";
 import { formatPhone } from "@/features/contact/phone";
-import { StudentInjuries } from "@/features/injury/components/student-injuries";
 import { MoveBranchButton } from "@/features/move/components/move-branch-button";
 import { isAdult } from "@/features/register/age";
 import { getStudentConsents } from "@/features/register/consent-queries";
@@ -380,7 +379,6 @@ export default async function StudentPage({
               </ul>
             )}
           </section>
-          <StudentInjuries studentId={student.id} />
         </div>
 
         <div className="grid gap-6">

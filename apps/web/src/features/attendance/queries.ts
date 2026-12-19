@@ -167,14 +167,14 @@ export interface BranchStaff {
   role: Role;
 }
 
-/** Teachers and managers linked to the branch (profile_branches + profiles), for the class-teachers dialog. */
+/** Teachers linked to the branch (profile_branches + profiles), for the class-teachers dialog. */
 export async function listBranchStaff(branchId: string): Promise<BranchStaff[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("profile_branches")
     .select("profile_id, profiles!inner(id, full_name, role)")
     .eq("branch_id", branchId)
-    .in("profiles.role", ["branch_manager", "teacher"]);
+    .in("profiles.role", ["teacher"]);
   if (error) console.error("[listBranchStaff]", error);
   return (data ?? [])
     .map((r) => one(r.profiles))

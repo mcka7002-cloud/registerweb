@@ -30,7 +30,8 @@ export default async function StaffPaymentsPage({ searchParams }: { searchParams
     tab === "pending" ? getReviewedToday() : Promise.resolve({ approved: 0, approvedTotal: 0, cancelled: 0, rejected: 0 }),
     tab === "rejected" ? listRecentRejected() : Promise.resolve([]),
   ]);
-  const seesBranch = me.role !== "teacher";
+  // RLS `payments_read` is the owner's; a teacher reads only the payments they received (`payments_received`).
+  const seesBranch = me.role === "admin";
 
   const today = todayInBangkok();
   const yesterday = todayInBangkok(new Date(Date.now() - 86_400_000));

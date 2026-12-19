@@ -13,7 +13,7 @@ import { cn, todayInBangkok } from "@/lib/utils";
 
 /** ทดลองเรียน: trial students from today on, grouped by class; tap one to assess (T2). */
 export default async function TrialsPage() {
-  await requireRole("admin", "branch_manager", "teacher");
+  await requireRole("admin", "teacher");
   const [t, tc, groups] = await Promise.all([getTranslations("trial"), getTranslations(), listUpcomingTrials()]);
   const today = todayInBangkok();
 
