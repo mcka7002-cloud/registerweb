@@ -1,12 +1,12 @@
 "use client";
 
 import { Field } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { DateField } from "@/components/ui/date-field";
 import { earliestTransferDate } from "../transfer-date";
 
 /**
- * "วันที่โอน" on M5d (parent) and D1f (staff): a day from 30 days before `lastDay` up to `lastDay`. `min` and `max` only
- * grey out days in the picker, and iPhone ignores them, so the caller checks with `transferDateProblem` and passes the
+ * "วันที่โอน" on M5d (parent) and D1f (staff): a day from 30 days before `lastDay` up to `lastDay`. Days outside that range cannot be
+ * picked, but a given date can already be outside it, so the caller checks with `transferDateProblem` and passes the
  * text as `error`.
  */
 export function TransferDateField({
@@ -21,7 +21,7 @@ export function TransferDateField({
   onValueChange,
   onBlur,
 }: {
-  ref?: React.Ref<HTMLInputElement>;
+  ref?: React.Ref<HTMLButtonElement>;
   id: string;
   label: string;
   hint: string;
@@ -34,17 +34,16 @@ export function TransferDateField({
 }) {
   return (
     <Field label={label} htmlFor={id} required={required} hint={hint} error={error}>
-      <Input
+      <DateField
         ref={ref}
         id={id}
-        type="date"
         required={required}
         min={earliestTransferDate(lastDay)}
         max={lastDay}
         value={value}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : `${id}-hint`}
-        onChange={(e) => onValueChange(e.target.value)}
+        onValueChange={onValueChange}
         onBlur={onBlur}
       />
     </Field>

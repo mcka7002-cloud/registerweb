@@ -1,5 +1,6 @@
 "use client";
 
+import { DateField } from "@/components/ui/date-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -28,16 +29,27 @@ export function TextField({
   return (
     <div className={className ?? "grid content-start gap-2"}>
       <Label htmlFor={id}>{label}</Label>
-      <Input
-        id={id}
-        type={type}
-        required={required}
-        disabled={disabled}
-        aria-describedby={hint ? `${id}-hint` : undefined}
-        value={value}
-        step={type === "number" ? "0.1" : undefined}
-        onChange={(e) => onChange(e.target.value)}
-      />
+      {type === "date" ? (
+        <DateField
+          id={id}
+          required={required}
+          disabled={disabled}
+          aria-describedby={hint ? `${id}-hint` : undefined}
+          value={value}
+          onValueChange={onChange}
+        />
+      ) : (
+        <Input
+          id={id}
+          type={type}
+          required={required}
+          disabled={disabled}
+          aria-describedby={hint ? `${id}-hint` : undefined}
+          value={value}
+          step={type === "number" ? "0.1" : undefined}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      )}
       {hint ? (
         <p id={`${id}-hint`} className="text-meta text-muted-foreground">
           {hint}

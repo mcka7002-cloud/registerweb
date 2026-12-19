@@ -226,7 +226,7 @@ function OrderDetail({
   const givenDate = order.transferredOn ?? order.sentOn;
   const [transferDate, setTransferDate] = useState(givenDate);
   const [showDateError, setShowDateError] = useState(false);
-  const dateRef = useRef<HTMLInputElement>(null);
+  const dateRef = useRef<HTMLButtonElement>(null);
 
   const amount = formatBaht(order.total);
   const name = orderName(order);
