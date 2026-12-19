@@ -105,7 +105,7 @@ export function BookSessionsDialog({
   const rules = pkg
     ? [
         pkg.weekly_limit ? t("weekRule", { count: pkg.weekly_limit }) : null,
-        pkg.remaining != null ? t("dayRule") : null,
+        t("overlapRule"),
         t("onlyTypes", { types: classTypesText(tc, pkg.class_types) }),
       ].filter(Boolean)
     : [];

@@ -1,0 +1,88 @@
+import { weekStart, type ClassType } from "@registerweb/domain";
+import { weekdayOf } from "@/features/portal/calendar";
+
+/**
+ * Picking classes on the booking calendar. The screens use these to grey out what cannot be picked; the database checks
+ * every rule again (TIME_OVERLAP, WEEKLY_LIMIT, TOO_MANY).
+ */
+export interface Slot {
+  id: string;
+  class_date: string;
+  starts_at: string;
+  ends_at: string;
+  class_type: ClassType;
+}
+
+/** A class the student already has; `counts` = it uses the picked package's weekly limit. */
+export interface BookedSlot {
+  class_session_id: string;
+  class_date: string;
+  starts_at: string;
+  ends_at: string;
+  counts: boolean;
+}
+
+export interface PickContext<S extends Slot> {
+  all: readonly S[];
+  picked: readonly string[];
+  booked: readonly BookedSlot[];
+  /** classes that may still be picked in all (bookings already taken off); null = unlimited */
+  left: number | null;
+  weeklyLimit: number | null;
+}
+
+export type Block = "booked" | "clash" | "week_full" | "none_left" | null;
+
+type Times = Pick<Slot, "class_date" | "starts_at" | "ends_at">;
+const overlaps = (a: Times, b: Times) => a.class_date === b.class_date && a.starts_at < b.ends_at && b.starts_at < a.ends_at;
+
+/** Why `slot` cannot be added to the picks; a picked slot is never blocked (it can be taken off). */
+export function blockOf<S extends Slot>(slot: S & { clash?: boolean }, ctx: PickContext<S>): Block {
+  if (ctx.booked.some((b) => b.class_session_id === slot.id)) return "booked";
+  if (ctx.picked.includes(slot.id)) return null;
+  const picked = ctx.all.filter((s) => ctx.picked.includes(s.id));
+  if (slot.clash || [...ctx.booked, ...picked].some((o) => overlaps(o, slot))) return "clash";
+  if (ctx.weeklyLimit !== null) {
+    const week = weekStart(slot.class_date);
+    const used = [...ctx.booked.filter((b) => b.counts), ...picked].filter((x) => weekStart(x.class_date) === week).length;
+    if (used >= ctx.weeklyLimit) return "week_full";
+  }
+  if (ctx.left !== null && ctx.picked.length >= ctx.left) return "none_left";
+  return null;
+}
+
+/** The same weekday, time and class type from the chosen class on, in date order. */
+export function seriesOf<S extends Slot>(slotId: string, all: readonly S[]): S[] {
+  const first = all.find((s) => s.id === slotId);
+  if (!first) return [];
+  return all
+    .filter(
+      (s) =>
+        s.class_date >= first.class_date &&
+        weekdayOf(s.class_date) === weekdayOf(first.class_date) &&
+        s.starts_at === first.starts_at &&
+        s.ends_at === first.ends_at &&
+        s.class_type === first.class_type,
+    )
+    .sort((a, b) => a.class_date.localeCompare(b.class_date));
+}
+
+/** "ทำซ้ำทุกสัปดาห์": picks the rest of the series; `skipped` = the ones that cannot be booked (already booked ones are not). */
+export function repeatWeekly<S extends Slot>(slotId: string, ctx: PickContext<S>): { picked: string[]; skipped: number } {
+  const picked = [...ctx.picked];
+  let skipped = 0;
+  for (const s of seriesOf(slotId, ctx.all)) {
+    if (picked.includes(s.id)) continue;
+    const block = blockOf(s, { ...ctx, picked });
+    if (block === null) picked.push(s.id);
+    else if (block !== "booked") skipped += 1;
+  }
+  return { picked, skipped };
+}
+
+/** Takes the series off again, keeping the class it was repeated from. */
+export function unrepeatWeekly<S extends Slot>(slotId: string, all: readonly S[], picked: readonly string[]): string[] {
+  const rest = new Set(seriesOf(slotId, all).map((s) => s.id));
+  rest.delete(slotId);
+  return picked.filter((id) => !rest.has(id));
+}
