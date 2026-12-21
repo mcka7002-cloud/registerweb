@@ -126,6 +126,6 @@
  * back header. A page opts in by rendering <FocusHeader> (data-focus-page); this hides [data-app-chrome="mobile"]
  * without a client round trip, so there is no flash of the tab bar.
  */
-body:has([data-focus-page]) [data-app-chrome="mobile"] {
+body:has([data-focus-page]:not([data-pending-hidden] *)) [data-app-chrome="mobile"] {
   display: none;
 }

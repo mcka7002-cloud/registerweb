@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { QueryLink } from "@/components/pending-nav";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { Role } from "@/lib/auth";
@@ -48,7 +48,8 @@ export function BottomTabs({ role }: { role: Role }) {
           const active = isActive(pathname, tab.href, allHrefs);
           return (
             <li key={tab.href} className="min-w-0 flex-1">
-              <Link
+              <QueryLink
+                scope="page"
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
                 className="flex flex-col items-center gap-1 rounded-md py-1 text-meta focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
@@ -72,7 +73,7 @@ export function BottomTabs({ role }: { role: Role }) {
                 >
                   {t(tab.key)}
                 </span>
-              </Link>
+              </QueryLink>
             </li>
           );
         })}

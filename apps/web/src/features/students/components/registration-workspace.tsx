@@ -3,6 +3,8 @@ import { getTranslations } from "next-intl/server";
 import { ChevronRight, User } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
+import { PageSkeleton } from "@/components/page-skeleton";
+import { PendingArea } from "@/components/pending-nav";
 import { Button } from "@/components/ui/button";
 import { SegmentedLinks } from "@/components/ui/segmented";
 import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
@@ -75,40 +77,42 @@ export async function RegistrationWorkspace({ tab, selectedId }: { tab: Registra
         ]}
       />
 
-      {rows.length === 0 && !selected ? (
-        <EmptyState title={t("registrations.empty")} />
-      ) : (
-        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
-          <ul className="grid gap-2.5" aria-label={t("registrations.title")}>
-            {rows.map((r) => {
-              const active = r.id === selected?.id;
-              return (
-                <li key={r.id}>
-                  <Link
-                    href={itemHref(r.id)}
-                    scroll={false}
-                    aria-current={active ? "true" : undefined}
-                    className={cn(
-                      "grid gap-1 rounded-lg bg-card transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40",
-                      active ? "border-2 border-foreground p-[15px]" : "border p-4 hover:bg-muted",
-                    )}
-                  >
-                    <span className="flex items-center gap-2">
-                      <span className="min-w-0 flex-1 truncate text-label font-semibold">{r.studentName || "–"}</span>
-                      <StatusPill tone={TONE[r.status] ?? "neutral"}>{t(`registrations.pill.${r.status}`)}</StatusPill>
-                    </span>
-                    <span className="flex items-start gap-2 text-meta text-muted-foreground">
-                      <span className="min-w-0 flex-1 truncate">{[r.parentName, r.branch].filter(Boolean).join(" · ")}</span>
-                      <span className="shrink-0">{when(r.created_at)}</span>
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-          {selected ? <RegistrationDetail id={selected.id} /> : <p className="text-label text-muted-foreground">{t("registrations.pick")}</p>}
-        </div>
-      )}
+      <PendingArea fallback={<PageSkeleton kind="panel" />}>
+        {rows.length === 0 && !selected ? (
+          <EmptyState title={t("registrations.empty")} />
+        ) : (
+          <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
+            <ul className="grid gap-2.5" aria-label={t("registrations.title")}>
+              {rows.map((r) => {
+                const active = r.id === selected?.id;
+                return (
+                  <li key={r.id}>
+                    <Link
+                      href={itemHref(r.id)}
+                      scroll={false}
+                      aria-current={active ? "true" : undefined}
+                      className={cn(
+                        "grid gap-1 rounded-lg bg-card transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40",
+                        active ? "border-2 border-foreground p-[15px]" : "border p-4 hover:bg-muted",
+                      )}
+                    >
+                      <span className="flex items-center gap-2">
+                        <span className="min-w-0 flex-1 truncate text-label font-semibold">{r.studentName || "–"}</span>
+                        <StatusPill tone={TONE[r.status] ?? "neutral"}>{t(`registrations.pill.${r.status}`)}</StatusPill>
+                      </span>
+                      <span className="flex items-start gap-2 text-meta text-muted-foreground">
+                        <span className="min-w-0 flex-1 truncate">{[r.parentName, r.branch].filter(Boolean).join(" · ")}</span>
+                        <span className="shrink-0">{when(r.created_at)}</span>
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+            {selected ? <RegistrationDetail id={selected.id} /> : <p className="text-label text-muted-foreground">{t("registrations.pick")}</p>}
+          </div>
+        )}
+      </PendingArea>
     </>
   );
 }

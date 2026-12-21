@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Check, ImageIcon, Upload } from "lucide-react";
 import { PackageFilter, PackagePrice } from "@/components/package-picker";
+import { usePendingNav } from "@/components/pending-nav";
 import { StickyActionBar } from "@/components/sticky-action-bar";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -105,6 +106,7 @@ export function PurchaseForm({
   const tc = useTranslations();
   const errorText = useErrorText();
   const router = useRouter();
+  const { navigate } = usePendingNav();
   const [pending, startTransition] = useTransition();
 
   const { payment, vat, templates, student } = options;
@@ -169,7 +171,7 @@ export function PurchaseForm({
 
   function go(next: Partial<PurchaseState>) {
     const s: PurchaseState = { step, templateId: chosenId, renew, method: payMethod, ...next };
-    router.push(`/portal/buy/${student.id}${purchaseQuery(s)}`);
+    navigate(`/portal/buy/${student.id}${purchaseQuery(s)}`);
   }
 
   function onPick(file: File | undefined) {

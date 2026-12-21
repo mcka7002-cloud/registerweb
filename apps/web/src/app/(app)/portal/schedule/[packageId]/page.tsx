@@ -4,6 +4,8 @@ import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { EmptyState } from "@/components/empty-state";
 import { FocusHeader } from "@/components/focus-header";
+import { PageSkeleton } from "@/components/page-skeleton";
+import { PendingArea } from "@/components/pending-nav";
 import { StickyActionBar } from "@/components/sticky-action-bar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -33,7 +35,7 @@ const isoDate = z.iso.date();
  * shows what `choose_regular_classes(…, false)` would book and confirms. Every rule is checked by the database; this page
  * only shows what `regular_class_options` offers and the function's answer.
  */
-export default async function PickDaysPage({
+async function PickDaysPageContent({
   params,
   searchParams,
 }: {
@@ -213,5 +215,13 @@ export default async function PickDaysPage({
         )}
       </div>
     </>
+  );
+}
+
+export default function PickDaysPage(props: React.ComponentProps<typeof PickDaysPageContent>) {
+  return (
+    <PendingArea fallback={<PageSkeleton kind="focus" />}>
+      <PickDaysPageContent {...props} />
+    </PendingArea>
   );
 }

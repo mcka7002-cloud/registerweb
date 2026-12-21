@@ -1,6 +1,8 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { useOptimistic } from "react";
+import { usePathname } from "next/navigation";
+import { usePendingNav } from "@/components/pending-nav";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 /** Branch select that writes `?branch=<id>` to the current URL. */
@@ -13,10 +15,11 @@ export function BranchPicker({
   value: string;
   label: string;
 }) {
-  const router = useRouter();
+  const { navigate } = usePendingNav();
+  const [shown, setShown] = useOptimistic(value);
   const pathname = usePathname();
   return (
-    <Select value={value} onValueChange={(id) => router.push(`${pathname}?branch=${id}`)}>
+    <Select value={shown} onValueChange={(id) => navigate(`${pathname}?branch=${id}`, { optimistic: () => setShown(id) })}>
       <SelectTrigger aria-label={label} className="min-w-56 bg-card">
         <SelectValue />
       </SelectTrigger>

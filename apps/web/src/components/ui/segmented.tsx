@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { QueryLink, usePendingNav } from "@/components/pending-nav";
 import { cn } from "@/lib/utils";
 
 /**
@@ -67,18 +67,20 @@ export function SegmentedLinks({
   className?: string;
   "aria-label"?: string;
 }) {
+  const { pending } = usePendingNav();
+  const picked = items.some((item) => item.href === pending?.href) ? pending?.href : null;
   return (
     <nav aria-label={ariaLabel} className={cn(track, "w-fit max-w-full overflow-x-auto", className)}>
       {items.map((item) => (
-        <Link
+        <QueryLink
           key={item.href}
           href={item.href}
           scroll={false}
           aria-current={item.active ? "page" : undefined}
-          className={cn(segment, item.active ? on : off)}
+          className={cn(segment, (picked ? item.href === picked : item.active) ? on : off)}
         >
           {item.label}
-        </Link>
+        </QueryLink>
       ))}
     </nav>
   );

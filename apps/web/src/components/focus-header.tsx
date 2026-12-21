@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { QueryLink } from "@/components/pending-nav";
 import { ChevronLeft } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { cn } from "@/lib/utils";
@@ -30,13 +30,14 @@ export async function FocusHeader({
         className,
       )}
     >
-      <Link
+      <QueryLink
+        scope="page"
         href={backHref}
         aria-label={t("back")}
         className="flex size-11 shrink-0 items-center justify-center rounded-md text-foreground hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
       >
         <ChevronLeft className="size-[22px]" aria-hidden />
-      </Link>
+      </QueryLink>
       <h1 className="min-w-0 flex-1 truncate font-sans text-card-title font-semibold">{title}</h1>
     </header>
   );

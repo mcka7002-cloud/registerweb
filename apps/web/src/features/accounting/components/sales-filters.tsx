@@ -1,7 +1,8 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useOptimistic } from "react";
 import { useTranslations } from "next-intl";
+import { usePendingNav } from "@/components/pending-nav";
 import { Field } from "@/components/ui/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { salesHref } from "../month";
@@ -21,13 +22,15 @@ export function SalesFilters({
   branches: { id: string; name: string }[];
 }) {
   const t = useTranslations("accounting");
-  const router = useRouter();
-  const go = (m: string, b: string | null) => router.push(salesHref("/admin/sales", m, b), { scroll: false });
+  const { navigate } = usePendingNav();
+  const [shown, setShown] = useOptimistic({ month, branchId });
+  const go = (m: string, b: string | null) =>
+    navigate(salesHref("/admin/sales", m, b), { scroll: false, optimistic: () => setShown({ month: m, branchId: b }) });
 
   return (
     <div className="mb-6 grid gap-3 sm:grid-cols-[repeat(2,240px)]">
       <Field label={t("month")} htmlFor="sales-month">
-        <Select value={month} onValueChange={(m) => go(m, branchId)}>
+        <Select value={shown.month} onValueChange={(m) => go(m, shown.branchId)}>
           <SelectTrigger id="sales-month" className="w-full">
             <SelectValue />
           </SelectTrigger>
@@ -41,7 +44,7 @@ export function SalesFilters({
         </Select>
       </Field>
       <Field label={t("columns.branch")} htmlFor="sales-branch">
-        <Select value={branchId ?? ALL} onValueChange={(b) => go(month, b === ALL ? null : b)}>
+        <Select value={shown.branchId ?? ALL} onValueChange={(b) => go(shown.month, b === ALL ? null : b)}>
           <SelectTrigger id="sales-branch" className="w-full">
             <SelectValue />
           </SelectTrigger>

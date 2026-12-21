@@ -2,6 +2,8 @@ import Link from "next/link";
 import { ArrowLeftRight, CalendarClock, UserPlus } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { BrandLogo, Mascot } from "@/components/brand";
+import { PageSkeleton } from "@/components/page-skeleton";
+import { PendingArea, QueryLink } from "@/components/pending-nav";
 import { SignOutButton } from "@/components/sign-out-button";
 import { Button } from "@/components/ui/button";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -48,7 +50,7 @@ function KioskFrame({
 const QUIET_LINK =
   "inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-label font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none [&_svg]:size-[18px]";
 
-export default async function KioskPage({
+async function KioskPageContent({
   searchParams,
 }: {
   searchParams: Promise<{ branch?: string; session?: string; pick?: string }>;
@@ -80,7 +82,7 @@ export default async function KioskPage({
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {branches.map((b) => (
             <Button key={b.id} asChild variant="outline" className="h-28 rounded-xl font-heading text-3xl font-medium">
-              <Link href={`/kiosk?branch=${b.id}`}>{b.name}</Link>
+              <QueryLink href={`/kiosk?branch=${b.id}`}>{b.name}</QueryLink>
             </Button>
           ))}
         </div>
@@ -116,7 +118,7 @@ export default async function KioskPage({
                 className="h-auto min-h-28 flex-col gap-1 rounded-xl py-4 font-heading text-4xl font-medium"
               >
                 {/* The current class goes back to the automatic choice, so the kiosk keeps following the day. */}
-                <Link href={s.id === current?.id ? branchHref : `${branchHref}&session=${s.id}`}>
+                <QueryLink href={s.id === current?.id ? branchHref : `${branchHref}&session=${s.id}`}>
                   {timeOf(s)}
                   <span className="font-sans text-xl text-muted-foreground">{sessionKind(tc, s)}</span>
                   {s.id === current?.id ? (
@@ -124,7 +126,7 @@ export default async function KioskPage({
                       {t("panel.currentClass")}
                     </StatusPill>
                   ) : null}
-                </Link>
+                </QueryLink>
               </Button>
             ))}
           </div>
@@ -137,12 +139,12 @@ export default async function KioskPage({
           ) : null}
           {sessions.length > 0 ? (
             <Button asChild variant="outline" size="lg">
-              <Link href={branchHref}>{t("backToScan")}</Link>
+              <QueryLink href={branchHref}>{t("backToScan")}</QueryLink>
             </Button>
           ) : null}
           {branches.length > 1 ? (
             <Button asChild variant="outline" size="lg">
-              <Link href="/kiosk">{t("changeBranch")}</Link>
+              <QueryLink href="/kiosk">{t("changeBranch")}</QueryLink>
             </Button>
           ) : null}
         </div>
@@ -168,10 +170,10 @@ export default async function KioskPage({
       currentHref={branchHref}
       footer={
         <>
-          <Link href={`${branchHref}&pick=1`} className={QUIET_LINK}>
+          <QueryLink href={`${branchHref}&pick=1`} className={QUIET_LINK}>
             <CalendarClock aria-hidden />
             {t("changeSession")}
-          </Link>
+          </QueryLink>
           {showOld ? (
             <Link href={`/kiosk/students?branch=${branch.id}`} className={QUIET_LINK}>
               <UserPlus aria-hidden />
@@ -179,14 +181,22 @@ export default async function KioskPage({
             </Link>
           ) : null}
           {branches.length > 1 ? (
-            <Link href="/kiosk" className={QUIET_LINK}>
+            <QueryLink href="/kiosk" className={QUIET_LINK}>
               <ArrowLeftRight aria-hidden />
               {t("changeBranch")}
-            </Link>
+            </QueryLink>
           ) : null}
           <SignOutButton variant="icon" className="ml-auto" />
         </>
       }
     />
+  );
+}
+
+export default function KioskPage(props: React.ComponentProps<typeof KioskPageContent>) {
+  return (
+    <PendingArea fallback={<PageSkeleton kind="kiosk" />}>
+      <KioskPageContent {...props} />
+    </PendingArea>
   );
 }

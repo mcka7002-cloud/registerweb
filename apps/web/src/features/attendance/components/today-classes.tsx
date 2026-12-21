@@ -2,6 +2,8 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { CalendarDays } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
+import { PageSkeleton } from "@/components/page-skeleton";
+import { PendingArea, QueryLink } from "@/components/pending-nav";
 import { Button } from "@/components/ui/button";
 import { listSessionTrials } from "@/features/trial/queries";
 import type { Me } from "@/lib/auth";
@@ -40,9 +42,9 @@ export async function TodayClasses({
 
   const otherDays = (
     <Button asChild variant="outline" className="min-h-11 w-fit">
-      <Link href="/staff/sessions?view=week">
+      <QueryLink href="/staff/sessions?view=week">
         <CalendarDays /> {t("otherDays")}
-      </Link>
+      </QueryLink>
     </Button>
   );
 
@@ -77,31 +79,33 @@ export async function TodayClasses({
         selectedId={selected.id}
         items={shown.map((s) => ({ id: s.id, label: `${t("classTime", { time: `${hhmm(s.starts_at)}–${hhmm(s.ends_at)}` })} ${tc(`classType.${s.class_type}`)}` }))}
       />
-      <p className="text-meta text-muted-foreground">
-        {[
-          sessionKind(tc, selected),
-          t("summary", { teachers, booked: roster?.booked ?? selected.booked, checkedIn: roster?.checkedIn ?? selected.checkedIn }),
-          trials.length > 0 ? t("summaryTrials", { count: trials.length }) : null,
-        ]
-          .filter(Boolean)
-          .join(" · ")}
-      </p>
-      <OverCapacity booked={roster?.booked ?? selected.booked} capacity={selected.capacity} />
-      <RosterList
-        rows={roster?.rows ?? []}
-        trials={trials}
-        sessionId={selected.id}
-        classTime={classTime}
-        canCheckin={canCheckin}
-        today={today}
-      />
-      <p className="text-meta text-muted-foreground">{t("note")}</p>
-      <div className="flex flex-wrap gap-2">
-        <Button asChild variant="secondary" className="min-h-11">
-          <Link href={`/staff/sessions/${selected.id}`}>{t("openRoster")}</Link>
-        </Button>
-        {otherDays}
-      </div>
+      <PendingArea scope="roster" fallback={<PageSkeleton kind="panel" />}>
+        <p className="text-meta text-muted-foreground">
+          {[
+            sessionKind(tc, selected),
+            t("summary", { teachers, booked: roster?.booked ?? selected.booked, checkedIn: roster?.checkedIn ?? selected.checkedIn }),
+            trials.length > 0 ? t("summaryTrials", { count: trials.length }) : null,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+        <OverCapacity booked={roster?.booked ?? selected.booked} capacity={selected.capacity} />
+        <RosterList
+          rows={roster?.rows ?? []}
+          trials={trials}
+          sessionId={selected.id}
+          classTime={classTime}
+          canCheckin={canCheckin}
+          today={today}
+        />
+        <p className="text-meta text-muted-foreground">{t("note")}</p>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="secondary" className="min-h-11">
+            <Link href={`/staff/sessions/${selected.id}`}>{t("openRoster")}</Link>
+          </Button>
+          {otherDays}
+        </div>
+      </PendingArea>
     </div>
   );
 }

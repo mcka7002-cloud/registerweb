@@ -2,6 +2,8 @@ import { getTranslations } from "next-intl/server";
 import { PhoneCall } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
+import { PageSkeleton } from "@/components/page-skeleton";
+import { PendingArea } from "@/components/pending-nav";
 import { FollowUpFilters } from "@/features/followup/components/follow-up-filters";
 import { FollowUpList } from "@/features/followup/components/follow-up-list";
 import { listBranchOptions, listFollowUp } from "@/features/followup/queries";
@@ -36,7 +38,9 @@ export default async function FollowUpPage({ searchParams }: { searchParams: Pro
             branch={isAdmin ? branch : undefined}
             branches={isAdmin ? branches : undefined}
           />
-          {rows.length === 0 ? <EmptyState icon={PhoneCall} title={t("empty.tab")} /> : <FollowUpList rows={rows} />}
+          <PendingArea fallback={<PageSkeleton kind="panel" />}>
+            {rows.length === 0 ? <EmptyState icon={PhoneCall} title={t("empty.tab")} /> : <FollowUpList rows={rows} />}
+          </PendingArea>
         </>
       )}
       <p className="mt-4 text-meta text-muted-foreground">{t("footnote")}</p>

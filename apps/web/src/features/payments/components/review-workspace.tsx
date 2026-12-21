@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { AlertCircle, CalendarCheck, Check, Inbox, X } from "lucide-react";
 import { toast } from "sonner";
+import { PageSkeleton } from "@/components/page-skeleton";
+import { PendingArea, QueryLink } from "@/components/pending-nav";
 import { Button } from "@/components/ui/button";
 import { ChoiceChip } from "@/components/ui/choice-chip";
 import { Field } from "@/components/ui/field";
@@ -91,7 +93,8 @@ export function ReviewWorkspace({
                 const active = o.id === selected?.id;
                 return (
                   <li key={o.id}>
-                    <Link
+                    <QueryLink
+                      scope="order"
                       href={`${BASE}?order=${o.id}`}
                       scroll={false}
                       aria-current={active ? "true" : undefined}
@@ -110,7 +113,7 @@ export function ReviewWorkspace({
                         </span>
                         <span className="shrink-0 tabular-nums">{o.when}</span>
                       </span>
-                    </Link>
+                    </QueryLink>
                   </li>
                 );
               })}
@@ -123,38 +126,40 @@ export function ReviewWorkspace({
         )}
       </section>
 
-      {selected ? (
-        <OrderDetail
-          key={selected.id}
-          order={selected}
-          schoolName={schoolName}
-          onApproved={(c) => {
-            setConfirmed(c);
-            openNext(selected.id);
-          }}
-          onRejected={() => {
-            setConfirmed(null);
-            toast.success(t("rejectPanel.done"));
-            openNext(selected.id);
-          }}
-        />
-      ) : (
-        <div className="flex min-h-[420px] flex-col items-center justify-center gap-2.5 rounded-xl border bg-card p-7 text-center lg:min-h-[calc(100dvh-17rem)]">
-          <CalendarCheck className="size-11 text-success-foreground" aria-hidden />
-          <h2 className="font-heading text-title font-medium">{t("done.title")}</h2>
-          <p className="text-label text-muted-foreground">
-            {t("done.summary", {
-              approved: reviewed.approved,
-              amount: formatBaht(reviewed.approvedTotal),
-              rejected: reviewed.rejected,
-              cancelled: reviewed.cancelled,
-            })}
-          </p>
-          <Button asChild variant="outline">
-            <Link href={`${BASE}?tab=today`}>{t("done.openToday")}</Link>
-          </Button>
-        </div>
-      )}
+      <PendingArea scope="order" fallback={<PageSkeleton kind="panel" />}>
+        {selected ? (
+          <OrderDetail
+            key={selected.id}
+            order={selected}
+            schoolName={schoolName}
+            onApproved={(c) => {
+              setConfirmed(c);
+              openNext(selected.id);
+            }}
+            onRejected={() => {
+              setConfirmed(null);
+              toast.success(t("rejectPanel.done"));
+              openNext(selected.id);
+            }}
+          />
+        ) : (
+          <div className="flex min-h-[420px] flex-col items-center justify-center gap-2.5 rounded-xl border bg-card p-7 text-center lg:min-h-[calc(100dvh-17rem)]">
+            <CalendarCheck className="size-11 text-success-foreground" aria-hidden />
+            <h2 className="font-heading text-title font-medium">{t("done.title")}</h2>
+            <p className="text-label text-muted-foreground">
+              {t("done.summary", {
+                approved: reviewed.approved,
+                amount: formatBaht(reviewed.approvedTotal),
+                rejected: reviewed.rejected,
+                cancelled: reviewed.cancelled,
+              })}
+            </p>
+            <Button asChild variant="outline">
+              <Link href={`${BASE}?tab=today`}>{t("done.openToday")}</Link>
+            </Button>
+          </div>
+        )}
+      </PendingArea>
     </div>
   );
 }

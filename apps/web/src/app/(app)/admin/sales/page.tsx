@@ -2,6 +2,8 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
+import { PageSkeleton } from "@/components/page-skeleton";
+import { PendingArea } from "@/components/pending-nav";
 import { Button } from "@/components/ui/button";
 import { StatusPill } from "@/components/ui/status-pill";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -61,61 +63,63 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
         branches={branches}
       />
 
-      {rows === null ? (
-        <ErrorBox title={t("loadFailed")} body={t("loadFailedHint")} />
-      ) : (
-        <>
-          <dl aria-label={t("totals.label")} className="mb-6 grid grid-cols-2 gap-x-4 gap-y-5 rounded-2xl border bg-card p-5 sm:px-8 sm:py-6 lg:grid-cols-5 lg:px-12">
-            {stats.map((s) => (
-              <div key={s.label} className="grid min-w-0">
-                <dt className="text-meta text-muted-foreground">{s.label}</dt>
-                <dd className="font-heading text-xl font-medium tabular-nums xl:text-2xl">{s.value}</dd>
-              </div>
-            ))}
-          </dl>
+      <PendingArea fallback={<PageSkeleton kind="panel" />}>
+        {rows === null ? (
+          <ErrorBox title={t("loadFailed")} body={t("loadFailedHint")} />
+        ) : (
+          <>
+            <dl aria-label={t("totals.label")} className="mb-6 grid grid-cols-2 gap-x-4 gap-y-5 rounded-2xl border bg-card p-5 sm:px-8 sm:py-6 lg:grid-cols-5 lg:px-12">
+              {stats.map((s) => (
+                <div key={s.label} className="grid min-w-0">
+                  <dt className="text-meta text-muted-foreground">{s.label}</dt>
+                  <dd className="font-heading text-xl font-medium tabular-nums xl:text-2xl">{s.value}</dd>
+                </div>
+              ))}
+            </dl>
 
-          {rows.length === 0 ? (
-            <EmptyState title={t("empty")} description={t("emptyHint")} />
-          ) : (
-            <DataTable>
-              <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead className={TH}>{t("columns.paidOn")}</TableHead>
-                  <TableHead className={TH}>{t("columns.docNo")}</TableHead>
-                  <TableHead className={TH}>{t("columns.customer")}</TableHead>
-                  <TableHead className={TH}>{t("columns.items")}</TableHead>
-                  <TableHead className={TH}>{t("columns.method")}</TableHead>
-                  <TableHead className={cn(TH, "text-right")}>{t("totals.totalBaht")}</TableHead>
-                  <TableHead className={TH}>{t("columns.status")}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.map((r) => (
-                  <TableRow key={r.document_id}>
-                    <TableCell className={cn(TD, "tabular-nums")}>{formatThaiDate(r.paid_on)}</TableCell>
-                    <TableCell className={TD}>
-                      <Link
-                        href={`/receipts/${r.document_id}`}
-                        className="font-semibold text-primary tabular-nums underline-offset-4 hover:underline"
-                      >
-                        {r.doc_no}
-                      </Link>
-                    </TableCell>
-                    <TableCell className={cn(TD, "min-w-32 whitespace-normal")}>{r.customer_name}</TableCell>
-                    <TableCell className={cn(TD, "min-w-40 whitespace-normal")}>{r.items}</TableCell>
-                    <TableCell className={TD}>{r.method ? tMethod(r.method) : "—"}</TableCell>
-                    <TableCell className={cn(TD, "text-right font-medium tabular-nums")}>{formatBaht(r.total)}</TableCell>
-                    <TableCell className={TD}>
-                      <StatusPill tone={r.status === "void" ? "danger" : "ok"}>{t(`statuses.${r.status}`)}</StatusPill>
-                      {r.sold_in_other_month ? <p className="mt-1 text-help text-muted-foreground">{t("soldInOtherMonth")}</p> : null}
-                    </TableCell>
+            {rows.length === 0 ? (
+              <EmptyState title={t("empty")} description={t("emptyHint")} />
+            ) : (
+              <DataTable>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className={TH}>{t("columns.paidOn")}</TableHead>
+                    <TableHead className={TH}>{t("columns.docNo")}</TableHead>
+                    <TableHead className={TH}>{t("columns.customer")}</TableHead>
+                    <TableHead className={TH}>{t("columns.items")}</TableHead>
+                    <TableHead className={TH}>{t("columns.method")}</TableHead>
+                    <TableHead className={cn(TH, "text-right")}>{t("totals.totalBaht")}</TableHead>
+                    <TableHead className={TH}>{t("columns.status")}</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </DataTable>
-          )}
-        </>
-      )}
+                </TableHeader>
+                <TableBody>
+                  {rows.map((r) => (
+                    <TableRow key={r.document_id}>
+                      <TableCell className={cn(TD, "tabular-nums")}>{formatThaiDate(r.paid_on)}</TableCell>
+                      <TableCell className={TD}>
+                        <Link
+                          href={`/receipts/${r.document_id}`}
+                          className="font-semibold text-primary tabular-nums underline-offset-4 hover:underline"
+                        >
+                          {r.doc_no}
+                        </Link>
+                      </TableCell>
+                      <TableCell className={cn(TD, "min-w-32 whitespace-normal")}>{r.customer_name}</TableCell>
+                      <TableCell className={cn(TD, "min-w-40 whitespace-normal")}>{r.items}</TableCell>
+                      <TableCell className={TD}>{r.method ? tMethod(r.method) : "—"}</TableCell>
+                      <TableCell className={cn(TD, "text-right font-medium tabular-nums")}>{formatBaht(r.total)}</TableCell>
+                      <TableCell className={TD}>
+                        <StatusPill tone={r.status === "void" ? "danger" : "ok"}>{t(`statuses.${r.status}`)}</StatusPill>
+                        {r.sold_in_other_month ? <p className="mt-1 text-help text-muted-foreground">{t("soldInOtherMonth")}</p> : null}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </DataTable>
+            )}
+          </>
+        )}
+      </PendingArea>
     </>
   );
 }
