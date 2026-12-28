@@ -28,7 +28,7 @@ nav {
 }
 nav strong { display: block; margin: 0 8px 12px; color: var(--primary); font-size: 18px; }
 nav a { display: block; padding: 6px 8px; border-radius: 8px; color: var(--ink); text-decoration: none; }
-nav a:hover, nav a:focus-visible { background: var(--soft); color: var(--primary); }
+nav a[aria-current], nav a:hover, nav a:focus-visible { background: var(--soft); color: var(--primary); }
 main { padding: 32px clamp(16px, 4vw, 48px) 80px; max-width: 1200px; }
 section { margin-bottom: 72px; scroll-margin-top: 16px; }
 h1 { font-size: 30px; margin: 0 0 4px; line-height: 1.35; }
