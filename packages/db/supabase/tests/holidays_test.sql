@@ -82,4 +82,32 @@ select pg_temp.check(:'r'::jsonb ->> 'restored' = '1'
   'เอาวันหยุดออกครบ คลาสกลับมาและคืนการจอง');
 select pg_temp.check((select cancelled from public.class_sessions where id = 'c2000000-0000-0000-0000-000000000002'),
   'วันหยุดอีกวันยังอยู่');
+
+-- คลาสชดเชยที่ถูกวันหยุดปิด: สิทธิ์กลับมา และเมื่อเอาวันหยุดออกต้องกลับไปใช้สิทธิ์เดิม ไม่ใช่กินครั้งปกติ
+reset role;
+insert into public.class_sessions (id, branch_id, class_date, starts_at, ends_at) values
+  ('c2000000-0000-0000-0000-000000000010', 'b2000000-0000-0000-0000-000000000001', pg_temp.today() + 10, '17:00', '18:00'),
+  ('c2000000-0000-0000-0000-000000000012', 'b2000000-0000-0000-0000-000000000001', pg_temp.today() + 12, '17:00', '18:00');
+insert into public.bookings (id, branch_id, student_id, student_package_id, class_session_id, created_by)
+  values ('e2000000-0000-0000-0000-000000000010', 'b2000000-0000-0000-0000-000000000001', 'd2000000-0000-0000-0000-000000000001',
+          'f4000000-0000-0000-0000-000000000001', 'c2000000-0000-0000-0000-000000000010', 'a2000000-0000-0000-0000-000000000001');
+set local role authenticated;
+select pg_temp.as_user('a2000000-0000-0000-0000-000000000001');
+select public.grant_makeup('e2000000-0000-0000-0000-000000000010', 'ป่วย');
+select id as right_id from public.makeup_rights where booking_id = 'e2000000-0000-0000-0000-000000000010' \gset
+select public.book_makeup(:'right_id', 'c2000000-0000-0000-0000-000000000012');
+reset role;
+select public._package_left('f4000000-0000-0000-0000-000000000001') as left_before \gset
+set local role authenticated;
+select public.add_holidays(array[pg_temp.today() + 12], 'b2000000-0000-0000-0000-000000000001', 'หยุด');
+select pg_temp.check((select makeup_booking_id is null from public.makeup_rights where id = :'right_id'),
+  'วันหยุดปิดคลาสชดเชย สิทธิ์กลับมา');
+select id as h_makeup from public.holidays where branch_id = 'b2000000-0000-0000-0000-000000000001' and holiday_date = pg_temp.today() + 12 \gset
+select public.remove_holiday(:'h_makeup') as r \gset
+reset role;
+select pg_temp.check(:'r'::jsonb ->> 'restored' = '1'
+  and (select status = 'booked' and is_makeup from public.bookings where class_session_id = 'c2000000-0000-0000-0000-000000000012')
+  and (select makeup_booking_id is not null from public.makeup_rights where id = :'right_id')
+  and public._package_left('f4000000-0000-0000-0000-000000000001') = :left_before,
+  'เอาวันหยุดออก คลาสชดเชยกลับมาใช้สิทธิ์เดิม ครั้งคงเหลือไม่เปลี่ยน');
 rollback;

@@ -107,6 +107,13 @@ export const ERROR_CODES = [
   "TOO_MANY_PHONES",
   "BAD_PHONE",
   "DUPLICATE_PHONE",
+  "TOO_LATE",
+  "NOT_ALLOWED",
+  "ON_LEAVE",
+  "RIGHT_USED",
+  "RIGHT_EXPIRED",
+  "ALREADY_GRANTED",
+  "CLASS_FULL",
   "UNKNOWN",
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];

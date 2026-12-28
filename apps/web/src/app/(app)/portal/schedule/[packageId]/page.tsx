@@ -188,7 +188,7 @@ async function PickDaysPageContent({
     failure = preview.code;
   }
 
-  const sessions = (pkg.sessions_total ?? 0) + pkg.bonus_sessions - pkg.sessions_used;
+  const sessions = (pkg.sessions_total ?? 0) + pkg.bonus_sessions - pkg.sessions_used - pkg.sessions_lost;
   const holidays = o.first_from && o.first_to ? await listHolidays(pkg.branch_id, o.first_from, o.first_to) : [];
 
   return (

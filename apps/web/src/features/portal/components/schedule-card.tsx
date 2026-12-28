@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { regularLine } from "@/features/booking/regular";
 import { classTypesText, sessionKind, timeRange } from "@/lib/class-label";
 import { shiftMonth, type Month } from "../calendar";
+import { UpcomingLeave } from "@/features/makeup/components/upcoming-leave";
 import type { PortalStudent } from "../queries";
 import { dayBookingPackages, listMonthBookings, listRegularSlots, regularPackage } from "../schedule-queries";
 import { MonthCalendar } from "./month-calendar";
@@ -50,6 +51,7 @@ export async function ScheduleCard({
           <span className="min-w-0 flex-1">{regularLine(tc, slots)}</span>
         </p>
       ) : null}
+      <UpcomingLeave bookings={s.bookings} today={today} />
       {byDay.map((p) => (
         <Button key={p.id} asChild variant="outline" size="lg" className="w-full whitespace-normal">
           <Link href={`/portal/book/${p.id}`}>

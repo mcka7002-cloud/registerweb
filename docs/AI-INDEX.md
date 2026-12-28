@@ -194,8 +194,8 @@ Where files disagree, the winner is named. Do not "fix" these silently: they are
    to `class_schedules` and `class_sessions`. The domain item is still true.
 
 **Not built yet** (do not assume it exists; from `docs/roadmap.md` "Known traps" and a check of the code):
-- Leave and make-ups (#95, #15; contract in `docs/mvp3c/contracts.md`). Holidays exist (`/admin/holidays`) but give no
-  make-up right yet. `is_makeup` and `makeup_used` are columns only.
+- A make-up right from a holiday (#95, #15; `docs/mvp3c/contracts.md`). Holidays (`/admin/holidays`) cancel classes and
+  return the booked session to the package; leave and make-up rights exist (MVP3c rounds 1-2).
 - Belt exams and promotion (MVP4a). Only `public.exam_eligible` exists; no function changes a belt after approval.
 - Payroll (MVP4b). Nothing writes `attendance_teachers`.
 - Offline kiosk (MVP7). There is no service worker and no scan queue (`serwist` is a dependency but no code uses it).

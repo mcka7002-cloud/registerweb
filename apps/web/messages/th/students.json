@@ -195,6 +195,7 @@
     "stats": "สรุป",
     "statLeft": "ครั้งที่เหลือ",
     "statLeftOf": "{left} / {total}",
+    "lostCount": "ขาด {count} ครั้ง",
     "statNoPackage": "ไม่มีแพ็กเกจที่ใช้งาน",
     "statExpiry": "แพ็กเกจหมดอายุ",
     "statDaysLeft": "อีก {count} วัน",

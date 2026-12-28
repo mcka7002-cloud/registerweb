@@ -40,6 +40,7 @@
 --   * MVP3b.3: the BKK parking notice is important (a project that already ran section 10 gets it marked, once), so
 --     it shows on the parent's home page; every notice is in the "แจ้งเตือน" tab. Injury records were removed.
 --   * MVP3b.5 (once, "demo_tag": "mvp3b5"): ส้มโอ at BKK with a paid 8-session package, to book single days with.
+--   * MVP3c (once, "demo_tag": "mvp3c"): ขุนเขา at BKK who missed yesterday's class: 7 of 8 sessions left.
 --   * Not set on purpose: the branch tax id. Fill in the school's real one in Admin → สาขา (the page shows a
 --     red note until it is set). Never put someone else's number here.
 --
@@ -65,6 +66,8 @@ declare
   v_admin2  uuid;
   v_teacher uuid;
   v_parent  uuid;
+  v_reg     uuid;
+  v_session uuid;
   v_kiosk   uuid;
   v_teacher2 uuid;
   v_branch  uuid;
@@ -470,7 +473,54 @@ begin
     raise notice 'ส้มโอ: book single days as the parent';
   end if;
 
-  -- ---------- 14. #133: คลาส 3 เดือนข้างหน้า และวันหยุดตัวอย่าง (อีก 45 วัน) ----------
+  -- ---------- 14. MVP3c: a missed class costs the session (once) ----------
+  if exists (select 1 from public.registrations where payload->>'demo_tag' = 'mvp3c') then
+    raise notice 'MVP3c demo data already exists; skipped.';
+  else
+    v_reg := gen_random_uuid();
+    insert into public.registrations (id, branch_id, account_id, payload, pdpa_consent, publish_consent, consent_version, created_at) values
+      (v_reg, v_branch, v_parent,
+       '{"demo_tag":"mvp3c","first_name":"ด.ช.ขุนเขา","last_name":"ใจดี","first_name_en":"Khunkhao","last_name_en":"Jaidee",
+         "nickname":"ขุนเขา","birth_date":"2016-03-15","gender":"male","height_cm":135,
+         "guardians":[{"full_name":"ผู้ปกครองตัวอย่าง","relation":"แม่","phones":["0800000001"]}]}',
+       true, false, '2026-12', now() - interval '2 days');
+    perform set_config('request.jwt.claims', json_build_object('sub', v_teacher, 'role', 'authenticated')::text, true);
+    perform set_config('request.jwt.claim.sub', v_teacher::text, true);
+    v_student := (public.approve_registration(v_reg, '{}'::jsonb) ->> 'student_id')::uuid;
+    perform public.sell_package(v_student,
+      (select id from public.package_templates where name = '8 ครั้ง / 30 วัน' and is_active limit 1), true, 'cash');
+    select id into v_package from public.student_packages where student_id = v_student order by created_at desc limit 1;
+    insert into public.class_sessions (branch_id, class_date, starts_at, ends_at, class_type)
+      values (v_branch, (now() at time zone 'Asia/Bangkok')::date - 1, '09:00', '10:00', 'basic')
+      on conflict (branch_id, class_date, starts_at) do update set class_date = excluded.class_date
+      returning id into v_session;
+    insert into public.bookings (branch_id, student_id, student_package_id, class_session_id, created_by)
+      values (v_branch, v_student, v_package, v_session, v_teacher);
+    update public.bookings set status = 'absent' where student_id = v_student and class_session_id = v_session;
+    raise notice 'ขุนเขา: missed yesterday, 7 of 8 sessions left';
+  end if;
+
+  -- ---------- 15. MVP3c round 2: classes to take leave from (tomorrow is too late, +3 and +5 days are not) ----------
+  select p.student_id, p.id into v_student, v_package
+    from public.registrations r join public.students s on s.first_name = r.payload->>'first_name' and s.last_name = r.payload->>'last_name'
+    join public.student_packages p on p.student_id = s.id and p.status = 'active'
+   where r.payload->>'demo_tag' = 'mvp3c' and s.branch_id = v_branch
+   limit 1;
+  if v_package is not null and not exists (
+       select 1 from public.bookings b join public.class_sessions cs on cs.id = b.class_session_id
+        where b.student_id = v_student and cs.starts_at = '08:00') then
+    for i in 1..3 loop
+      insert into public.class_sessions (branch_id, class_date, starts_at, ends_at, class_type)
+        values (v_branch, (now() at time zone 'Asia/Bangkok')::date + (array[1, 3, 5])[i], '08:00', '09:00', 'basic')
+        on conflict (branch_id, class_date, starts_at) do update set class_date = excluded.class_date
+        returning id into v_session;
+      insert into public.bookings (branch_id, student_id, student_package_id, class_session_id, created_by)
+        values (v_branch, v_student, v_package, v_session, v_teacher);
+    end loop;
+    raise notice 'ขุนเขา: booked tomorrow, +3 and +5 days';
+  end if;
+
+  -- ---------- 16. #133: คลาส 3 เดือนข้างหน้า และวันหยุดตัวอย่าง (อีก 45 วัน) ----------
   insert into public.holidays (branch_id, holiday_date, name) values (null, v_today + 45, 'วันหยุดตัวอย่าง')
   on conflict (branch_id, holiday_date) do nothing;
   update public.class_sessions cs set cancelled = true, cancel_reason = 'holiday'

@@ -101,7 +101,7 @@ export async function loadPortal(accountId: string): Promise<PortalStudent[]> {
       .order("code"),
     supabase
       .from("student_packages")
-      .select("id, student_id, name, sessions_total, sessions_used, bonus_sessions, duration_days, class_types, starts_on, expires_on, must_start_by, weekly_limit, regular_schedules, created_at")
+      .select("id, student_id, name, sessions_total, sessions_used, sessions_lost, bonus_sessions, duration_days, class_types, starts_on, expires_on, must_start_by, weekly_limit, regular_schedules, created_at")
       .in("student_id", ids)
       .eq("status", "active")
       .order("created_at"),
@@ -139,7 +139,7 @@ export async function loadPortal(accountId: string): Promise<PortalStudent[]> {
   // A package can only wait when the student has another one; most students have one, so this usually asks nothing.
   const packageRows = (packagesRes.data ?? []).map((p) => ({
     ...p,
-    remaining: p.sessions_total === null ? null : p.sessions_total + p.bonus_sessions - p.sessions_used,
+    remaining: p.sessions_total === null ? null : p.sessions_total + p.bonus_sessions - p.sessions_used - p.sessions_lost,
   }));
   const waiting = await waitingPackageIds(
     packageRows.filter((p) => p.starts_on === null && packageRows.some((q) => q.id !== p.id && q.student_id === p.student_id)).map((p) => p.id),

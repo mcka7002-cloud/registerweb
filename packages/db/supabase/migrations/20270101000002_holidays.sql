@@ -1,5 +1,5 @@
 -- #95 (ส่วนวันหยุด): แอดมินลงวันหยุดหลายวันครั้งเดียว คลาสและการจองวันนั้นถูกยกเลิก ครั้งคืนเข้าแพ็ก
--- สิทธิ์ชดเชยอยู่ใน MVP3c ยังไม่ทำ · สัญญางาน docs/schedule-calendar/contracts.md · ทดสอบใน tests/holidays_test.sql
+-- วันหยุดยังไม่ให้สิทธิ์ชดเชย (MVP3c รอบถัดไป) · คลาสชดเชยที่ถูกปิดได้สิทธิ์เดิมคืน (trigger free_makeup) · สัญญางาน docs/schedule-calendar/contracts.md · ทดสอบใน tests/holidays_test.sql
 
 alter table public.bookings add column holiday_closed boolean not null default false;
 
@@ -115,6 +115,7 @@ declare
   v_restored int := 0;
   v_failed jsonb := '[]'::jsonb;
   v_ok boolean;
+  v_right uuid;
 begin
   if not public.is_admin() then raise exception 'FORBIDDEN'; end if;
   delete from public.holidays where id = p_id returning * into h;
@@ -128,7 +129,8 @@ begin
                          and (o.branch_id is null or o.branch_id = s.branch_id)));
   update public.class_sessions set cancelled = false, cancel_reason = null where id = any (v_ids);
 
-  for b in select bk.id, bk.student_id, bk.student_package_id, bk.class_session_id, st.first_name || ' ' || st.last_name as name
+  for b in select bk.id, bk.student_id, bk.student_package_id, bk.class_session_id, bk.is_makeup, bk.makeup_for_booking_id,
+                  st.first_name || ' ' || st.last_name as name
              from public.bookings bk join public.students st on st.id = bk.student_id
             where bk.class_session_id = any (v_ids) and bk.holiday_closed order by bk.created_at, bk.id loop
     v_ok := false;
@@ -138,7 +140,14 @@ begin
                     and (s.capacity is null or s.capacity > (select count(*) from public.bookings o
                                                               where o.class_session_id = s.id and o.status <> 'cancelled'))) then
       begin
-        perform public._book_sessions(b.student_package_id, array[b.class_session_id]);
+        if b.is_makeup then
+          -- คลาสชดเชยต้องกลับมาใช้สิทธิ์เดิม ไม่ใช่กินครั้งปกติ · สิทธิ์ถูกใช้ที่อื่นไปแล้ว = คืนไม่ได้
+          select r.id into v_right from public.makeup_rights r
+           where r.booking_id = b.makeup_for_booking_id and r.revoked_at is null;
+          perform public.book_makeup(v_right, b.class_session_id);
+        else
+          perform public._book_sessions(b.student_package_id, array[b.class_session_id]);
+        end if;
         v_ok := true;
       exception when raise_exception then
         v_ok := false;

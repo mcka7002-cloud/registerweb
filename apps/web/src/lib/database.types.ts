@@ -187,14 +187,14 @@ isOneToOne: false
                   ]
                 },"bookings": {
                   Row: {
-                    "branch_id": string,"class_session_id": string,"created_at": string,"created_by": string,"holiday_closed": boolean,"id": string,"is_makeup": boolean,"makeup_for_booking_id": string | null,"status": Database["public"]['Enums']["booking_status"],"student_id": string,"student_package_id": string
+                    "branch_id": string,"class_session_id": string,"created_at": string,"created_by": string,"forfeited": boolean,"holiday_closed": boolean,"id": string,"is_makeup": boolean,"left_at": string | null,"left_by": string | null,"makeup_for_booking_id": string | null,"status": Database["public"]['Enums']["booking_status"],"student_id": string,"student_package_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "branch_id": string,"class_session_id": string,"created_at"?: string,"created_by": string,"holiday_closed"?: boolean,"id"?: string,"is_makeup"?: boolean,"makeup_for_booking_id"?: string | null,"status"?: Database["public"]['Enums']["booking_status"],"student_id": string,"student_package_id": string
+                    "branch_id": string,"class_session_id": string,"created_at"?: string,"created_by": string,"forfeited"?: boolean,"holiday_closed"?: boolean,"id"?: string,"is_makeup"?: boolean,"left_at"?: string | null,"left_by"?: string | null,"makeup_for_booking_id"?: string | null,"status"?: Database["public"]['Enums']["booking_status"],"student_id": string,"student_package_id": string
                   }
                   Update: {
-                    "branch_id"?: string,"class_session_id"?: string,"created_at"?: string,"created_by"?: string,"holiday_closed"?: boolean,"id"?: string,"is_makeup"?: boolean,"makeup_for_booking_id"?: string | null,"status"?: Database["public"]['Enums']["booking_status"],"student_id"?: string,"student_package_id"?: string
+                    "branch_id"?: string,"class_session_id"?: string,"created_at"?: string,"created_by"?: string,"forfeited"?: boolean,"holiday_closed"?: boolean,"id"?: string,"is_makeup"?: boolean,"left_at"?: string | null,"left_by"?: string | null,"makeup_for_booking_id"?: string | null,"status"?: Database["public"]['Enums']["booking_status"],"student_id"?: string,"student_package_id"?: string
                   }
                   Relationships: [
                     {
@@ -212,6 +212,12 @@ isOneToOne: false
     },{
       foreignKeyName: "bookings_created_by_fkey"
       columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "bookings_left_by_fkey"
+      columns: ["left_by"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
@@ -856,6 +862,56 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"makeup_rights": {
+                  Row: {
+                    "booking_id": string,"branch_id": string,"created_at": string,"granted_by": string | null,"id": string,"makeup_booking_id": string | null,"package_id": string,"reason": string | null,"revoked_at": string | null,"source": string,"student_id": string,"_booking_deadline": string | null
+                  }
+                  ComputedFields: "_booking_deadline"
+                  Insert: {
+                    "booking_id": string,"branch_id": string,"created_at"?: string,"granted_by"?: string | null,"id"?: string,"makeup_booking_id"?: string | null,"package_id": string,"reason"?: string | null,"revoked_at"?: string | null,"source": string,"student_id": string
+                  }
+                  Update: {
+                    "booking_id"?: string,"branch_id"?: string,"created_at"?: string,"granted_by"?: string | null,"id"?: string,"makeup_booking_id"?: string | null,"package_id"?: string,"reason"?: string | null,"revoked_at"?: string | null,"source"?: string,"student_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "makeup_rights_booking_id_fkey"
+      columns: ["booking_id"]
+isOneToOne: false
+      referencedRelation: "bookings"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "makeup_rights_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "branches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "makeup_rights_granted_by_fkey"
+      columns: ["granted_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "makeup_rights_makeup_booking_id_fkey"
+      columns: ["makeup_booking_id"]
+isOneToOne: false
+      referencedRelation: "bookings"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "makeup_rights_package_id_fkey"
+      columns: ["package_id"]
+isOneToOne: false
+      referencedRelation: "student_packages"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "makeup_rights_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"memberships": {
                   Row: {
@@ -1627,14 +1683,14 @@ isOneToOne: true
                   ]
                 },"student_packages": {
                   Row: {
-                    "bonus_sessions": number,"branch_id": string,"carried_over": boolean,"class_types": (Database["public"]['Enums']["class_type"])[],"created_at": string,"duration_days": number,"expires_on": string | null,"id": string,"makeup_allowed": number,"makeup_used": number,"must_start_by": string,"name": string,"opening_expires_on": string | null,"order_item_id": string | null,"paid_on": string,"price": number,"regular_schedules": (string)[] | null,"regular_set_at": string | null,"regular_set_by": string | null,"sessions_total": number | null,"sessions_used": number,"starts_on": string | null,"status": Database["public"]['Enums']["package_status"],"student_id": string,"template_id": string | null,"weekly_limit": number | null,"_package_mode": string | null
+                    "bonus_sessions": number,"branch_id": string,"carried_over": boolean,"class_types": (Database["public"]['Enums']["class_type"])[],"created_at": string,"duration_days": number,"expires_on": string | null,"id": string,"makeup_allowed": number,"makeup_used": number,"must_start_by": string,"name": string,"opening_expires_on": string | null,"order_item_id": string | null,"paid_on": string,"price": number,"regular_schedules": (string)[] | null,"regular_set_at": string | null,"regular_set_by": string | null,"sessions_lost": number,"sessions_total": number | null,"sessions_used": number,"starts_on": string | null,"status": Database["public"]['Enums']["package_status"],"student_id": string,"template_id": string | null,"weekly_limit": number | null,"_package_mode": string | null
                   }
                   ComputedFields: "_package_mode"
                   Insert: {
-                    "bonus_sessions"?: number,"branch_id": string,"carried_over"?: boolean,"class_types"?: (Database["public"]['Enums']["class_type"])[],"created_at"?: string,"duration_days": number,"expires_on"?: string | null,"id"?: string,"makeup_allowed"?: number,"makeup_used"?: number,"must_start_by": string,"name": string,"opening_expires_on"?: string | null,"order_item_id"?: string | null,"paid_on": string,"price": number,"regular_schedules"?: (string)[] | null,"regular_set_at"?: string | null,"regular_set_by"?: string | null,"sessions_total"?: number | null,"sessions_used"?: number,"starts_on"?: string | null,"status"?: Database["public"]['Enums']["package_status"],"student_id": string,"template_id"?: string | null,"weekly_limit"?: number | null
+                    "bonus_sessions"?: number,"branch_id": string,"carried_over"?: boolean,"class_types"?: (Database["public"]['Enums']["class_type"])[],"created_at"?: string,"duration_days": number,"expires_on"?: string | null,"id"?: string,"makeup_allowed"?: number,"makeup_used"?: number,"must_start_by": string,"name": string,"opening_expires_on"?: string | null,"order_item_id"?: string | null,"paid_on": string,"price": number,"regular_schedules"?: (string)[] | null,"regular_set_at"?: string | null,"regular_set_by"?: string | null,"sessions_lost"?: number,"sessions_total"?: number | null,"sessions_used"?: number,"starts_on"?: string | null,"status"?: Database["public"]['Enums']["package_status"],"student_id": string,"template_id"?: string | null,"weekly_limit"?: number | null
                   }
                   Update: {
-                    "bonus_sessions"?: number,"branch_id"?: string,"carried_over"?: boolean,"class_types"?: (Database["public"]['Enums']["class_type"])[],"created_at"?: string,"duration_days"?: number,"expires_on"?: string | null,"id"?: string,"makeup_allowed"?: number,"makeup_used"?: number,"must_start_by"?: string,"name"?: string,"opening_expires_on"?: string | null,"order_item_id"?: string | null,"paid_on"?: string,"price"?: number,"regular_schedules"?: (string)[] | null,"regular_set_at"?: string | null,"regular_set_by"?: string | null,"sessions_total"?: number | null,"sessions_used"?: number,"starts_on"?: string | null,"status"?: Database["public"]['Enums']["package_status"],"student_id"?: string,"template_id"?: string | null,"weekly_limit"?: number | null
+                    "bonus_sessions"?: number,"branch_id"?: string,"carried_over"?: boolean,"class_types"?: (Database["public"]['Enums']["class_type"])[],"created_at"?: string,"duration_days"?: number,"expires_on"?: string | null,"id"?: string,"makeup_allowed"?: number,"makeup_used"?: number,"must_start_by"?: string,"name"?: string,"opening_expires_on"?: string | null,"order_item_id"?: string | null,"paid_on"?: string,"price"?: number,"regular_schedules"?: (string)[] | null,"regular_set_at"?: string | null,"regular_set_by"?: string | null,"sessions_lost"?: number,"sessions_total"?: number | null,"sessions_used"?: number,"starts_on"?: string | null,"status"?: Database["public"]['Enums']["package_status"],"student_id"?: string,"template_id"?: string | null,"weekly_limit"?: number | null
                   }
                   Relationships: [
                     {
@@ -1852,6 +1908,9 @@ isOneToOne: false
 "_book_sessions":
 { Args: { "p_package": string,"p_sessions": (string)[] }; Returns: Json
                            },
+"_booking_deadline":
+{ Args: { "p_right": Omit<Database["public"]['Tables']["makeup_rights"]['Row'], Database["public"]['Tables']["makeup_rights"]['ComputedFields']> }; Returns: string
+                           },
 "_check_contacts":
 { Args: { "p": Json,"p_birth": string }; Returns: undefined
                            },
@@ -1931,12 +1990,57 @@ isOneToOne: false
 "_make_sessions":
 { Args: { "p_branch": string,"p_from": string,"p_schedule": string,"p_to": string }; Returns: number
                            },
+"_makeup_live":
+{ Args: { "p_booking": string,"p_day": string }; Returns: boolean
+                           },
+"_makeup_sessions":
+{ Args: { "p_right": string }; Returns: {
+              "age_max": number | null,
+"age_min": number | null,
+"branch_id": string,
+"cancel_reason": string | null,
+"cancelled": boolean,
+"capacity": number | null,
+"class_date": string,
+"class_type": Database["public"]['Enums']["class_type"],
+"ends_at": string,
+"id": string,
+"is_override": boolean,
+"schedule_id": string | null,
+"starts_at": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "class_sessions"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "_new_invite_token":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
 "_notify_class":
 { Args: { "p_data": Json,"p_kind": string,"p_session": string }; Returns: Json
                            },
+"_open_right":
+{ Args: { "p_right": string }; Returns: {
+              "booking_id": string,
+"branch_id": string,
+"created_at": string,
+"granted_by": string | null,
+"id": string,
+"makeup_booking_id": string | null,
+"package_id": string,
+"reason": string | null,
+"revoked_at": string | null,
+"source": string,
+"student_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "makeup_rights"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "_own_regular":
 { Args: { "p": Omit<Database["public"]['Tables']["student_packages"]['Row'], Database["public"]['Tables']["student_packages"]['ComputedFields']>,"p_schedule": string }; Returns: boolean
                            },
@@ -1945,6 +2049,9 @@ isOneToOne: false
                            },
 "_package_last_day":
 { Args: { "p_package": string }; Returns: string
+                           },
+"_package_left":
+{ Args: { "p_package": string }; Returns: number
                            },
 "_package_mode":
 { Args: { "p": Omit<Database["public"]['Tables']["student_packages"]['Row'], Database["public"]['Tables']["student_packages"]['ComputedFields']> }; Returns: string
@@ -1956,6 +2063,12 @@ isOneToOne: false
 { Args: { "p_count": number,"p_first_kept": string,"p_from": string,"p_package": string,"p_replace_from": string,"p_schedules": (string)[] }; Returns: {
               "booked_count": number,"capacity": number,"class_date": string,"ends_at": string,"schedule_id": string,"session_id": string,"starts_at": string
             }[]
+                           },
+"_right_block":
+{ Args: { "p": Omit<Database["public"]['Tables']["student_packages"]['Row'], Database["public"]['Tables']["student_packages"]['ComputedFields']>,"p_date": string,"p_first": string }; Returns: number
+                           },
+"_right_deadline":
+{ Args: { "p_date": string,"p_package": string,"p_source": string,"p_without": string }; Returns: string
                            },
 "_session_of":
 { Args: { "p_date": string,"p_schedule": string }; Returns: string
@@ -1989,6 +2102,9 @@ isOneToOne: false
                            },
 "bkk_today":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"book_makeup":
+{ Args: { "p_right": string,"p_session": string }; Returns: Json
                            },
 "book_sessions":
 { Args: { "p_package": string,"p_sessions": (string)[] }; Returns: Json
@@ -2073,6 +2189,9 @@ isOneToOne: false
 "generate_class_sessions":
 { Args: { "p_branch": string,"p_from": string,"p_to": string }; Returns: Json
                            },
+"grant_makeup":
+{ Args: { "p_booking": string,"p_reason": string }; Returns: Json
+                           },
 "has_branch":
 { Args: { "b": string }; Returns: boolean
                            },
@@ -2113,6 +2232,12 @@ isOneToOne: false
                            },
 "log_follow_up_call":
 { Args: { "p_note": string,"p_result": Database["public"]['Enums']["follow_up_result"],"p_student": string }; Returns: Json
+                           },
+"makeup_list":
+{ Args: { "p_student": string }; Returns: Json
+                           },
+"makeup_options":
+{ Args: { "p_right": string }; Returns: Json
                            },
 "membership_active":
 { Args: { "on_date"?: string,"s": string }; Returns: boolean
@@ -2223,6 +2348,9 @@ isOneToOne: false
                            },
 "take_down_notice":
 { Args: { "p_notice": string }; Returns: Json
+                           },
+"take_leave":
+{ Args: { "p_booking": string,"p_commit": boolean }; Returns: Json
                            },
 "unlink_parent":
 { Args: { "p_account": string,"p_reason": string,"p_student": string,"p_wrong_person": boolean }; Returns: Json

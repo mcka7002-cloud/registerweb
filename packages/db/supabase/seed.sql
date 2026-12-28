@@ -340,6 +340,44 @@ insert into public.follow_up_calls (student_id, branch_id, result, called_by, ca
 select id, branch_id, 'no_answer', '22222222-0000-0000-0000-000000000003', now() - interval '2 days'
   from public.students where code = '590002';
 
+-- MVP3c รอบ 1: ขุนเขา ขาดคลาสเมื่อวาน ครั้งนั้นหาย (แพ็ก 8 ครั้ง เหลือ 7) · ผูกกับ parent@demo.test
+with st as (
+  insert into public.students (branch_id, code, first_name, last_name, nickname, birth_date, membership_expires_on)
+  values ('11111111-0000-0000-0000-000000000001', '590009', 'ด.ช.ขุนเขา', 'ใจดี', 'ขุนเขา', date '2016-03-15',
+          (now() at time zone 'Asia/Bangkok')::date + 300)
+  returning id, branch_id
+), acc as (
+  insert into public.student_accounts (student_id, account_id) select id, '22222222-0000-0000-0000-000000000004' from st
+), pk as (
+  insert into public.student_packages (branch_id, student_id, template_id, name, price, sessions_total, duration_days,
+                                       paid_on, starts_on, expires_on, must_start_by, class_types, weekly_limit)
+  select branch_id, id, (select id from public.package_templates where name = '8 ครั้ง / 30 วัน'), '8 ครั้ง / 30 วัน', 2500, 8, 30,
+         (now() at time zone 'Asia/Bangkok')::date - 8, (now() at time zone 'Asia/Bangkok')::date - 8,
+         (now() at time zone 'Asia/Bangkok')::date + 21, (now() at time zone 'Asia/Bangkok')::date + 357, '{basic}', 2
+    from st
+  returning id, student_id, branch_id
+), se as (
+  insert into public.class_sessions (branch_id, class_date, starts_at, ends_at, class_type)
+  select branch_id, (now() at time zone 'Asia/Bangkok')::date - 1, time '09:00', time '10:00', 'basic' from st
+  returning id
+)
+insert into public.bookings (branch_id, student_id, student_package_id, class_session_id, created_by)
+select pk.branch_id, pk.student_id, pk.id, se.id, '22222222-0000-0000-0000-000000000003' from pk, se;
+-- เปลี่ยนเป็นขาดแบบเดียวกับงานกลางคืน (trigger จะนับว่าเสียครั้ง)
+update public.bookings b set status = 'absent'
+  from public.students st where st.id = b.student_id and st.code = '590009' and b.status = 'booked';
+-- MVP3c รอบ 2: คลาสที่จองไว้ พรุ่งนี้ (ลาไม่ทัน) อีก 3 และ 5 วัน (ลาได้)
+with se as (
+  insert into public.class_sessions (branch_id, class_date, starts_at, ends_at, class_type)
+  select '11111111-0000-0000-0000-000000000001', (now() at time zone 'Asia/Bangkok')::date + n, time '08:00', time '09:00', 'basic'
+    from unnest(array[1, 3, 5]) n
+  returning id, branch_id
+)
+insert into public.bookings (branch_id, student_id, student_package_id, class_session_id, created_by)
+select se.branch_id, st.id, p.id, se.id, '22222222-0000-0000-0000-000000000003'
+  from se, public.students st join public.student_packages p on p.student_id = st.id
+ where st.code = '590009';
+
 -- ---------- #133: คลาส 3 เดือนข้างหน้า และวันหยุดตัวอย่าง (อีก 45 วัน ทุกสาขา) ----------
 insert into public.holidays (branch_id, holiday_date, name)
   values (null, (now() at time zone 'Asia/Bangkok')::date + 45, 'วันหยุดตัวอย่าง');

@@ -104,5 +104,50 @@ window.DRAFTS = [
         "height": 900
       }
     ]
+  },
+  {
+    "id": "parent-leave-v1",
+    "group": "ผู้ปกครอง",
+    "title": "ลาและสิทธิ์ชดเชย",
+    "frames": [
+      {
+        "width": 390,
+        "height": 1908
+      },
+      {
+        "width": 1440,
+        "height": 1125
+      }
+    ]
+  },
+  {
+    "id": "parent-makeup-v1",
+    "group": "ผู้ปกครอง",
+    "title": "เลือกคลาสชดเชย",
+    "frames": [
+      {
+        "width": 390,
+        "height": 1110
+      },
+      {
+        "width": 1440,
+        "height": 900
+      }
+    ]
+  },
+  {
+    "id": "teacher-leave-v1",
+    "group": "ครู",
+    "title": "ลาแทน ให้สิทธิ์ และชดเชย",
+    "frames": [
+      {
+        "width": 390,
+        "height": 1636
+      },
+      {
+        "width": 1440,
+        "height": 900
+      }
+    ]
   }
 ];

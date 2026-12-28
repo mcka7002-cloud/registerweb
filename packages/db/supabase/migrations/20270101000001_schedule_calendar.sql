@@ -72,6 +72,12 @@ begin
     from public.class_sessions s
    where s.id = bk.class_session_id and bk.status = 'booked' and s.class_date < p_today;
 
+  -- สิทธิ์ชดเชยที่หมดเขตแล้วยังไม่ใช้ = เสียครั้ง
+  update public.bookings bk set forfeited = true
+    from public.makeup_rights r
+   where r.booking_id = bk.id and r.revoked_at is null and r.makeup_booking_id is null and not bk.forfeited
+     and public._booking_deadline(r) < p_today;
+
   -- แพ็กเกจหมดอายุ (เริ่มแล้วเลยวันหมด หรือไม่เริ่มภายใน 1 ปีนับจากวันจ่าย)
   update public.student_packages set status = 'expired'
    where status = 'active' and ((expires_on is not null and expires_on < p_today)
@@ -322,7 +328,7 @@ begin
            (select count(*) from public.bookings b where b.class_session_id = se.id and b.status <> 'cancelled')::int as cnt,
            -- ข้ามคลาสที่จองไว้แล้ว หรือนักเรียนมีคลาสอื่นที่เวลาทับในวันนั้น ไม่นับที่กำลังจะถูกย้าย
            exists (select 1 from public.bookings b join public.class_sessions s2 on s2.id = b.class_session_id
-                    where b.student_id = pk.student_id and b.status <> 'cancelled'
+                    where b.student_id = pk.student_id and (b.status <> 'cancelled' or (b.left_at is not null and s2.id = se.id))
                       and (s2.id = se.id or (s2.class_date = d::date and not s2.cancelled and s2.starts_at < coalesce(se.ends_at, cs.ends_at)
                                         and coalesce(se.starts_at, cs.starts_at) < s2.ends_at))
                       and not (b.student_package_id = pk.id and b.status = 'booked' and not b.is_makeup

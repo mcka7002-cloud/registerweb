@@ -93,7 +93,7 @@
     "fromTrial": "คลาสทดลองเรียน",
     "class_changed": "คลาส{day} {date} เปลี่ยนเป็น {time} · {kind}\n(เดิม {oldTime} · {oldKind})",
     "class_restored": "คลาส{day} {date} กลับเป็นตามตารางปกติ {time} · {kind}\n(เดิม {oldTime} · {oldKind})",
-    "holiday": "หยุดเรียน{name} วันที่ {dates}\nคลาสที่จองไว้ {count} ครั้งคืนเข้าแพ็กแล้ว",
+    "holiday": "หยุดเรียน{name} วันที่ {dates}\nคลาสที่จองไว้ {count} ครั้งถูกคืนให้แล้ว",
     "holiday_restored": "ยกเลิกวันหยุด {date} · คลาสที่จองไว้กลับมาเหมือนเดิม",
     "holiday_not_restored": "ยกเลิกวันหยุด {date} · คืนการจองให้อัตโนมัติไม่ได้ กรุณาติดต่อครูที่สาขา"
   }

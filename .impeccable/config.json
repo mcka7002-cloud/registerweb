@@ -74,6 +74,60 @@
         ],
         "createdAt": "2026-12-28T08:53:35.715Z",
         "reason": "Claude: #fbf7f5 is the app's existing --background token"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/project-doc/drafts/parent-leave-v1.html"
+        ],
+        "createdAt": "2026-12-28T10:06:49.698Z",
+        "reason": "Claude: checked screenshots, cards use p-5 and rows pt-3 from the linked app.css; text is inset"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "docs/project-doc/drafts/parent-leave-v1.html"
+        ],
+        "createdAt": "2026-12-28T10:06:49.709Z",
+        "reason": "Claude: the background is the app's own theme from app.css, not a new choice"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/project-doc/drafts/parent-makeup-v1.html"
+        ],
+        "createdAt": "2026-12-28T10:06:49.720Z",
+        "reason": "Claude: checked screenshots, cards use p-5 and rows pt-3 from the linked app.css; text is inset"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "docs/project-doc/drafts/parent-makeup-v1.html"
+        ],
+        "createdAt": "2026-12-28T10:06:49.731Z",
+        "reason": "Claude: the background is the app's own theme from app.css, not a new choice"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/project-doc/drafts/teacher-leave-v1.html"
+        ],
+        "createdAt": "2026-12-28T10:06:49.741Z",
+        "reason": "Claude: checked screenshots, cards use p-5 and rows pt-3 from the linked app.css; text is inset"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "docs/project-doc/drafts/teacher-leave-v1.html"
+        ],
+        "createdAt": "2026-12-28T10:06:49.751Z",
+        "reason": "Claude: the background is the app's own theme from app.css, not a new choice"
       }
     ]
   }
