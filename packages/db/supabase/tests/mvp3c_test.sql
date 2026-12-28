@@ -143,6 +143,16 @@ select pg_temp.check(pg_temp.lost(:'p2') = 4 and public.package_blocked_by(:'p3'
 
 delete from public.bookings where id = :'b5';
 select pg_temp.check(pg_temp.lost(:'p2') = 3, 'ลบการจองที่เสียแล้ว ครั้งคืน');
+-- คลาสที่ยิมยกเลิกหรือตรงวันหยุด ไม่หักครั้ง
+reset role;
+select pg_temp.sell(:'k2', '4 ครั้ง / 30 วัน') as ph \gset
+select pg_temp.past_booking(:'ph', -9) as hc, pg_temp.past_booking(:'ph', -10) as hh \gset
+update public.class_sessions set cancelled = true where id = (select class_session_id from public.bookings where id = :'hc');
+insert into public.holidays (branch_id, holiday_date, name)
+  values ('b0000000-0000-0000-0000-000000000001', pg_temp.today() - 10, 'วันหยุดทดสอบ');
+select public.nightly_job();
+select pg_temp.check(pg_temp.lost(:'ph') = 0 and pg_temp.left_(:'ph') = 4, 'คลาสที่ถูกยกเลิกหรือตรงวันหยุด ไม่หักครั้ง');
+
 -- แพ็กไม่จำกัดครั้ง ขาดแล้วยังจองได้
 select pg_temp.sell(:'k1', (select name from public.package_templates where sessions is null and 'basic' = any (class_types) order by name limit 1)) as pu \gset
 select pg_temp.past_booking(:'pu', -8) as bu \gset

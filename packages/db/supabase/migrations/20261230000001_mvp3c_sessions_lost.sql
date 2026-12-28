@@ -12,12 +12,17 @@ update public.bookings b set status = 'absent'
  where s.id = b.class_session_id and b.status = 'booked' and s.class_date < public.bkk_today();
 
 -- การจองที่ "กลายเป็น" ขาด = เสียครั้ง · ออกจากสถานะขาดเมื่อไร ครั้งคืน
+-- คลาสที่ยิมยกเลิกหรือตรงวันหยุดของสาขา ไม่นับว่าเสีย
 create function public._booking_forfeit() returns trigger language plpgsql set search_path = public as $$
 begin
   if new.status <> 'absent' then
     new.forfeited := false;
   elsif old.status <> 'absent' then
-    new.forfeited := new.student_package_id is not null;
+    new.forfeited := new.student_package_id is not null and exists (
+      select 1 from public.class_sessions cs
+       where cs.id = new.class_session_id and not cs.cancelled
+         and not exists (select 1 from public.holidays h
+                          where h.holiday_date = cs.class_date and (h.branch_id is null or h.branch_id = cs.branch_id)));
   end if;
   return new;
 end $$;
