@@ -70,7 +70,13 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
           />
         ) : null}
         {current.classesRequired ? <ExamCard done={current.examCounter} required={current.classesRequired} /> : null}
-        <ScheduleCard student={current} month={parseMonth(m, today)} monthChosen={m !== undefined} today={today} />
+        <ScheduleCard
+          student={current}
+          month={parseMonth(m, today)}
+          monthChosen={m !== undefined}
+          today={today}
+          skipPackageId={needsDays?.id}
+        />
         <ContactLink />
         <ConsentSection studentId={current.id} adult={current.adult} consents={consents} />
         {waiting.length > 0 ? <WaitingCard items={waiting} /> : null}

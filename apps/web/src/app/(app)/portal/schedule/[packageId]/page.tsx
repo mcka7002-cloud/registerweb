@@ -77,11 +77,17 @@ async function PickDaysPageContent({
     );
   }
 
-  if (pkg.regular_schedules !== null || (await packageHasBookings(pkg.id))) {
+  const chosen = pkg.regular_schedules !== null;
+  if (chosen || (await packageHasBookings(pkg.id))) {
     return (
       <>
         <FocusHeader title={t("title")} backHref={home} />
-        <EmptyState icon={CalendarCheck} title={t("chosenTitle")} description={t("chosenHint")} action={back} />
+        <EmptyState
+          icon={CalendarCheck}
+          title={t(chosen ? "chosenTitle" : "bookedTitle")}
+          description={t(chosen ? "chosenHint" : "bookedHint")}
+          action={back}
+        />
       </>
     );
   }

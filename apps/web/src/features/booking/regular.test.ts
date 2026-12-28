@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import common from "../../../messages/th/common.json";
 import type { Translate } from "@/lib/class-label";
-import { bookingMode, firstDayOptions, firstFull, regularLine, sharedTime, stillUsable } from "./regular";
+import { bookingMode, canBookByDay, firstDayOptions, firstFull, regularLine, sharedTime, stillUsable } from "./regular";
 
 /** The root translator over common.json, enough for the weekday and time texts. */
 const t: Translate = (key, values) => {
@@ -27,6 +27,29 @@ describe("stillUsable", () => {
     expect(stillUsable({ starts_on: null, expires_on: null, must_start_by: "2026-12-04" }, today)).toBe(false);
     expect(stillUsable({ starts_on: "2026-11-01", expires_on: "2026-12-05", must_start_by: "2026-11-01" }, today)).toBe(true);
     expect(stillUsable({ starts_on: "2026-11-01", expires_on: "2026-12-04", must_start_by: "2026-11-01" }, today)).toBe(false);
+  });
+});
+
+describe("canBookByDay", () => {
+  const today = "2026-12-05";
+  const open = { starts_on: null, expires_on: null, must_start_by: "2027-01-04" };
+  const weekly = { mode: "weekly" as const, waiting: false, sessionsLeft: 8, booked: 0, ...open };
+
+  it("offers a weekly package while it has sessions not booked yet (answer 174)", () => {
+    expect(canBookByDay(weekly, today)).toBe(true);
+    expect(canBookByDay({ ...weekly, booked: 7 }, today)).toBe(true);
+    expect(canBookByDay({ ...weekly, booked: 8 }, today)).toBe(false);
+  });
+
+  it("hides a weekly package that waits for an older one or can no longer be used", () => {
+    expect(canBookByDay({ ...weekly, waiting: true }, today)).toBe(false);
+    expect(canBookByDay({ ...weekly, must_start_by: "2026-12-04" }, today)).toBe(false);
+  });
+
+  it("keeps one-at-a-time packages as before and leaves staff-only ones to the teacher", () => {
+    expect(canBookByDay({ ...weekly, mode: "single", sessionsLeft: null }, today)).toBe(true);
+    expect(canBookByDay({ ...weekly, mode: "single", sessionsLeft: 0, waiting: true }, today)).toBe(true);
+    expect(canBookByDay({ ...weekly, mode: "staff" }, today)).toBe(false);
   });
 });
 
