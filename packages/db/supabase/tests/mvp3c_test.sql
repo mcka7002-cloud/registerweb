@@ -154,7 +154,7 @@ select public.nightly_job();
 select pg_temp.check(pg_temp.lost(:'ph') = 0 and pg_temp.left_(:'ph') = 4, 'คลาสที่ถูกยกเลิกหรือตรงวันหยุด ไม่หักครั้ง');
 
 -- แพ็กไม่จำกัดครั้ง ขาดแล้วยังจองได้
-select pg_temp.sell(:'k1', (select name from public.package_templates where sessions is null and 'basic' = any (class_types) order by name limit 1)) as pu \gset
+select pg_temp.sell(:'k1', (select name from public.package_templates where sessions is null and class_types = '{basic}' limit 1)) as pu \gset
 select pg_temp.past_booking(:'pu', -8) as bu \gset
 select public.nightly_job();
 select pg_temp.check(pg_temp.left_(:'pu') is null, 'แพ็กไม่จำกัด: การขาดไม่จำกัดการจอง');
