@@ -40,7 +40,7 @@ window.SCREENS = [
     "frames": [
       {
         "width": 390,
-        "height": 844
+        "height": 963
       },
       {
         "width": 1440,
@@ -216,11 +216,27 @@ window.SCREENS = [
     "frames": [
       {
         "width": 390,
-        "height": 1061
+        "height": 1045
       },
       {
         "width": 1440,
-        "height": 980
+        "height": 1248
+      }
+    ]
+  },
+  {
+    "id": "owner-holidays",
+    "group": "เจ้าของ",
+    "title": "วันหยุด",
+    "path": "/admin/holidays",
+    "frames": [
+      {
+        "width": 390,
+        "height": 1122
+      },
+      {
+        "width": 1440,
+        "height": 1038
       }
     ]
   },
@@ -344,4 +360,4 @@ window.SCREENS = [
       }
     ]
   }
-];
+]

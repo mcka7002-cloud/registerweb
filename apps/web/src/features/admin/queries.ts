@@ -123,19 +123,47 @@ export async function listSchedules(branchId: string): Promise<ScheduleRow[]> {
   return data ?? [];
 }
 
-/** Count and last date of upcoming class sessions in a branch (from today). */
-export async function upcomingSessionSummary(branchId: string, today: string) {
+/** One class of one day on the schedule calendar. */
+export interface DaySession extends ClassKind {
+  id: string;
+  schedule_id: string | null;
+  class_date: string;
+  starts_at: string;
+  ends_at: string;
+  capacity: number | null;
+  is_override: boolean;
+  /** Children booked or already checked in. */
+  booked: number;
+  trials: number;
+}
+
+/** Open classes of a branch between two dates, with how many children and trial visits each holds. */
+export async function listWeekSessions(branchId: string, from: string, to: string): Promise<DaySession[]> {
   const supabase = await createClient();
-  const { data, count, error } = await supabase
+  const { data, error } = await supabase
     .from("class_sessions")
-    .select("class_date", { count: "exact" })
+    .select("id, schedule_id, class_date, starts_at, ends_at, capacity, is_override, class_type, age_min, age_max")
     .eq("branch_id", branchId)
     .eq("cancelled", false)
-    .gte("class_date", today)
-    .order("class_date", { ascending: false })
-    .limit(1);
-  if (error) console.error("[upcomingSessionSummary]", error);
-  return { count: count ?? 0, lastDate: data?.[0]?.class_date ?? null };
+    .gte("class_date", from)
+    .lte("class_date", to)
+    .order("class_date")
+    .order("starts_at");
+  if (error) console.error("[listWeekSessions]", error);
+  const sessions = data ?? [];
+  const ids = sessions.map((s) => s.id);
+  if (ids.length === 0) return [];
+
+  const [bookings, trials] = await Promise.all([
+    supabase.from("bookings").select("class_session_id").in("class_session_id", ids).in("status", ["booked", "attended"]),
+    supabase.from("registrations").select("trial_session_id").in("trial_session_id", ids).eq("status", "trial_booked"),
+  ]);
+  if (bookings.error) console.error("[listWeekSessions] bookings", bookings.error);
+  if (trials.error) console.error("[listWeekSessions] trials", trials.error);
+  const count = (list: (string | null)[], id: string) => list.filter((x) => x === id).length;
+  const booked = (bookings.data ?? []).map((b) => b.class_session_id);
+  const visiting = (trials.data ?? []).map((t) => t.trial_session_id);
+  return sessions.map((s) => ({ ...s, booked: count(booked, s.id), trials: count(visiting, s.id) }));
 }
 
 export interface TemplateRow {
@@ -212,4 +240,21 @@ export async function listUsers(): Promise<UserRow[]> {
     role: p.role,
     branch_ids: (p.profile_branches ?? []).map((b) => b.branch_id),
   }));
+}
+
+export interface HolidayRow {
+  id: string;
+  /** null = every branch. */
+  branch_id: string | null;
+  holiday_date: string;
+  name: string | null;
+}
+
+export async function listHolidays(from: string, to?: string): Promise<HolidayRow[]> {
+  const supabase = await createClient();
+  let query = supabase.from("holidays").select("id, branch_id, holiday_date, name").gte("holiday_date", from);
+  if (to) query = query.lte("holiday_date", to);
+  const { data, error } = await query.order("holiday_date");
+  if (error) console.error("[listHolidays]", error);
+  return data ?? [];
 }

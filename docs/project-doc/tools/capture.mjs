@@ -31,6 +31,7 @@ const SCREENS = [
   { id: "owner-home", group: "เจ้าของ", title: "หน้าหลัก", user: "admin", path: "/admin", sizes: [PHONE, DESKTOP] },
   { id: "owner-branches", group: "เจ้าของ", title: "สาขา", user: "admin", path: "/admin/branches", sizes: [PHONE, DESKTOP] },
   { id: "owner-schedule", group: "เจ้าของ", title: "ตารางเรียน", user: "admin", path: "/admin/schedule", sizes: [PHONE, DESKTOP] },
+  { id: "owner-holidays", group: "เจ้าของ", title: "วันหยุด", user: "admin", path: "/admin/holidays", sizes: [PHONE, DESKTOP] },
   { id: "owner-packages", group: "เจ้าของ", title: "แพ็กเกจ", user: "admin", path: "/admin/packages", sizes: [PHONE, DESKTOP] },
   { id: "owner-users", group: "เจ้าของ", title: "ผู้ใช้", user: "admin", path: "/admin/users", sizes: [PHONE, DESKTOP] },
   { id: "owner-queue", group: "เจ้าของ", title: "คิวตรวจ", user: "admin", path: "/admin/queue", sizes: [PHONE, DESKTOP] },

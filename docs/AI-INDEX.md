@@ -70,7 +70,7 @@ iPad kiosk, teachers and pay, belt exams, competitions, accounts with VAT, and a
 | `import`, `move` | CSV import; move a student to another branch | `import_students` `link_parent` `move_student` `branch_teaches` |
 | `notices`, `followup`, `contact` | Notices (parents' tab and the one important notice on their home), follow-up calls, parents' phone numbers | `post_notice` `edit_notice` `take_down_notice` `log_follow_up_call` `update_my_phones` |
 | `control` | Audit log, receipts, void requests | `request_void_document` `review_void_document` |
-| `admin` | Branches, class schedule, packages and prices, users | `generate_class_sessions`. It also writes `branches`, `branch_settings`, `class_schedules` and `package_templates` directly, which only admin's RLS allows. |
+| `admin` | Branches, class calendar, holidays, packages and prices, users | `add_class_schedule` `set_class_schedule_active` `override_class_session` `revert_class_session` `preview_holidays` `add_holidays` `remove_holiday`. It also writes `branches`, `branch_settings`, `class_schedules` (kind only) and `package_templates` directly, which only admin's RLS allows. |
 | `accounting`, `belts`, `card`, `portal`, `shell` | Monthly sales file, belt icons, student card, parent home and calendar | none (reads and UI) |
 | `devtools` | Local `/dev` test panel | `dev_setup` `dev_nightly` |
 
@@ -124,6 +124,8 @@ The RPC column lists names passed to `callRpc` as a literal string. A feature ca
 | `20261214000002_important_notices.sql` | `notices.important`, at most one live for the same parents (MVP3b.3) | `mvp3b_3_test.sql` |
 | `20261214000003_remove_injury.sql` | Drops the injury records, their history and functions (MVP3b.3) | `mvp3b_3_test.sql` |
 | `20261219000001_kiosk_old_students.sql` | Kiosk "นักเรียนเดิม": QR application by name, branch switch, carried-over data at approval | `kiosk_old_student_test.sql` |
+| `20261231000001_schedule_calendar.sql` | Classes 3 months ahead, one-day overrides, per-parent class alerts (#133) | `schedule_calendar_test.sql` |
+| `20261231000002_holidays.sql` | Holidays added and removed through RPCs; classes and bookings follow (#95) | `holidays_test.sql` |
 
 Also: `tests/auth_stub.sql` (fake Supabase auth for plain Postgres), `tests/dev_panel_test.sql`,
 `supabase/seed.sql` (local only, users `*@demo.test`), `supabase/demo/cloud_demo.sql` (cloud demo data tied to real
@@ -192,7 +194,8 @@ Where files disagree, the winner is named. Do not "fix" these silently: they are
    to `class_schedules` and `class_sessions`. The domain item is still true.
 
 **Not built yet** (do not assume it exists; from `docs/roadmap.md` "Known traps" and a check of the code):
-- Holidays, leave and make-ups (#95, #15; waiting for answer 72). `is_makeup` and `makeup_used` are columns only.
+- Leave and make-ups (#95, #15; contract in `docs/mvp3c/contracts.md`). Holidays exist (`/admin/holidays`) but give no
+  make-up right yet. `is_makeup` and `makeup_used` are columns only.
 - Belt exams and promotion (MVP4a). Only `public.exam_eligible` exists; no function changes a belt after approval.
 - Payroll (MVP4b). Nothing writes `attendance_teachers`.
 - Offline kiosk (MVP7). There is no service worker and no scan queue (`serwist` is a dependency but no code uses it).

@@ -2,11 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { addDays, CLASS_TYPES } from "@registerweb/domain";
+import { CLASS_TYPES } from "@registerweb/domain";
 import { requireRole } from "@/lib/auth";
 import { callRpc, type RpcResult } from "@/lib/rpc";
 import { createClient } from "@/lib/supabase/server";
-import { todayInBangkok } from "@/lib/utils";
 import { taxBranchCodeProblem } from "./tax-id";
 import { INVALID_INPUT, writeResult } from "./write-result";
 
@@ -98,14 +97,23 @@ export type ScheduleInput = z.input<typeof scheduleSchema>;
 const scheduleKindSchema = z.object({ id: uuid, ...scheduleKind }).refine(agesInOrder);
 export type ScheduleKindInput = z.input<typeof scheduleKindSchema>;
 
-export async function addSchedule(input: ScheduleInput): Promise<RpcResult<null>> {
+export async function addSchedule(input: ScheduleInput): Promise<RpcResult<{ created: number }>> {
   await requireRole("admin");
   const parsed = scheduleSchema.safeParse(input);
   if (!parsed.success) return INVALID_INPUT;
-  const supabase = await createClient();
-  const { error } = await supabase.from("class_schedules").insert(parsed.data);
-  revalidatePath("/admin/schedule");
-  return writeResult(error, null);
+  const s = parsed.data;
+  const res = await callRpc<{ created: number }>("add_class_schedule", {
+    p_branch: s.branch_id,
+    p_weekday: s.weekday,
+    p_starts: s.starts_at,
+    p_ends: s.ends_at,
+    p_class_type: s.class_type,
+    p_age_min: s.age_min,
+    p_age_max: s.age_max,
+    p_capacity: s.capacity,
+  });
+  if (res.ok) revalidatePath("/admin/schedule");
+  return res;
 }
 
 /**
@@ -123,25 +131,50 @@ export async function updateScheduleKind(input: ScheduleKindInput): Promise<RpcR
   return writeResult(error, null);
 }
 
-export async function setScheduleActive(id: string, isActive: boolean): Promise<RpcResult<null>> {
+/** Turning a weekly class off closes its future classes that nobody booked; `kept` = classes still open because of bookings. */
+export async function setScheduleActive(id: string, isActive: boolean): Promise<RpcResult<{ created: number; kept: number }>> {
   await requireRole("admin");
   if (!uuid.safeParse(id).success) return INVALID_INPUT;
-  const supabase = await createClient();
-  const { error } = await supabase.from("class_schedules").update({ is_active: isActive }).eq("id", id);
-  revalidatePath("/admin/schedule");
-  return writeResult(error, null);
+  const res = await callRpc<{ created: number; kept: number }>("set_class_schedule_active", { p_schedule: id, p_active: isActive });
+  if (res.ok) revalidatePath("/admin/schedule");
+  return res;
 }
 
-/** Creates class sessions for today .. today+27 (4 weeks) from the branch's active schedule. */
-export async function generateSessions(branchId: string): Promise<RpcResult<{ created: number }>> {
+// ---------- one class of one day ----------
+const overrideSchema = z
+  .object({ id: uuid, starts_at: time, ends_at: time, ...scheduleKind })
+  .refine((s) => s.ends_at > s.starts_at)
+  .refine(agesInOrder);
+export type OverrideInput = z.input<typeof overrideSchema>;
+
+export interface NotifyResult {
+  notified: number;
+  /** Booked children with no parent account: nobody is told about them. */
+  no_account: string[];
+}
+
+export async function overrideSession(input: OverrideInput): Promise<RpcResult<NotifyResult>> {
   await requireRole("admin");
-  if (!uuid.safeParse(branchId).success) return INVALID_INPUT;
-  const today = todayInBangkok();
-  const res = await callRpc<{ created: number }>("generate_class_sessions", {
-    p_branch: branchId,
-    p_from: today,
-    p_to: addDays(today, 27),
+  const parsed = overrideSchema.safeParse(input);
+  if (!parsed.success) return INVALID_INPUT;
+  const s = parsed.data;
+  const res = await callRpc<NotifyResult>("override_class_session", {
+    p_session: s.id,
+    p_starts: s.starts_at,
+    p_ends: s.ends_at,
+    p_class_type: s.class_type,
+    p_age_min: s.age_min,
+    p_age_max: s.age_max,
+    p_capacity: s.capacity,
   });
+  if (res.ok) revalidatePath("/admin/schedule");
+  return res;
+}
+
+export async function revertSession(id: string): Promise<RpcResult<NotifyResult>> {
+  await requireRole("admin");
+  if (!uuid.safeParse(id).success) return INVALID_INPUT;
+  const res = await callRpc<NotifyResult>("revert_class_session", { p_session: id });
   if (res.ok) revalidatePath("/admin/schedule");
   return res;
 }
@@ -268,4 +301,56 @@ export async function saveUserAccess(input: UserAccessInput): Promise<RpcResult<
   }
   revalidatePath("/admin/users");
   return { ok: true, data: null };
+}
+
+// ---------- holidays ----------
+const holidaySchema = z.object({
+  dates: z.array(z.iso.date()).min(1).max(366),
+  branch_id: uuid.nullable(),
+  name: z.string().trim().max(100),
+});
+export type HolidayInput = z.input<typeof holidaySchema>;
+
+export interface HolidayTrial {
+  name: string;
+  date: string;
+  branch: string;
+}
+
+export interface HolidayEffect {
+  classes: number;
+  bookings: number;
+  trials: HolidayTrial[];
+}
+
+export async function previewHolidays(input: HolidayInput): Promise<RpcResult<HolidayEffect & { days: number; children: number }>> {
+  await requireRole("admin");
+  const parsed = holidaySchema.safeParse(input);
+  if (!parsed.success) return INVALID_INPUT;
+  return callRpc("preview_holidays", { p_dates: parsed.data.dates, p_branch: parsed.data.branch_id });
+}
+
+export async function addHolidays(
+  input: HolidayInput,
+): Promise<RpcResult<HolidayEffect & { added: number; notified: number; no_account: string[] }>> {
+  await requireRole("admin");
+  const parsed = holidaySchema.safeParse(input);
+  if (!parsed.success) return INVALID_INPUT;
+  const res = await callRpc<HolidayEffect & { added: number; notified: number; no_account: string[] }>("add_holidays", {
+    p_dates: parsed.data.dates,
+    p_branch: parsed.data.branch_id,
+    p_name: parsed.data.name,
+  });
+  if (res.ok) revalidatePath("/admin/holidays");
+  if (res.ok) revalidatePath("/admin/schedule");
+  return res;
+}
+
+export async function removeHoliday(id: string): Promise<RpcResult<{ restored: number; not_restored: string[] }>> {
+  await requireRole("admin");
+  if (!uuid.safeParse(id).success) return INVALID_INPUT;
+  const res = await callRpc<{ restored: number; not_restored: string[] }>("remove_holiday", { p_id: id });
+  if (res.ok) revalidatePath("/admin/holidays");
+  if (res.ok) revalidatePath("/admin/schedule");
+  return res;
 }

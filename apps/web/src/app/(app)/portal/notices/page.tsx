@@ -3,7 +3,8 @@ import { Bell } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { NoticeCard } from "@/features/notices/components/notice-card";
-import { listParentNotices } from "@/features/notices/queries";
+import { ClassNotices } from "@/features/notices/components/class-notices";
+import { listClassNotices, listParentNotices } from "@/features/notices/queries";
 import { requireRole } from "@/lib/auth";
 import { formatThaiDate, todayInBangkok } from "@/lib/utils";
 
@@ -13,14 +14,15 @@ import { formatThaiDate, todayInBangkok } from "@/lib/utils";
  */
 export default async function ParentNoticesPage() {
   await requireRole("customer");
-  const [t, notices] = await Promise.all([getTranslations("notices"), listParentNotices()]);
+  const [t, notices, classNotices] = await Promise.all([getTranslations("notices"), listParentNotices(), listClassNotices()]);
 
   return (
     <div className="flex flex-col gap-4 pb-2">
       <PageHeader title={t("parent.title")} className="mb-0" />
-      {notices.length === 0 ? (
+      <ClassNotices notices={classNotices} />
+      {notices.length === 0 && classNotices.length === 0 ? (
         <EmptyState icon={Bell} title={t("parent.emptyTitle")} description={t("parent.emptyHint")} />
-      ) : (
+      ) : notices.length === 0 ? null : (
         <ul aria-label={t("parent.label")} className="grid gap-3">
           {notices.map((n) => (
             <li key={n.id}>

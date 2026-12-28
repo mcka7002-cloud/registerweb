@@ -339,3 +339,11 @@ select pk.branch_id, pk.student_id, pk.id, gen_random_uuid(),
 insert into public.follow_up_calls (student_id, branch_id, result, called_by, called_at)
 select id, branch_id, 'no_answer', '22222222-0000-0000-0000-000000000003', now() - interval '2 days'
   from public.students where code = '590002';
+
+-- ---------- #133: คลาส 3 เดือนข้างหน้า และวันหยุดตัวอย่าง (อีก 45 วัน ทุกสาขา) ----------
+insert into public.holidays (branch_id, holiday_date, name)
+  values (null, (now() at time zone 'Asia/Bangkok')::date + 45, 'วันหยุดตัวอย่าง');
+update public.class_sessions set cancelled = true, cancel_reason = 'holiday'
+ where class_date = (now() at time zone 'Asia/Bangkok')::date + 45;
+select public._generate_sessions(id, (now() at time zone 'Asia/Bangkok')::date, public._horizon((now() at time zone 'Asia/Bangkok')::date))
+  from public.branches;
