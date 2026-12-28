@@ -46,7 +46,7 @@ describe("owner menu folds", () => {
 
   it("folds the owner group into school settings and reports", () => {
     expect(navSections(admin).map((s) => [s.fold, s.items.map((i) => i.key)])).toEqual([
-      ["foldSettings", ["branches", "schedule", "packages", "users"]],
+      ["foldSettings", ["branches", "schedule", "holidays", "packages", "users"]],
       ["foldReports", ["queue", "sales", "import", "audit"]],
     ]);
   });

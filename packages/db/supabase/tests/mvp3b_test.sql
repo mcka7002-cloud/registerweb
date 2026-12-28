@@ -106,14 +106,15 @@ select pg_temp.check((select bool_and(not has_function_privilege('authenticated'
   'ฟังก์ชันภายในเรียกจาก API ไม่ได้');
 
 -- ============================================================
--- งานทุกคืนสร้างคลาส 4 สัปดาห์ (รันซ้ำไม่ซ้ำ)
+-- งานทุกคืนสร้างคลาส 3 เดือน (รันซ้ำไม่ซ้ำ) · เดิม 4 สัปดาห์ เปลี่ยนใน #133
 -- ============================================================
 select public.nightly_job();
 select count(*) as n1 from public.class_sessions \gset
 select public.nightly_job();
 select pg_temp.check((select count(*) from public.class_sessions) = :n1 and :n1 > 0
-  and not exists (select 1 from public.class_sessions where class_date > pg_temp.today() + 27)
-  and exists (select 1 from public.class_sessions where class_type = 'run'), 'งานทุกคืนสร้างคลาส 28 วันข้างหน้าของทุกสาขา รันซ้ำไม่ซ้ำ');
+  and not exists (select 1 from public.class_sessions where class_date > (pg_temp.today() + interval '3 months')::date)
+  and exists (select 1 from public.class_sessions where class_date > pg_temp.today() + 75)
+  and exists (select 1 from public.class_sessions where class_type = 'run'), 'งานทุกคืนสร้างคลาส 3 เดือนข้างหน้าของทุกสาขา รันซ้ำไม่ซ้ำ');
 
 -- ============================================================
 -- คาบประจำ: ผู้ปกครองเลือก (ข้อ 7, 8, 10, 57, 73, 86)

@@ -1,5 +1,7 @@
+import type { ClassType } from "@registerweb/domain";
 import type { Me } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { todayInBangkok } from "@/lib/utils";
 import { toStaffNotice, type StaffNotice } from "./shared";
 
 /** D12 rows from `list_notices`: the caller's branches and the all-branch ones, newest first, with names. */
@@ -87,4 +89,53 @@ export async function listParentNotices(): Promise<ParentNotice[]> {
     return [];
   }
   return (data ?? []).map(toParentNotice);
+}
+
+/** What a class looked like, as `_class_snapshot` stores it. */
+export interface ClassSnapshot {
+  starts_at: string;
+  ends_at: string;
+  class_type: ClassType;
+  age_min: number | null;
+  age_max: number | null;
+}
+
+interface Base {
+  id: number;
+  classDate: string;
+  /** null = a trial visit (the child is not a student yet). */
+  studentName: string | null;
+  createdAt: string;
+}
+
+export type ClassNotice = Base &
+  (
+    | { kind: "class_changed" | "class_restored"; from: ClassSnapshot; to: ClassSnapshot }
+    | { kind: "holiday"; dates: string[]; count: number; name: string | null }
+    | { kind: "holiday_removed"; restored: boolean }
+  );
+
+/** Changes to classes this parent's children are booked into (RLS `class_notices_own`), until the class day passes. */
+export async function listClassNotices(): Promise<ClassNotice[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("class_notices")
+    .select("id, kind, class_date, data, created_at, students(first_name, nickname)")
+    .gte("class_date", todayInBangkok())
+    .order("id", { ascending: false });
+  if (error) {
+    console.error("[listClassNotices]", error);
+    return [];
+  }
+  return (data ?? []).map((n) => {
+    const student = n.students as { first_name: string; nickname: string | null } | null;
+    return {
+      ...(n.data as object),
+      id: n.id,
+      kind: n.kind,
+      classDate: n.class_date,
+      studentName: student ? student.nickname || student.first_name : null,
+      createdAt: n.created_at,
+    } as ClassNotice;
+  });
 }

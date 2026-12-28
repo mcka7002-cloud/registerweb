@@ -12,8 +12,7 @@
 -- ข้อควรระวัง: อย่ารัน cloud_demo.sql ซ้ำหลังไฟล์นี้ เพราะจะตั้งชื่อสาขากลับเป็นชื่อเดโม
 -- แล้วการรันไฟล์นี้อีกครั้งจะปิดคลาสที่แอดมินเปิดเพิ่มไว้
 --
--- หมายเหตุ: คลาสรายวันที่สร้างไว้แล้วจากตารางเดิมไม่ถูกยกเลิก (เหมือนกดปิดในหน้าตารางเรียน)
--- หลังรัน ให้กด "สร้างคลาสล่วงหน้า" เพื่อสร้างคลาสรายวันตามตารางใหม่
+-- คลาสรายวันของคาบที่ปิดและยังไม่มีคนจองจะถูกปิด แล้วสร้างคลาสรายวันตามตารางใหม่ 3 เดือนให้เลย
 
 do $$
 declare
@@ -92,5 +91,14 @@ begin
                           and cs.ends_at = s.ends_at);
 
     drop table real_slots;
+
+    -- คลาสรายวันตามตารางใหม่: ปิดคลาสของคาบที่ปิดแล้วที่ยังไม่มีคนจอง แล้วสร้าง 3 เดือน
+    update public.class_sessions cs set cancelled = true, cancel_reason = 'schedule_off'
+      from public.class_schedules w
+     where w.id = cs.schedule_id and w.branch_id = v_branch and not w.is_active and not cs.cancelled
+       and cs.class_date > public.bkk_today()
+       and not exists (select 1 from public.bookings bk where bk.class_session_id = cs.id and bk.status <> 'cancelled')
+       and not exists (select 1 from public.registrations r where r.trial_session_id = cs.id and r.status = 'trial_booked');
+    perform public._generate_sessions(v_branch, public.bkk_today(), public._horizon(public.bkk_today()));
   end loop;
 end $$;

@@ -63,7 +63,13 @@
       "post_notice": "ลงประกาศถึงผู้ปกครอง",
       "take_down_notice": "เอาประกาศลง",
       "record_injury": "บันทึกการบาดเจ็บ",
-      "edit_injury": "แก้บันทึกการบาดเจ็บ"
+      "edit_injury": "แก้บันทึกการบาดเจ็บ",
+      "add_class_schedule": "เพิ่มคาบประจำ",
+      "set_class_schedule": "ปิดหรือเปิดคาบประจำ",
+      "override_class_session": "แก้คลาสเฉพาะวัน",
+      "revert_class_session": "กลับเป็นตารางรายสัปดาห์",
+      "add_holiday": "ลงวันหยุด",
+      "remove_holiday": "เอาวันหยุดออก"
     },
     "otherAction": "รายการอื่น",
     "withdrawVoid": "ถอนคำขอยกเลิกใบเสร็จ",

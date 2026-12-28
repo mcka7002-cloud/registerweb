@@ -12,7 +12,7 @@
 --
 -- What it creates
 --   * Branch BKK "สาขาหลัก" with VAT 7% inclusive; weekly classes Mon/Wed/Fri 17:00–18:00 and Sat 10:00–11:00
---   * Class sessions from Monday of this week to 4 weeks ahead
+--   * Class sessions from Monday of this week to 3 months ahead, and one sample holiday for all branches 45 days out
 --   * Payment details for the parent buy page (if you fill them in below)
 --   * Roles: admin, teacher, (kiosk) linked to BKK; the parent stays a customer
 --   * 3 applications from the parent:
@@ -519,6 +519,15 @@ begin
     end loop;
     raise notice 'ขุนเขา: booked tomorrow, +3 and +5 days';
   end if;
+
+  -- ---------- 16. #133: คลาส 3 เดือนข้างหน้า และวันหยุดตัวอย่าง (อีก 45 วัน) ----------
+  insert into public.holidays (branch_id, holiday_date, name) values (null, v_today + 45, 'วันหยุดตัวอย่าง')
+  on conflict (branch_id, holiday_date) do nothing;
+  update public.class_sessions cs set cancelled = true, cancel_reason = 'holiday'
+   where cs.class_date = v_today + 45 and not cs.cancelled
+     and not exists (select 1 from public.bookings b where b.class_session_id = cs.id and b.status = 'booked');
+  perform public._generate_sessions(v_branch, v_today, public._horizon(v_today));
+  perform public._generate_sessions(v_two, v_today, public._horizon(v_today));
 
   perform set_config('request.jwt.claims', '', true);
   perform set_config('request.jwt.claim.sub', '', true);

@@ -3,6 +3,7 @@ import {
   Building2,
   Calendar,
   CalendarCheck,
+  CalendarOff,
   ClipboardList,
   CreditCard,
   FileSpreadsheet,
@@ -36,6 +37,7 @@ export type NavKey =
   | "import"
   | "branches"
   | "schedule"
+  | "holidays"
   | "packages"
   | "users"
   | "queue"
@@ -89,6 +91,7 @@ const ADMIN: NavGroup = {
   items: [
     { href: "/admin/branches", key: "branches", icon: Building2, fold: "foldSettings" },
     { href: "/admin/schedule", key: "schedule", icon: Calendar, fold: "foldSettings" },
+    { href: "/admin/holidays", key: "holidays", icon: CalendarOff, fold: "foldSettings" },
     { href: "/admin/packages", key: "packages", icon: Package, fold: "foldSettings" },
     { href: "/admin/users", key: "users", icon: User, fold: "foldSettings" },
     { href: "/admin/queue", key: "queue", icon: ClipboardList, fold: "foldReports" },
