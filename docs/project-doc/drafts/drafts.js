@@ -52,7 +52,7 @@ window.DRAFTS = [
     "frames": [
       {
         "width": 390,
-        "height": 3008
+        "height": 3024
       },
       {
         "width": 1440,
@@ -68,6 +68,36 @@ window.DRAFTS = [
       {
         "width": 390,
         "height": 844
+      },
+      {
+        "width": 1440,
+        "height": 900
+      }
+    ]
+  },
+  {
+    "id": "owner-home-v3",
+    "group": "เจ้าของ",
+    "title": "หน้าหลัก v3",
+    "frames": [
+      {
+        "width": 390,
+        "height": 1624
+      },
+      {
+        "width": 1440,
+        "height": 900
+      }
+    ]
+  },
+  {
+    "id": "owner-users-v3",
+    "group": "เจ้าของ",
+    "title": "ผู้ใช้ v3",
+    "frames": [
+      {
+        "width": 390,
+        "height": 879
       },
       {
         "width": 1440,
