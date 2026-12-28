@@ -17,18 +17,18 @@ publishing anything.
 - When the user's message already approves a specific action ("commit this", "apply the fix"), that counts
   as approval for that action only.
 
-## Track work in Figma
+## Work in local files, not Figma
 
-`README.md` is background information. Task status lives on page **06 Tasks** of
-[Figma RegisterWeb](https://www.figma.com/design/oY12YnecLV5ObKXacDqP3D/RegisterWeb) (one card per task, `#<number>`).
+Do not read or write Figma unless the user asks. `README.md` is background information.
 
-- When work on a task starts: set the card's owner and change its badge to **กำลังทำ** (in progress).
-- When it's merged: change the badge to **เสร็จแล้ว** (done).
-- Work that has no card gets a new card in the matching column (next free number, "หลัง #…" dependencies).
-- Badge colours use the file's library variables: Secondary for ยังไม่เริ่ม, Warning (Background/Warning/Tertiary
-  + Text/Warning/Default) for กำลังทำ, Positive (Background/Positive/Tertiary + Text/Positive/Default) for เสร็จแล้ว.
-  Card text uses IBM Plex Sans Thai (column titles are SemiBold; load it before editing them).
-- Figma changes follow the plan-first rule like any other change.
+- [docs/project-doc/index.html](docs/project-doc/index.html) is the local copy of the former Figma file (spec, flows,
+  infra, and images of the screens and task board). Keep its text pages current when the facts change.
+- New or changed screens are HTML/CSS pages under `docs/project-doc/`, following its `style.css`.
+- Task status lives in [docs/tasks.md](docs/tasks.md): one row per task with `#<number>`, title, status
+  (ยังไม่เริ่ม / กำลังทำ / เสร็จแล้ว), owner and dependencies ("หลัง #…"), under its category heading.
+- A new task takes the "เลขถัดไป" number at the top of that file; raise it and the totals in the same edit.
+  The image `docs/project-doc/assets/06-tasks.webp` is only an old snapshot.
+- When work on a task starts: add or update its row with the owner and กำลังทำ. When it's merged: เสร็จแล้ว.
 
 ## Stories and questions live in the RegisterWeb sheet
 
@@ -48,6 +48,8 @@ Release notes, bugs and new stories go in the
 ## Every MVP ships with
 
 - Thai UI text (next-intl `messages/th`), no leftover English on screen.
+- Screen designs in both mobile (390 wide) and desktop (1440 wide) for every role, drawn in the same round.
+  Kiosk is the only exception (tablet only).
 - A Thai test flow and demo script: `docs/mvp<N>/demo-th.md` (steps, who, what to do, what to see).
 - Mock data for testing: local `supabase/seed.sql` and a cloud-safe script (no passwords) like
   `supabase/demo/cloud_demo.sql`, both updated for every new flow.
