@@ -18,7 +18,11 @@ async function connect(target, outDir) {
   let id = 0; const wait = new Map(); const errors = [];
   ws.onmessage = (m) => {
     const d = JSON.parse(m.data);
-    if (d.id) { wait.get(d.id)?.(d); wait.delete(d.id); }
+    if (d.id) {
+      const done = wait.get(d.id);
+      if (typeof done === "function") done(d);
+      wait.delete(d.id);
+    }
     if (d.method === "Runtime.exceptionThrown") errors.push(d.params.exceptionDetails.exception?.description ?? d.params.exceptionDetails.text);
     if (d.method === "Runtime.consoleAPICalled" && d.params.type === "error") errors.push(d.params.args.map((a) => a.value ?? a.description).join(" "));
   };
