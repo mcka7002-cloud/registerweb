@@ -198,6 +198,7 @@ export interface StudentPackageRow {
   name: string;
   sessions_total: number | null;
   sessions_used: number;
+  sessions_lost: number;
   bonus_sessions: number;
   /** total + bonus − used; null = unlimited */
   remaining: number | null;
@@ -221,14 +222,14 @@ export async function listStudentPackages(studentId: string): Promise<StudentPac
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("student_packages")
-    .select("id, branch_id, name, sessions_total, sessions_used, bonus_sessions, paid_on, starts_on, expires_on, must_start_by, status, template_id, duration_days, order_item_id, class_types, weekly_limit, carried_over, created_at")
+    .select("id, branch_id, name, sessions_total, sessions_used, sessions_lost, bonus_sessions, paid_on, starts_on, expires_on, must_start_by, status, template_id, duration_days, order_item_id, class_types, weekly_limit, carried_over, created_at")
     .eq("student_id", studentId)
     .order("paid_on", { ascending: false })
     .order("created_at", { ascending: false });
   if (error) console.error("[listStudentPackages]", error);
   return (data ?? []).map((p) => ({
     ...p,
-    remaining: p.sessions_total == null ? null : p.sessions_total + p.bonus_sessions - p.sessions_used,
+    remaining: p.sessions_total == null ? null : p.sessions_total + p.bonus_sessions - p.sessions_used - p.sessions_lost,
   }));
 }
 

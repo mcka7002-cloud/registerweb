@@ -305,6 +305,9 @@ export default async function StudentPage({
                           </td>
                           <td className="px-2 py-3.5 text-right whitespace-nowrap tabular-nums">
                             {p.sessions_total == null ? p.sessions_used : `${p.sessions_used} / ${p.sessions_total + p.bonus_sessions}`}
+                            {p.sessions_total != null && p.sessions_lost > 0 && (
+                              <span className="block text-xs text-muted-foreground">{t("detail.lostCount", { count: p.sessions_lost })}</span>
+                            )}
                           </td>
                           <td className="px-2 py-3.5 text-muted-foreground">{p.starts_on ? formatThaiDate(p.starts_on) : t("detail.notStartedShort")}</td>
                           <td className="px-2 py-3.5 text-muted-foreground">{p.expires_on ? formatThaiDate(p.expires_on) : "–"}</td>
