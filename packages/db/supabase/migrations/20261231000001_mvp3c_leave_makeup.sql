@@ -215,6 +215,9 @@ begin
   select cs.* from public.class_sessions cs
    where cs.branch_id = pk.branch_id and not cs.cancelled and cs.class_type = any (pk.class_types)
      and cs.class_date between public.bkk_today() and least(public._booking_deadline(r), public.bkk_today() + 27)
+     -- เลือกแล้วเปลี่ยนเองไม่ได้: ผู้ปกครองต้องไม่เห็นคลาสของวันนี้ที่เริ่มไปแล้ว (ครูยังเลือกได้ เพื่อเช็คชื่อ)
+     and (public.is_staff() or cs.class_date > public.bkk_today()
+          or cs.starts_at > (now() at time zone 'Asia/Bangkok')::time)
      and not coalesce(cs.schedule_id = any (pk.regular_schedules), false)
      and public._age_fits(public._age_on(v_birth, coalesce(v_first, cs.class_date)), cs.age_min, cs.age_max)
      and not exists (select 1 from public.holidays h where h.holiday_date = cs.class_date

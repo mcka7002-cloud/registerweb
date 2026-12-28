@@ -188,6 +188,22 @@ select pg_temp.check((select status = 'booked' and is_makeup from public.booking
   'ยกเลิกเช็คชื่อคลาสชดเชย: กลับเป็นจอง สิทธิ์ยังถือว่าใช้กับคลาสนั้น');
 select pg_temp.teacher();
 
+-- คลาสวันนี้ที่เริ่มไปแล้ว: ผู้ปกครองเลือกเป็นคลาสชดเชยไม่ได้
+select pg_temp.kid('l7') as k7 \gset
+insert into public.student_accounts (student_id, account_id) values (:'k7', 'a0000000-0000-0000-0000-000000000005');
+select pg_temp.sell(:'k7', '8 ครั้ง / 30 วัน') as p7 \gset
+select pg_temp.book(:'p7', 3) as s7 \gset
+select public.take_leave(:'s7', true);
+reset role;
+insert into public.class_sessions (branch_id, class_date, starts_at, ends_at, class_type)
+  values ('b0000000-0000-0000-0000-000000000001', pg_temp.today(), '00:00', '00:30', 'basic') returning id as started \gset
+select pg_temp.parent();
+select pg_temp.check(not exists (select 1 from jsonb_array_elements(public.makeup_options(pg_temp.right_of(:'s7'))) e
+  where e ->> 'id' = :'started'), 'ผู้ปกครองไม่เห็นคลาสวันนี้ที่เริ่มแล้ว');
+select pg_temp.teacher();
+select pg_temp.check(exists (select 1 from jsonb_array_elements(public.makeup_options(pg_temp.right_of(:'s7'))) e
+  where e ->> 'id' = :'started'), 'ครูยังเลือกคลาสที่เริ่มแล้วให้ได้');
+
 -- ============ ครูให้สิทธิ์ ============
 select pg_temp.sell(:'k4', '8 ครั้ง / 30 วัน') as p4 \gset
 select pg_temp.book(:'p4', 1) as g, pg_temp.book(:'p4', -1) as h \gset

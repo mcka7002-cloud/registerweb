@@ -500,6 +500,26 @@ begin
     raise notice 'ขุนเขา: missed yesterday, 7 of 8 sessions left';
   end if;
 
+  -- ---------- 15. MVP3c round 2: classes to take leave from (tomorrow is too late, +3 and +5 days are not) ----------
+  select p.student_id, p.id into v_student, v_package
+    from public.registrations r join public.students s on s.first_name = r.payload->>'first_name' and s.last_name = r.payload->>'last_name'
+    join public.student_packages p on p.student_id = s.id and p.status = 'active'
+   where r.payload->>'demo_tag' = 'mvp3c' and s.branch_id = v_branch
+   limit 1;
+  if v_package is not null and not exists (
+       select 1 from public.bookings b join public.class_sessions cs on cs.id = b.class_session_id
+        where b.student_id = v_student and cs.starts_at = '08:00') then
+    for i in 1..3 loop
+      insert into public.class_sessions (branch_id, class_date, starts_at, ends_at, class_type)
+        values (v_branch, (now() at time zone 'Asia/Bangkok')::date + (array[1, 3, 5])[i], '08:00', '09:00', 'basic')
+        on conflict (branch_id, class_date, starts_at) do update set class_date = excluded.class_date
+        returning id into v_session;
+      insert into public.bookings (branch_id, student_id, student_package_id, class_session_id, created_by)
+        values (v_branch, v_student, v_package, v_session, v_teacher);
+    end loop;
+    raise notice 'ขุนเขา: booked tomorrow, +3 and +5 days';
+  end if;
+
   perform set_config('request.jwt.claims', '', true);
   perform set_config('request.jwt.claim.sub', '', true);
   raise notice 'Done. Branch BKK id %, branch TWO id %', v_branch, v_two;
