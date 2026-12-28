@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cn } from "@/lib/utils";
 import { initialOf } from "./initial";
-import { isActive, navGroupsFor, tabsFor } from "./nav-config";
+import { activeFold, isActive, navGroupsFor, navSections, tabsFor } from "./nav-config";
 
 describe("initialOf", () => {
   it("skips the title and a leading vowel", () => {
@@ -38,5 +38,29 @@ describe("navigation", () => {
     expect(navGroupsFor("teacher")[0].items.map((i) => i.key)).toContain("notices");
     expect(navGroupsFor("teacher")[1].items.map((i) => i.key)).toEqual(["kiosk"]);
     expect(navGroupsFor("admin")[1].items.map((i) => i.key)).toContain("import");
+  });
+});
+
+describe("owner menu folds", () => {
+  const admin = navGroupsFor("admin")[1].items;
+
+  it("folds the owner group into school settings and reports", () => {
+    expect(navSections(admin).map((s) => [s.fold, s.items.map((i) => i.key)])).toEqual([
+      ["foldSettings", ["branches", "schedule", "packages", "users"]],
+      ["foldReports", ["queue", "sales", "import", "audit"]],
+    ]);
+  });
+
+  it("leaves every other group flat", () => {
+    for (const group of [navGroupsFor("admin")[0], ...navGroupsFor("teacher")]) {
+      expect(navSections(group.items)).toEqual([{ fold: null, items: group.items }]);
+    }
+  });
+
+  it("opens the fold that holds the current page", () => {
+    expect(activeFold(admin, "/admin/users")).toBe("foldSettings");
+    expect(activeFold(admin, "/admin/sales/export")).toBe("foldReports");
+    expect(activeFold(admin, "/admin")).toBeNull();
+    expect(activeFold(admin, "/staff/students")).toBeNull();
   });
 });
