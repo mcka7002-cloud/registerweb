@@ -12,7 +12,7 @@
 --
 -- What it creates
 --   * Branch BKK "สาขาหลัก" with VAT 7% inclusive; weekly classes Mon/Wed/Fri 17:00–18:00 and Sat 10:00–11:00
---   * Class sessions from Monday of this week to 4 weeks ahead
+--   * Class sessions from Monday of this week to 3 months ahead, and one sample holiday for all branches 45 days out
 --   * Payment details for the parent buy page (if you fill them in below)
 --   * Roles: admin, teacher, (kiosk) linked to BKK; the parent stays a customer
 --   * 3 applications from the parent:
