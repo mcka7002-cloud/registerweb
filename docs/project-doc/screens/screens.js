@@ -40,7 +40,7 @@ window.SCREENS = [
     "frames": [
       {
         "width": 390,
-        "height": 963
+        "height": 844
       },
       {
         "width": 1440,
@@ -216,11 +216,11 @@ window.SCREENS = [
     "frames": [
       {
         "width": 390,
-        "height": 1045
+        "height": 844
       },
       {
         "width": 1440,
-        "height": 1248
+        "height": 934
       }
     ]
   },
@@ -232,11 +232,11 @@ window.SCREENS = [
     "frames": [
       {
         "width": 390,
-        "height": 1122
+        "height": 1053
       },
       {
         "width": 1440,
-        "height": 1038
+        "height": 934
       }
     ]
   },

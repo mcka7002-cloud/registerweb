@@ -15,8 +15,7 @@ import { requireRole } from "@/lib/auth";
 import { ageGroupText } from "@/lib/class-label";
 import { formatThaiDate, todayInBangkok } from "@/lib/utils";
 
-/** How far ahead classes exist (the database generates 3 months). */
-const WEEKS_AHEAD = 13;
+const MONTHS_AHEAD = 3;
 
 const mondayOf = (date: string) => addDays(date, -((new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7));
 
@@ -39,7 +38,10 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
   const today = todayInBangkok();
   const now = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Asia/Bangkok" }).format(new Date());
   const current = mondayOf(today);
-  const lastWeek = addDays(current, WEEKS_AHEAD * 7);
+  // The week that holds the last day classes are generated for (`_horizon` in SQL: today + 3 months).
+  const [y, m, d] = today.split("-").map(Number);
+  const horizon = new Date(Date.UTC(y, m - 1 + MONTHS_AHEAD, Math.min(d, new Date(Date.UTC(y, m + MONTHS_AHEAD, 0)).getUTCDate())));
+  const lastWeek = mondayOf(horizon.toISOString().slice(0, 10));
   const asked = week && /^\d{4}-\d{2}-\d{2}$/.test(week) && !Number.isNaN(Date.parse(week)) ? mondayOf(week) : current;
   const monday = asked > lastWeek ? lastWeek : asked;
   const dates = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
