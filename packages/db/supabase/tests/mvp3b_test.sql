@@ -194,9 +194,12 @@ set local role authenticated;
 select public.portal_book_session(:'pbuf', (select id from public.class_sessions where schedule_id = :fri and class_date = pg_temp.wk(1, 4)));
 reset role;
 -- คลาสชดเชยของ pa วันศุกร์สัปดาห์ที่ 4 (ไม่ถูกย้ายตอนเปลี่ยนคาบ)
+-- งานทุกคืนสร้างแค่ 28 วัน วันนั้นอาจยังไม่มีคลาส (จันทร์–ศุกร์) สร้างก่อน
+select public._ensure_sessions(:fri, pg_temp.wk(4, 4), pg_temp.wk(4, 4));
 insert into public.bookings (branch_id, student_id, student_package_id, class_session_id, created_by, is_makeup)
   select 'b0000000-0000-0000-0000-000000000001', :'k1', :'pa', id, 'a0000000-0000-0000-0000-000000000003', true
     from public.class_sessions where schedule_id = :fri and class_date = pg_temp.wk(4, 4);
+select pg_temp.check((select count(*) from public.bookings where student_package_id = :'pa' and is_makeup) = 1, 'เตรียมข้อมูล: ลงคลาสชดเชยได้');
 select pg_temp.as_user('a0000000-0000-0000-0000-000000000003');
 set local role authenticated;
 select public.choose_regular_classes(:'pb', array[:fri, :sat]::uuid[], pg_temp.wk(1, 4), false) as prevb \gset
