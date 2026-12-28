@@ -1,0 +1,80 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/project-doc/drafts/owner-users-v3.html"
+        ],
+        "createdAt": "2026-12-28T08:40:44.895Z",
+        "reason": "Claude: checked 1440/1280 screenshots, text is inset by padding on the panel rows, heads and table cells"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "docs/project-doc/drafts/owner-users-v3.html"
+        ],
+        "createdAt": "2026-12-28T08:40:44.908Z",
+        "reason": "Claude: #fbf7f5 is the app's existing --background token, drafts keep it"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/project-doc/drafts/owner-home-v3.html"
+        ],
+        "createdAt": "2026-12-28T08:40:44.919Z",
+        "reason": "Claude: checked 1440/1280 screenshots, text is inset by padding on the panel rows, heads and table cells"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "docs/project-doc/drafts/owner-home-v3.html"
+        ],
+        "createdAt": "2026-12-28T08:40:44.930Z",
+        "reason": "Claude: #fbf7f5 is the app's existing --background token, drafts keep it"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/project-doc/drafts/owner-packages-v2.html"
+        ],
+        "createdAt": "2026-12-28T08:53:35.686Z",
+        "reason": "Claude: checked 390 and 1440 screenshots, text is inset by padding on inner rows, cells and the summary list"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "docs/project-doc/drafts/owner-packages-v2.html"
+        ],
+        "createdAt": "2026-12-28T08:53:35.696Z",
+        "reason": "Claude: #fbf7f5 is the app's existing --background token"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/project-doc/drafts/owner-sales-v2.html"
+        ],
+        "createdAt": "2026-12-28T08:53:35.705Z",
+        "reason": "Claude: checked 390 and 1440 screenshots, text is inset by padding on inner rows, cells and the summary list"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "docs/project-doc/drafts/owner-sales-v2.html"
+        ],
+        "createdAt": "2026-12-28T08:53:35.715Z",
+        "reason": "Claude: #fbf7f5 is the app's existing --background token"
+      }
+    ]
+  }
+}
