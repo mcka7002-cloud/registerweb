@@ -273,6 +273,18 @@ select public.sell_package(
   (select student_id from public.registrations where id = '33333333-0000-0000-0000-000000000006'),
   (select id from public.package_templates where name = '8 ครั้ง / 30 วัน'), true, 'cash');
 
+-- ส้มโอ (MVP3b.5): จ่ายแพ็ก 8 ครั้งแล้ว ไว้ลองจองทีละวันแทนการเลือกวันเรียนประจำ (ข้อ 174)
+insert into public.registrations (id, branch_id, account_id, payload, pdpa_consent, publish_consent, consent_version, created_at) values
+  ('33333333-0000-0000-0000-000000000007', '11111111-0000-0000-0000-000000000001', '22222222-0000-0000-0000-000000000004',
+   '{"first_name":"ด.ญ.ส้มโอ","last_name":"ทดสอบ","first_name_en":"Somo","last_name_en":"Thodsob","nickname":"ส้มโอ",
+     "birth_date":"2015-05-20","gender":"female","height_cm":142,
+     "guardians":[{"full_name":"คุณแม่ ทดสอบ","relation":"แม่","phones":["0812345678"]}]}',
+   true, false, '2026-12', now() - interval '2 days');
+select public.approve_registration('33333333-0000-0000-0000-000000000007', '{}');
+select public.sell_package(
+  (select student_id from public.registrations where id = '33333333-0000-0000-0000-000000000007'),
+  (select id from public.package_templates where name = '8 ครั้ง / 30 วัน'), true, 'cash');
+
 -- ณัท (สาขาสอง) ซื้อวิ่งเช้า 5 ครั้ง: ผู้ปกครองเลือกทีละครั้ง
 select set_config('request.jwt.claims', '{"sub":"22222222-0000-0000-0000-000000000008","role":"authenticated"}', false);
 select set_config('request.jwt.claim.sub', '22222222-0000-0000-0000-000000000008', false);

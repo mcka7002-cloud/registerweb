@@ -347,3 +347,19 @@ Design: `docs/superpowers/specs/2026-12-19-booking-calendar-design.md`.
   in date order in one call and stops at the first refusal: `{booked, stopped_by}`.
 - **Unchanged:** parents cannot cancel; a weekly package picks its regular classes once, and only staff book single days
   for it; a basic check-in adds 1 to the exam counter each time (question 175 open).
+
+## MVP3b.5 (sheet answers 174 and 182: weekly packages can be booked day by day)
+
+Migration `20261229090000_parent_day_booking.sql`, tests `mvp3b_5_test.sql`.
+
+- `bookable_sessions` and `portal_book_session` accept `_package_mode` `weekly` as well as `single`; `staff` still raises
+  `NOT_SINGLE`. Weekly cap, sessions left, overlap, package window and queueing stay in `_book_sessions`.
+- Internal `_own_regular(package, schedule)`: on a weekly package, a class of the child's own regular schedule can be
+  booked although the age does not fit (answer 86).
+- `bookable_sessions` also lists every class already booked with the package, whatever the age.
+- A day booking closes the parent's choice of regular days (`ALREADY_CHOSEN`, unchanged). A teacher can still set them;
+  `change_regular_classes` then replaces bookings from the chosen date, day bookings included.
+- Screens: M2c has "จองทีละวัน", M2d a button per package (`canBookByDay`), M9c warns before the first day booking,
+  M9 says the days were booked one by one.
+- MVP3c (`docs/mvp3c/contracts.md`) changes `bookable_sessions` too: date its migration after this one and start from
+  this version of the function.

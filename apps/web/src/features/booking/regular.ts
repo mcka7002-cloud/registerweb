@@ -3,9 +3,9 @@ import { timeRange, weekdaysText, type Translate } from "@/lib/class-label";
 import { weekdayOf } from "@/features/portal/calendar";
 
 /**
- * How a package is booked, the same as SQL `_package_mode` (contract MVP3b): weekly = the parent picks regular days once;
- * single = one class at a time (unlimited or morning run); staff = only staff book (sold before MVP3a). The screens use it
- * to decide what to offer; the functions check it again (NOT_WEEKLY, NOT_SINGLE).
+ * How a package is booked, the same as SQL `_package_mode` (contract MVP3b): weekly = the parent picks regular days once,
+ * or books single days (answer 174); single = one class at a time only (unlimited or morning run); staff = only staff book
+ * (sold before MVP3a). The screens use it to decide what to offer; the functions check it again (NOT_WEEKLY, NOT_SINGLE).
  */
 export type BookingMode = "weekly" | "single" | "staff";
 
@@ -30,6 +30,18 @@ export interface UsableWindow {
 export function stillUsable(p: UsableWindow, today: string): boolean {
   if (p.expires_on !== null && p.expires_on < today) return false;
   return !(p.starts_on === null && p.must_start_by < today);
+}
+
+/**
+ * Whether the parent can pick classes for the package on the calendar (M9c). Weekly packages need a session that is not
+ * booked yet and no older package in front; the others are offered while usable, as before.
+ */
+export function canBookByDay(
+  p: UsableWindow & { mode: BookingMode; waiting: boolean; sessionsLeft: number | null; booked: number },
+  today: string,
+): boolean {
+  if (p.mode === "staff" || !stillUsable(p, today)) return false;
+  return p.mode === "single" || (!p.waiting && (p.sessionsLeft ?? 0) > p.booked);
 }
 
 /** One regular class: `class_schedules.weekday` (0 = Sunday) and its times ("17:00:00"). */

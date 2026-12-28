@@ -1,4 +1,4 @@
--- RegisterWeb MVP1 + MVP2 + MVP2.2 + MVP3a + MVP3b + MVP3b.1: demo data for a CLOUD project (Supabase SQL Editor)
+-- RegisterWeb MVP1 + MVP2 + MVP2.2 + MVP3a + MVP3b + MVP3b.5: demo data for a CLOUD project (Supabase SQL Editor)
 --
 -- Safe for cloud: creates NO login accounts and stores NO passwords. It attaches demo data to real
 -- Google accounts that have already signed in to the app once (so their `profiles` row exists).
@@ -39,6 +39,7 @@
 --     the app shows an edit history to look at. Parents see the new text only.
 --   * MVP3b.3: the BKK parking notice is important (a project that already ran section 10 gets it marked, once), so
 --     it shows on the parent's home page; every notice is in the "แจ้งเตือน" tab. Injury records were removed.
+--   * MVP3b.5 (once, "demo_tag": "mvp3b5"): ส้มโอ at BKK with a paid 8-session package, to book single days with.
 --   * Not set on purpose: the branch tax id. Fill in the school's real one in Admin → สาขา (the page shows a
 --     red note until it is set). Never put someone else's number here.
 --
@@ -73,6 +74,7 @@ declare
   v_reg_a   uuid := gen_random_uuid();
   v_reg_b   uuid := gen_random_uuid();
   v_reg_c   uuid := gen_random_uuid();
+  v_reg_somo uuid;
   v_reg_d   uuid := gen_random_uuid();
   v_reg_e   uuid := gen_random_uuid();
   v_reg_f   uuid := gen_random_uuid();
@@ -447,6 +449,25 @@ begin
     perform public.edit_notice(v_notice, (select body from public.notices where id = v_notice),
                                (select show_until from public.notices where id = v_notice), true);
     raise notice 'ประกาศที่จอดรถ: marked important, it shows on the parent home';
+  end if;
+
+  -- ---------- 13. MVP3b.5: a paid weekly package with no days, to book day by day (once) ----------
+  if exists (select 1 from public.registrations where payload->>'demo_tag' = 'mvp3b5') then
+    raise notice 'MVP3b.5 demo data already exists; skipped.';
+  else
+    v_reg_somo := gen_random_uuid();
+    insert into public.registrations (id, branch_id, account_id, payload, pdpa_consent, publish_consent, consent_version, created_at) values
+      (v_reg_somo, v_branch, v_parent,
+       '{"demo_tag":"mvp3b5","first_name":"ด.ญ.ส้มโอ","last_name":"ใจดี","first_name_en":"Somo","last_name_en":"Jaidee",
+         "nickname":"ส้มโอ","birth_date":"2015-05-20","gender":"female","height_cm":142,
+         "guardians":[{"full_name":"ผู้ปกครองตัวอย่าง","relation":"แม่","phones":["0800000001"]}]}',
+       true, false, '2026-12', now() - interval '2 days');
+    perform set_config('request.jwt.claims', json_build_object('sub', v_teacher, 'role', 'authenticated')::text, true);
+    perform set_config('request.jwt.claim.sub', v_teacher::text, true);
+    v_student := (public.approve_registration(v_reg_somo, '{}'::jsonb) ->> 'student_id')::uuid;
+    perform public.sell_package(v_student,
+      (select id from public.package_templates where name = '8 ครั้ง / 30 วัน' and is_active limit 1), true, 'cash');
+    raise notice 'ส้มโอ: book single days as the parent';
   end if;
 
   perform set_config('request.jwt.claims', '', true);

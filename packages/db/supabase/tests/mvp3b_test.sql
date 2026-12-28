@@ -292,9 +292,9 @@ set local role authenticated;
 select pg_temp.check(pg_temp.err(format('select public.portal_book_session(%L, %L)', :'pbuf',
     (select id from public.class_sessions where schedule_id = :sat and class_date > pg_temp.today() order by class_date limit 1))) = 'AGE_MISMATCH'
   and not exists (select 1 from jsonb_array_elements(public.bookable_sessions(:'pbuf') -> 'sessions') e where e ->> 'class_type' = 'basic' and e ->> 'age_max' = '8')
-  and pg_temp.err(format('select public.portal_book_session(%L, %L)', :'pa', :'run1')) = 'NOT_SINGLE'
+  and pg_temp.err(format('select public.portal_book_session(%L, %L)', :'pa', :'run1')) = 'SESSION_UNAVAILABLE'
   and pg_temp.err(format('select public.portal_book_session(%L, %L)', :'prun', :'run1')) = 'FORBIDDEN',
-  'บุฟเฟต์เบสิค: คลาสที่อายุไม่ตรงไม่ขึ้นและจองไม่ได้ · แพ็กรายครั้งจองทีละคลาสไม่ได้ · แพ็กของเด็กคนอื่นไม่ได้');
+  'บุฟเฟต์เบสิค: คลาสที่อายุไม่ตรงไม่ขึ้นและจองไม่ได้ · แพ็กรายสัปดาห์จองคลาสสาขาอื่นไม่ได้ · แพ็กของเด็กคนอื่นไม่ได้');
 select pg_temp.check((select count(*) from unnest(array(select id from public.class_sessions
                         where branch_id = 'b0000000-0000-0000-0000-000000000001' and class_type = 'basic' and age_max is null
                           and class_date = pg_temp.wk(1, 0))) x where (public.portal_book_session(:'pbuf', x) ->> 'booked')::int = 1) = 2,

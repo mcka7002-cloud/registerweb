@@ -13,6 +13,8 @@ export interface PortalPackage {
   sessionsLeft: number | null;
   /** sessions bought plus bonus sessions; null = unlimited */
   sessionsTotal: number | null;
+  /** Classes from today on that are booked with this package (they take a session when attended). */
+  booked: number;
   durationDays: number;
   classTypes: ClassType[];
   startsOn: string | null;
@@ -105,7 +107,7 @@ export async function loadPortal(accountId: string): Promise<PortalStudent[]> {
       .order("created_at"),
     supabase
       .from("bookings")
-      .select("id, student_id, class_sessions!inner(id, class_date, starts_at, ends_at, class_type, age_min, age_max)")
+      .select("id, student_id, student_package_id, class_sessions!inner(id, class_date, starts_at, ends_at, class_type, age_min, age_max)")
       .in("student_id", ids)
       .eq("status", "booked")
       .gte("class_sessions.class_date", today),
@@ -151,6 +153,7 @@ export async function loadPortal(accountId: string): Promise<PortalStudent[]> {
       name: p.name,
       sessionsLeft: p.remaining,
       sessionsTotal: p.sessions_total === null ? null : p.sessions_total + p.bonus_sessions,
+      booked: (bookingsRes.data ?? []).filter((b) => b.student_package_id === p.id).length,
       durationDays: p.duration_days,
       classTypes: p.class_types,
       startsOn: p.starts_on,

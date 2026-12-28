@@ -7,14 +7,14 @@ import { regularLine } from "@/features/booking/regular";
 import { classTypesText, sessionKind, timeRange } from "@/lib/class-label";
 import { shiftMonth, type Month } from "../calendar";
 import type { PortalStudent } from "../queries";
-import { listMonthBookings, listRegularSlots, regularPackage, singlePackages } from "../schedule-queries";
+import { dayBookingPackages, listMonthBookings, listRegularSlots, regularPackage } from "../schedule-queries";
 import { MonthCalendar } from "./month-calendar";
 
 const linkRow =
   "-mx-2 flex min-h-11 items-center gap-2 rounded-md px-2 text-label font-medium text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none";
 
 /**
- * M2d "ตารางเรียน" (Figma 344:2000): the weekly line of the regular classes, a button per one-at-a-time package (M9c),
+ * M2d "ตารางเรียน" (Figma 344:2000): the weekly line of the regular classes, a button per package booked day by day (M9c),
  * the month calendar of the student's bookings, then the link to history and receipts. With nothing booked and no
  * month chosen it is the M2c card: "ยังไม่มีคลาสที่จองไว้" only (B-013).
  */
@@ -23,17 +23,20 @@ export async function ScheduleCard({
   month,
   monthChosen,
   today,
+  skipPackageId,
 }: {
   student: PortalStudent;
   month: Month;
   /** the parent opened another month (`?m=`), so the calendar shows even when it is empty */
   monthChosen: boolean;
   today: string;
+  /** the package the pick-days card above already offers */
+  skipPackageId?: string;
 }) {
   const [t, tc] = await Promise.all([getTranslations("portal"), getTranslations()]);
   const regular = regularPackage(s, today);
   const [slots, entries] = await Promise.all([listRegularSlots(regular?.regularSchedules ?? []), listMonthBookings(s.id, month)]);
-  const singles = singlePackages(s, today);
+  const byDay = dayBookingPackages(s, today).filter((p) => p.id !== skipPackageId);
   const showCalendar = monthChosen || entries.length > 0 || s.bookings.length > 0;
   const href = (m: Month) => `/portal?s=${s.id}&m=${m}`;
 
@@ -47,11 +50,13 @@ export async function ScheduleCard({
           <span className="min-w-0 flex-1">{regularLine(tc, slots)}</span>
         </p>
       ) : null}
-      {singles.map((p) => (
+      {byDay.map((p) => (
         <Button key={p.id} asChild variant="outline" size="lg" className="w-full whitespace-normal">
           <Link href={`/portal/book/${p.id}`}>
             <CalendarPlus aria-hidden />
-            {p.classTypes.includes("run") ? t("schedule.bookRun") : t("schedule.bookTypes", { types: classTypesText(tc, p.classTypes) })}
+            {p.classTypes.includes("run")
+              ? t("schedule.bookRun")
+              : t(p.mode === "weekly" ? "schedule.bookDays" : "schedule.bookTypes", { types: classTypesText(tc, p.classTypes) })}
           </Link>
         </Button>
       ))}

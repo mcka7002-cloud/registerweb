@@ -10,6 +10,8 @@ import { WarnBox } from "@/features/booking/components/portal-parts";
 import { getPackageForBooking, listHolidays, type BookableSessions } from "@/features/booking/queries";
 import { ChildRow } from "@/features/payments/purchase-ui";
 import { ErrorBox } from "@/features/portal/components/screen-parts";
+import { bookingMode } from "@/features/booking/regular";
+import { packageHasBookings } from "@/features/portal/schedule-queries";
 import { requireRole } from "@/lib/auth";
 import { packageLabel } from "@/lib/class-label";
 import { callRpc } from "@/lib/rpc";
@@ -17,7 +19,8 @@ import { errorKey, formatThaiDate, todayInBangkok } from "@/lib/utils";
 import { addDays } from "@registerweb/domain";
 
 /**
- * M9c · เลือกคลาสวิ่งเช้า (Figma 344:2324): a package booked one class at a time (morning run, unlimited; answers 88 and 141).
+ * M9c · เลือกคลาสวิ่งเช้า (Figma 344:2324): a package booked one class at a time (morning run, unlimited; answers 88 and 141),
+ * and weekly packages booked day by day instead of regular days (answers 174 and 182).
  * The list, the counts and the last day come from `bookable_sessions`; booking goes through `portal_book_session`.
  * Parents cannot cancel (answer 142), so there is no cancel button.
  */
@@ -53,6 +56,9 @@ export default async function BookClassesPage({ params }: { params: Promise<{ pa
   const today = todayInBangkok();
   // bookable_sessions looks 28 days ahead
   const holidays = res.ok ? await listHolidays(pkg.branch_id, today, addDays(today, 27)) : [];
+  const weekly = bookingMode(pkg) === "weekly";
+  // the first booked day closes the parent's choice of regular days (choose_regular_classes: ALREADY_CHOSEN)
+  const canStillPickDays = weekly && pkg.regular_schedules === null && !(await packageHasBookings(pkg.id));
   const notes = (
     <>
       {res.ok && res.data.last_day ? (
@@ -60,6 +66,8 @@ export default async function BookClassesPage({ params }: { params: Promise<{ pa
           {t(run ? "untilRun" : "until", { date: formatThaiDate(res.data.last_day), days: pkg.duration_days })}
         </p>
       ) : null}
+      {weekly ? <p className="text-meta text-muted-foreground">{t("fourWeeks")}</p> : null}
+      {canStillPickDays ? <WarnBox>{t("noRegularAfter")}</WarnBox> : null}
       <WarnBox>{t("noCancel")}</WarnBox>
     </>
   );

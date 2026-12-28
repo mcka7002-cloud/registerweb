@@ -1,5 +1,5 @@
 import type { ClassType } from "@registerweb/domain";
-import { stillUsable, type RegularSlot } from "@/features/booking/regular";
+import { canBookByDay, stillUsable, type RegularSlot } from "@/features/booking/regular";
 import { createClient } from "@/lib/supabase/server";
 import { monthRange, type BookingStatus, type Month } from "./calendar";
 import type { PortalPackage, PortalStudent } from "./queries";
@@ -81,10 +81,10 @@ export async function packageNeedingDays(s: PortalStudent, today: string): Promi
   return (await packageHasBookings(p.id)) ? null : p;
 }
 
-/** Packages the parent books one class at a time (M9c): unlimited or morning run, still usable. */
-export function singlePackages(s: PortalStudent, today: string): PortalPackage[] {
-  return s.packages.filter(
-    (p) => p.mode === "single" && stillUsable({ starts_on: p.startsOn, expires_on: p.expiresOn, must_start_by: p.mustStartBy }, today),
+/** Packages the parent picks classes for on the calendar (M9c): see `canBookByDay`. */
+export function dayBookingPackages(s: PortalStudent, today: string): PortalPackage[] {
+  return s.packages.filter((p) =>
+    canBookByDay({ ...p, starts_on: p.startsOn, expires_on: p.expiresOn, must_start_by: p.mustStartBy }, today),
   );
 }
 

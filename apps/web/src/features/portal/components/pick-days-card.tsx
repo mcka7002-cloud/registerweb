@@ -6,8 +6,8 @@ import { classTypesText } from "@/lib/class-label";
 import type { PortalPackage, PortalStudent } from "../queries";
 
 /**
- * M2c (Figma 344:1856): "<ชื่อเล่น>ยังไม่ได้เลือกวันเรียน" on a warm card with the one red button "เลือกวันเรียน" to
- * `/portal/schedule/<package>` (M9). Shown while `packageNeedingDays` finds the package; the buy button turns secondary.
+ * M2c (Figma 344:1856): "<ชื่อเล่น>ยังไม่ได้เลือกวันเรียน" on a warm card with the red button "เลือกวันเรียน" to
+ * `/portal/schedule/<package>` (M9) and "จองทีละวัน" to M9c (answer 174). Shown while `packageNeedingDays` finds the package; the buy button turns secondary.
  */
 export async function PickDaysCard({ student, pkg }: { student: PortalStudent; pkg: PortalPackage }) {
   const [t, tc] = await Promise.all([getTranslations("portal.pickDays"), getTranslations()]);
@@ -21,9 +21,14 @@ export async function PickDaysCard({ student, pkg }: { student: PortalStudent; p
         <p className="text-meta text-foreground">
           {t("body", { types: classTypesText(tc, pkg.classTypes), sessions: pkg.sessionsTotal ?? 0 })}
         </p>
-        <Button asChild className="mt-2 min-h-11">
-          <Link href={`/portal/schedule/${pkg.id}`}>{t("action")}</Link>
-        </Button>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <Button asChild className="min-h-11">
+            <Link href={`/portal/schedule/${pkg.id}`}>{t("action")}</Link>
+          </Button>
+          <Button asChild variant="outline" className="min-h-11">
+            <Link href={`/portal/book/${pkg.id}`}>{t("byDay")}</Link>
+          </Button>
+        </div>
       </div>
     </section>
   );
