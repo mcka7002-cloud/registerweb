@@ -1,0 +1,38 @@
+:root { --bg: #faf7f6; --canvas: #e9e4e2; --card: #fff; --ink: #2a2223; --muted: #6b6263; --line: #eadfdd; --primary: #b3261e; --soft: #fdecea; }
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  height: 100vh;
+  overflow: hidden;
+  background: var(--canvas);
+  color: var(--ink);
+  font: 15px/1.5 'IBM Plex Sans Thai', 'Sukhumvit Set', Thonburi, system-ui, sans-serif;
+}
+nav { overflow: auto; padding: 20px 12px; background: var(--card); border-right: 1px solid var(--line); }
+nav strong { display: block; margin: 0 8px 8px; color: var(--primary); font-size: 18px; }
+nav h2 { margin: 16px 8px 4px; font-size: 13px; color: var(--muted); }
+nav h3 { margin: 12px 8px 2px; font-size: 14px; }
+nav a, nav button { display: flex; align-items: center; width: 100%; min-height: 44px; padding: 4px 8px; border: 0; border-radius: 8px; background: none; color: var(--ink); font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+nav a:hover, nav button:hover, nav a:focus-visible, nav button:focus-visible { background: var(--soft); color: var(--primary); }
+#view { position: relative; overflow: hidden; cursor: grab; touch-action: none; }
+#view.dragging { cursor: grabbing; }
+#world { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+.screen { position: absolute; }
+.screen h3 { position: absolute; bottom: 100%; left: 0; margin: 0 0 16px; font-size: 40px; white-space: nowrap; }
+.frames { display: flex; align-items: flex-start; gap: 80px; }
+figure { margin: 0; }
+/* ป้ายกว้างเท่าจอ; ขนาดตัวอักษรชดเชยการซูม (--unzoom) ให้อ่านได้ทุกระดับ */
+figcaption { display: flex; justify-content: space-between; gap: 16px; height: 56px; align-items: center; color: var(--muted); font-size: min(calc(14px * var(--unzoom, 1)), 36px); white-space: nowrap; }
+figcaption a { color: var(--primary); }
+iframe { display: block; border: 0; background: var(--card); box-shadow: 0 4px 24px #2a22231f; pointer-events: none; }
+.tools { position: absolute; right: 16px; bottom: 16px; display: flex; align-items: center; gap: 4px; padding: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; cursor: default; }
+.tools button { min-width: 44px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--ink); font: inherit; cursor: pointer; }
+.tools button:hover, .tools button:focus-visible { background: var(--soft); }
+#level { min-width: 52px; text-align: center; font-variant-numeric: tabular-nums; }
+.empty { padding: 32px; }
+@media (max-width: 700px) {
+  body { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
+  nav { max-height: 30vh; border-right: 0; border-bottom: 1px solid var(--line); }
+}

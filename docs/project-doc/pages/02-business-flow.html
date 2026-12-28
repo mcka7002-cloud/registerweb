@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02 · Business flow · RegisterWeb</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="layout">
+<nav aria-label="สารบัญ"><strong>RegisterWeb</strong><a href="../index.html">← Canvas หน้าจอ</a><a href="00-overview.html">00 · Overview</a><a href="01-spec.html">01 · Spec</a><a href="02-business-flow.html" aria-current="page">02 · Business flow</a><a href="03-technical-flow.html">03 · Technical flow</a><a href="04-infra.html">04 · Infra</a><a href="05-uxui-v1.html">05 · UX/UI v1</a><a href="06-tasks.html">06 · Tasks</a><a href="07-style-systems.html">07 · Style systems</a><a href="08-design-system.html">08 · Design system</a><a href="09-redesign.html">09 · Redesign UX/UI</a></nav>
+<main>
+
+<section id="p02"><h2>02 · Business flow</h2><p class="lead">ทุกครั้งที่เรียนผูกกับวันที่จองไว้ ขาดได้ชดเชย 1 ครั้งต่อแพ็กเกจ · แพ็กเกจทุกแบบเดินตามเส้นทางเดียวกัน</p><h3 class="sub">ลงทะเบียนและซื้อแพ็กเกจ</h3><ol class="flow "><li>ผู้ปกครองกรอกฟอร์ม</li><li>ครูอนุมัติ + ออกบัตร</li><li>ซื้อแพ็กเกจ + ชำระเงิน</li><li class=key>จองวันเรียน</li><li class=key>วันที่จอง: มาตามวันจอง?</li></ol><div class="grid"><div class="card"><h3>มา</h3><ol class="flow "><li>สแกนบัตร / ครู key-in</li><li>ตัด 1 ครั้ง</li><li>ครั้งหมด / ครบอายุ</li></ol><small>→ ต่อแพ็กเกจใหม่ (ครั้งที่เหลือไม่ยกยอด) แล้วกลับไปจองวันเรียน</small></div><div class="card"><h3>ไม่มา</h3><ol class="flow "><li>บันทึกขาด (cron ทุกคืน)</li><li class=key>เหลือสิทธิ์ชดเชย?</li></ol><p><b style="color:var(--ok)">มี</b> เลือกวันชดเชยใหม่ภายในอายุแพ็กเกจ → กลับไปจองวันเรียน</p><p><b style="color:var(--primary)">ไม่มี</b> เสียครั้งนั้น</p></div></div><br><div class="card "><h3>กรณีพิเศษ</h3><ul><li>มาเรียนวันที่ไม่ได้จอง: ระบบเตือนบนจอ Kiosk และให้ครูตัดสินใจ</li><li>ครบอายุ 30 วัน: แพ็กเกจหมดอายุทันที ครั้งที่เหลือหายไป ไม่มีการพักแพ็กเกจ</li><li>การขาดถูกบันทึกโดย cron ทุกคืน สำหรับวันที่จองแต่ไม่มีการเช็คชื่อ</li></ul></div><a class="shot-link" href="../assets/02-business-flow.png" target="_blank">ดูภาพต้นฉบับจาก Figma</a></section>
+</main>
+</div>
+</body>
+</html>

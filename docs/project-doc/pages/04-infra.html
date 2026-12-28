@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>04 · Infra · RegisterWeb</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="layout">
+<nav aria-label="สารบัญ"><strong>RegisterWeb</strong><a href="../index.html">← Canvas หน้าจอ</a><a href="00-overview.html">00 · Overview</a><a href="01-spec.html">01 · Spec</a><a href="02-business-flow.html">02 · Business flow</a><a href="03-technical-flow.html">03 · Technical flow</a><a href="04-infra.html" aria-current="page">04 · Infra</a><a href="05-uxui-v1.html">05 · UX/UI v1</a><a href="06-tasks.html">06 · Tasks</a><a href="07-style-systems.html">07 · Style systems</a><a href="08-design-system.html">08 · Design system</a><a href="09-redesign.html">09 · Redesign UX/UI</a></nav>
+<main>
+
+<section id="p04"><h2>04 · Infra</h2><p class="lead">ระบบอยู่บน 2 บริการ: Vercel รันแอป, Supabase เก็บข้อมูล · ทีมไม่ต้องดูแล server เอง ทุก PR ได้ลิงก์ preview แยกไว้ให้ review</p><div class="warn">หมายเหตุ (ไม่ได้อยู่ใน Figma): การ์ด #72 ในหน้า 06 Tasks ระบุว่า staging และ prod ใช้ Cloudflare Workers + Supabase สิงคโปร์ เนื้อหาหน้านี้ที่พูดถึง Vercel จึงอาจล้าสมัย</div><div class="grid"><div class="card "><h3>ผู้ใช้</h3><ul><li>Admin / ครู · เบราว์เซอร์</li><li>Kiosk · แท็บเล็ต + สแกนเนอร์</li><li>ผู้ปกครอง · ฟอร์มผ่าน QR</li></ul></div><div class="card key"><h3>Vercel · Next.js App</h3><ul><li>หน้าเว็บ (shadcn/ui)</li><li>API Routes / Server Actions</li><li>สร้าง PDF ใบเสร็จ</li></ul></div><div class="card "><h3>Supabase</h3><ul><li>Auth: ล็อกอิน + role</li><li>Postgres + RLS</li><li>Storage: รูป, ใบเสร็จ</li><li>pg_cron: งานทุกคืน</li></ul></div></div><h3 class="sub">Deploy pipeline</h3><ol class="flow "><li>GitHub repo · main / develop / feature/*</li><li class=key>Vercel build · PR = preview, main = production</li><li>Supabase 2 โปรเจกต์ · dev / prod</li></ol><div class="card "><h3>Environments</h3><dl><dt>Local</dt><dd>npm run dev + Supabase CLI (local Docker)</dd><dt>Preview</dt><dd>ทุก PR · Supabase โปรเจกต์ dev</dd><dt>Production</dt><dd>branch main · Supabase โปรเจกต์ prod</dd></dl></div><div class="card "><h3>กติกา branch และ database</h3><ul><li>main = production, develop = รวมงาน, feature/* = งานแต่ละชิ้น</li><li>แก้ schema ผ่าน migration ใน repo เท่านั้น (supabase/migrations)</li><li>ทุกตารางเปิด RLS และกรองด้วย branch_id</li><li>เก็บ secret ใน Vercel Environment Variables ห้าม commit .env</li></ul></div><a class="shot-link" href="../assets/04-infra.png" target="_blank">ดูภาพต้นฉบับจาก Figma</a></section>
+</main>
+</div>
+</body>
+</html>
