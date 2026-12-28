@@ -51,7 +51,11 @@ export interface NavItem {
   key: NavKey;
   icon: LucideIcon;
   count?: CountKey;
+  /** Collapsible part of its group (the owner's menu only). */
+  fold?: FoldKey;
 }
+
+export type FoldKey = "foldSettings" | "foldReports";
 
 export interface NavGroup {
   key: "groupDaily" | "groupTools" | "groupAdmin";
@@ -78,19 +82,19 @@ function daily(withNotices: boolean): NavGroup {
 }
 
 const KIOSK: NavItem = { href: "/kiosk", key: "kiosk", icon: ScanLine };
-const IMPORT: NavItem = { href: "/admin/import", key: "import", icon: Import };
+const IMPORT: NavItem = { href: "/admin/import", key: "import", icon: Import, fold: "foldReports" };
 
 const ADMIN: NavGroup = {
   key: "groupAdmin",
   items: [
-    { href: "/admin/branches", key: "branches", icon: Building2 },
-    { href: "/admin/schedule", key: "schedule", icon: Calendar },
-    { href: "/admin/packages", key: "packages", icon: Package },
-    { href: "/admin/users", key: "users", icon: User },
-    { href: "/admin/queue", key: "queue", icon: ClipboardList },
-    { href: "/admin/sales", key: "sales", icon: FileSpreadsheet },
+    { href: "/admin/branches", key: "branches", icon: Building2, fold: "foldSettings" },
+    { href: "/admin/schedule", key: "schedule", icon: Calendar, fold: "foldSettings" },
+    { href: "/admin/packages", key: "packages", icon: Package, fold: "foldSettings" },
+    { href: "/admin/users", key: "users", icon: User, fold: "foldSettings" },
+    { href: "/admin/queue", key: "queue", icon: ClipboardList, fold: "foldReports" },
+    { href: "/admin/sales", key: "sales", icon: FileSpreadsheet, fold: "foldReports" },
     IMPORT,
-    { href: "/admin/audit", key: "audit", icon: History },
+    { href: "/admin/audit", key: "audit", icon: History, fold: "foldReports" },
   ],
 };
 
@@ -104,6 +108,23 @@ export function navGroupsFor(role: Role): NavGroup[] {
     default:
       return [];
   }
+}
+
+/** A group's items in runs of the same fold, in menu order; `fold: null` renders without a toggle. */
+export function navSections(items: NavItem[]): { fold: FoldKey | null; items: NavItem[] }[] {
+  const sections: { fold: FoldKey | null; items: NavItem[] }[] = [];
+  for (const item of items) {
+    const fold = item.fold ?? null;
+    const last = sections.at(-1);
+    if (last && last.fold === fold) last.items.push(item);
+    else sections.push({ fold, items: [item] });
+  }
+  return sections;
+}
+
+/** The fold that holds the current page, which the menu opens by itself. */
+export function activeFold(items: NavItem[], pathname: string): FoldKey | null {
+  return items.find((i) => pathname === i.href || pathname.startsWith(i.href + "/"))?.fold ?? null;
 }
 
 export type TabKey = "tabStudents" | "tabCard" | "tabNotices" | "tabRegister" | "tabClassesToday" | "tabTrials" | "tabStaffStudents";

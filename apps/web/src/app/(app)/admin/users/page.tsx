@@ -6,84 +6,44 @@ import { PageSkeleton } from "@/components/page-skeleton";
 import { PendingArea, QueryForm } from "@/components/pending-nav";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { StatusPill } from "@/components/ui/status-pill";
-import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { DataTable, TD, TH } from "@/features/admin/components/data-table";
-import { UserAccessDialog } from "@/features/admin/components/user-access-dialog";
+import { UserList } from "@/features/admin/components/user-list";
+import { UserRoleChips } from "@/features/admin/components/user-role-chips";
 import { listBranchOptions, listUsers } from "@/features/admin/queries";
+import { filterUsers, roleFilter } from "@/features/admin/user-filter";
 import { requireRole } from "@/lib/auth";
-import { cn } from "@/lib/utils";
 
-/** ผู้ใช้: roles and branches per account (the D5 look; not drawn in Figma). */
-export default async function UsersPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+/** ผู้ใช้: roles and branches per account, filtered by search and role. */
+export default async function UsersPage({ searchParams }: { searchParams: Promise<{ q?: string; role?: string }> }) {
   const me = await requireRole("admin");
-  const { q = "" } = await searchParams;
+  const sp = await searchParams;
+  const q = sp.q ?? "";
+  const role = roleFilter(sp.role);
   const [t, tc, users, branches] = await Promise.all([
     getTranslations("admin.users"),
     getTranslations(),
     listUsers(),
     listBranchOptions(),
   ]);
-  const needle = q.trim().toLowerCase();
-  const shown = needle
-    ? users.filter((u) => u.full_name.toLowerCase().includes(needle) || u.email.toLowerCase().includes(needle))
-    : users;
-  const codeOf = (id: string) => branches.find((b) => b.id === id)?.code ?? "?";
+  const { shown, counts } = filterUsers(users, q, role);
 
   return (
     <>
       <PageHeader title={t("title")} description={t("description")} />
-      <QueryForm key={q} action="/admin/users" className="mb-6 flex max-w-xl gap-3" role="search">
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-subtle-foreground" aria-hidden />
-          <Input name="q" defaultValue={q} placeholder={t("search")} aria-label={t("search")} className="pl-11" />
-        </div>
-        <Button type="submit" variant="outline" size="lg">
-          {tc("actions.search")}
-        </Button>
-      </QueryForm>
+      <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center">
+        <QueryForm key={`${q}:${role}`} action="/admin/users" className="flex w-full max-w-xl gap-3 lg:w-96" role="search">
+          {role ? <input type="hidden" name="role" value={role} /> : null}
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-subtle-foreground" aria-hidden />
+            <Input name="q" defaultValue={q} placeholder={t("search")} aria-label={t("search")} className="pl-11" />
+          </div>
+          <Button type="submit" variant="outline" size="lg">
+            {tc("actions.search")}
+          </Button>
+        </QueryForm>
+        <UserRoleChips q={q} role={role} counts={counts} />
+      </div>
       <PendingArea fallback={<PageSkeleton kind="panel" />}>
-        {shown.length === 0 ? (
-          <EmptyState title={t("empty")} />
-        ) : (
-          <DataTable>
-            <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead className={TH}>{t("name")}</TableHead>
-                <TableHead className={cn(TH, "w-[180px]")}>{t("role")}</TableHead>
-                <TableHead className={cn(TH, "w-[200px]")}>{t("branches")}</TableHead>
-                <TableHead className={cn(TH, "w-[140px]")}>
-                  <span className="sr-only">{t("edit")}</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {shown.map((u) => (
-                <TableRow key={u.id}>
-                  <TableCell className={cn(TD, "whitespace-normal")}>
-                    <div className="font-medium">{u.full_name}</div>
-                    <div className="text-meta text-muted-foreground">{u.email}</div>
-                  </TableCell>
-                  <TableCell className={TD}>
-                    <StatusPill tone={u.role === "admin" ? "gold" : u.role === "customer" ? "neutral" : "ok"}>
-                      {tc(`roles.${u.role}`)}
-                    </StatusPill>
-                  </TableCell>
-                  <TableCell className={cn(TD, "text-muted-foreground")}>
-                    {u.role === "admin"
-                      ? t("allBranchesShort")
-                      : u.branch_ids.length === 0
-                        ? t("noBranches")
-                        : u.branch_ids.map(codeOf).join(", ")}
-                  </TableCell>
-                  <TableCell className={cn(TD, "text-right")}>
-                    <UserAccessDialog user={u} branches={branches} isSelf={u.id === me.id} />
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </DataTable>
-        )}
+        {shown.length === 0 ? <EmptyState title={t("empty")} /> : <UserList users={shown} branches={branches} meId={me.id} />}
       </PendingArea>
     </>
   );
