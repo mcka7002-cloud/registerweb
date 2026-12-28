@@ -48,7 +48,7 @@ export function UserList({
 
   return (
     <>
-      <ul className="overflow-hidden rounded-2xl border bg-card lg:hidden">
+      <ul className="overflow-hidden rounded-2xl border bg-card xl:hidden">
         {users.map((u) => (
           <li key={u.id} className="border-t first:border-t-0">
             <UserAccessDialog
@@ -75,7 +75,7 @@ export function UserList({
         ))}
       </ul>
 
-      <div className="grid grid-cols-[minmax(0,1fr)_340px] items-start gap-5 max-lg:hidden">
+      <div className="grid grid-cols-[minmax(0,1fr)_340px] items-start gap-5 max-xl:hidden">
         <DataTable>
           <TableHeader>
             <TableRow className="hover:bg-transparent">

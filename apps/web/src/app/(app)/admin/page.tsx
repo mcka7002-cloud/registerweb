@@ -107,7 +107,7 @@ export default async function AdminHomePage() {
         title={t("title")}
         description={`${formatThaiDate(today, { weekday: "long", day: "numeric", month: "short", year: "numeric" })} · ${t("allBranches")}`}
       />
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-5">
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px] xl:items-start xl:gap-5">
         <div className="grid min-w-0 gap-4">
           <Panel title={t("slips", { count: slips.length })} href="/staff/payments" linkText={t("seeAll")}>
             {slips.length === 0 ? (
@@ -190,8 +190,8 @@ export default async function AdminHomePage() {
         </div>
 
         {/* On a phone the side panels join the one column, today's classes first. */}
-        <div className="min-w-0 max-lg:contents lg:grid lg:gap-4">
-          <Panel title={t("classes")} href="/staff/sessions" linkText={t("otherDays")} className="max-lg:order-first">
+        <div className="min-w-0 max-xl:contents xl:grid xl:gap-4">
+          <Panel title={t("classes")} href="/staff/sessions" linkText={t("otherDays")} className="max-xl:order-first">
             {sessions.length === 0 ? (
               <Empty>{t("classesEmpty")}</Empty>
             ) : (
