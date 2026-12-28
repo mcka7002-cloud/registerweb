@@ -26,7 +26,7 @@ iPad kiosk, teachers and pay, belt exams, competitions, accounts with VAT, and a
 | Business rules | Spec v1 and the Grill Session, in [RegisterWeb Team Workspace](https://claude.ai/artifact/X1NSbhgBvcEg6USkZdoD47) and [Grill Session](https://claude.ai/artifact/3LroTe8FRVgj3n1sJwFdSW). A rule changes in this order: Grill question → Spec → code. |
 | Task status and owner | `docs/tasks.md`, row `#<number>`. `CLAUDE.md` says how to update it. |
 | Stories, bugs, release notes, open questions | [RegisterWeb sheet](https://claude.ai/artifact/GN2xLJ3zUq46Ttyr7ooyQM). Questions live in tab **คำถาม Story**; "answer 72" means row 72. |
-| Screens | New ones: HTML/CSS under `docs/project-doc/`. Older ones: the overview image `docs/project-doc/assets/09-redesign.webp`; readable originals only on Figma page **09**, where codes such as M9, D3e, T5 in the contracts are frames. |
+| Screens | Canvas `docs/project-doc/index.html`: built screens in `screens/` (captured from the app by `tools/capture.mjs`), drafts in `drafts/` (`tools/draft.mjs`). Older ones: the overview image `docs/project-doc/assets/09-redesign.webp`; readable originals only on Figma page **09**, where codes such as M9, D3e, T5 in the contracts are frames. |
 | Which release holds what, and why | `docs/roadmap.md` |
 | Architecture and data-access rules | `docs/adr/0001-stack-and-architecture.md` (§2 and §3 still apply), `docs/adr/0002-hosting-cloudflare.md` |
 | What one round builds and its definition of done | `docs/mvp<N>/contracts.md` |

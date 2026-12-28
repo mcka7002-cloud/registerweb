@@ -3,6 +3,8 @@
 **Start here:** [docs/AI-INDEX.md](docs/AI-INDEX.md) maps the repo, names the source of truth for each kind of fact,
 and lists what does not exist yet.
 
+**Commands:** the root `Makefile` holds them (`make` lists them). Use it, and add a new recurring command there.
+
 ## Always plan before doing
 
 Before any change, show a plan and **wait for the user's OK**. A change means editing, creating or deleting
@@ -21,9 +23,15 @@ publishing anything.
 
 Do not read or write Figma unless the user asks. `README.md` is background information.
 
-- [docs/project-doc/index.html](docs/project-doc/index.html) is the local copy of the former Figma file (spec, flows,
-  infra, and images of the screens and task board). Keep its text pages current when the facts change.
-- New or changed screens are HTML/CSS pages under `docs/project-doc/`, following its `style.css`.
+- [docs/project-doc/index.html](docs/project-doc/index.html) is a view-only, Figma-like canvas of the screens (each in
+  mobile 390 and desktop 1440, Kiosk on tablet). The text of the former Figma file (spec, flows, infra, images of the
+  screens and task board) is one page each in `docs/project-doc/pages/`; keep those current when the facts change.
+- Each built screen is its own file in `docs/project-doc/screens/`, generated from the running app by
+  `make capture PORT=<port>` (local Supabase test data only: the repo is public). Add a screen
+  to the `SCREENS` list in that script. A run rewrites the whole folder, so never hand-edit it.
+- To design or change a screen, work in `docs/project-doc/drafts/`: `make draft SCREEN=<screen> NAME=<name>
+  TITLE="<title>"` copies it there and adds it to the canvas, then edit that HTML (inline styles with the `var(--…)` tokens for
+  anything `screens/app.css` has no class for).
 - Task status lives in [docs/tasks.md](docs/tasks.md): one row per task with `#<number>`, title, status
   (ยังไม่เริ่ม / กำลังทำ / เสร็จแล้ว), owner and dependencies ("หลัง #…"), under its category heading.
 - A new task takes the "เลขถัดไป" number at the top of that file; raise it and the totals in the same edit.
