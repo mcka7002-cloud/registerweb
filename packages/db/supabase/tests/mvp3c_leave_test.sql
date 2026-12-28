@@ -204,6 +204,14 @@ select pg_temp.teacher();
 select pg_temp.check(exists (select 1 from jsonb_array_elements(public.makeup_options(pg_temp.right_of(:'s7'))) e
   where e ->> 'id' = :'started'), 'ครูยังเลือกคลาสที่เริ่มแล้วให้ได้');
 
+-- ย้ายสาขา: สิทธิ์ที่ค้างอยู่ตามแพ็กเกจไป
+reset role;
+insert into public.branches (id, code, name) values ('b0000000-0000-0000-0000-000000000002', 'LV2', 'สาขาสอง');
+update public.student_packages set branch_id = 'b0000000-0000-0000-0000-000000000002' where id = :'p7';
+select pg_temp.check((select r.branch_id = p.branch_id and r.branch_id <> 'b0000000-0000-0000-0000-000000000001'
+  from public.makeup_rights r join public.student_packages p on p.id = r.package_id where p.id = :'p7'), 'ย้ายสาขาแล้วสิทธิ์ย้ายตาม');
+select pg_temp.teacher();
+
 -- ============ ครูให้สิทธิ์ ============
 select pg_temp.sell(:'k4', '8 ครั้ง / 30 วัน') as p4 \gset
 select pg_temp.book(:'p4', 1) as g, pg_temp.book(:'p4', -1) as h \gset

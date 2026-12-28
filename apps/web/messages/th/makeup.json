@@ -48,6 +48,7 @@
   "missedAbsent": "ขาด · เสีย 1 ครั้ง",
   "missedLeave": "ลา · เสีย 1 ครั้ง",
   "onLeave": "ลา",
+  "more": "ดูอีก {count} คลาส",
   "makeupClass": "คลาสชดเชย",
   "leftByParent": "ลา · แจ้งโดยผู้ปกครอง",
   "leftByStaff": "ลา · {name} ลาแทน",

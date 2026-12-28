@@ -50,6 +50,15 @@ create trigger free_makeup after update of status on public.bookings
   for each row when (new.status = 'cancelled' and old.status <> 'cancelled' and old.is_makeup and new.left_at is null)
   execute function public._free_makeup();
 
+-- ย้ายสาขา: สิทธิ์ตามแพ็กเกจไปสาขาใหม่ ไม่งั้นครูสาขาใหม่มองไม่เห็น
+create function public._rights_follow_package() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  update public.makeup_rights set branch_id = new.branch_id where package_id = new.id;
+  return null;
+end $$;
+create trigger rights_follow_package after update of branch_id on public.student_packages
+  for each row when (new.branch_id <> old.branch_id) execute function public._rights_follow_package();
+
 create or replace function public._package_left(p_package uuid) returns int
 language sql stable security definer set search_path = public as $$
   select p.sessions_total + p.bonus_sessions - p.sessions_used - p.sessions_lost
@@ -809,7 +818,7 @@ begin
    order by (v_today - r.snc) desc, r.nm;
 end $$;
 
-revoke execute on function public._free_makeup(), public._package_left(uuid),
+revoke execute on function public._free_makeup(), public._rights_follow_package(), public._package_left(uuid),
   public._right_block(public.student_packages, date, date), public._right_deadline(uuid, date, text, uuid),
   public._booking_deadline(public.makeup_rights), public._makeup_live(uuid, date), public._makeup_sessions(uuid),
   public._open_right(uuid) from public, anon, authenticated;

@@ -46,6 +46,5 @@ export async function listLostClasses(studentId: string): Promise<LostClass[]> {
       const s = Array.isArray(b.class_sessions) ? b.class_sessions[0] : b.class_sessions;
       return s ? [{ id: b.id, status: b.status, ...s }] : [];
     })
-    .sort((a, b) => (b.class_date + b.starts_at).localeCompare(a.class_date + a.starts_at))
-    .slice(0, 3);
+    .sort((a, b) => (b.class_date + b.starts_at).localeCompare(a.class_date + a.starts_at));
 }

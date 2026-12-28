@@ -129,6 +129,8 @@ export default async function StudentPage({
   );
   const pkgLabel = (p: (typeof packages)[number]) =>
     packageLabel(tc, { class_types: p.class_types, sessions: p.sessions_total, days: p.duration_days });
+  // A class that already has a right (also an expired one) cannot be granted again.
+  const missed = lost.filter((b) => !rights.some((r) => r.booking_id === b.id)).slice(0, 3);
   // Unlimited packages have no make-up rights (answer 91).
   const limited = (pid: string) => packages.some((p) => p.id === pid && p.sessions_total != null);
   const packageName = (pid: string) => {
@@ -206,7 +208,8 @@ export default async function StudentPage({
                 id: p.id,
                 branch_id: p.branch_id,
                 name: pkgLabel(p),
-                remaining: p.remaining,
+                // open rights hold a session each, so they cannot be booked again
+                remaining: p.remaining == null ? null : p.remaining - rights.filter((r) => r.state === "open" && r.package_id === p.id).length,
                 class_types: p.class_types,
                 weekly_limit: p.weekly_limit,
                 expires_on: p.expires_on,
@@ -384,13 +387,13 @@ export default async function StudentPage({
             )}
           </section>
 
-          {lost.length > 0 ? (
+          {missed.length > 0 ? (
             <section className="grid gap-1 rounded-xl border bg-card p-6" aria-labelledby="missed-title">
               <h2 id="missed-title" className="text-card-title font-semibold">
                 {tm("missed")}
               </h2>
               <ul className="divide-y">
-                {lost.map((b) => {
+                {missed.map((b) => {
                   const line = `${shortDay(b.class_date)} ${hhmm(b.starts_at)}–${hhmm(b.ends_at)}`;
                   return (
                     <li key={b.id} className="flex flex-wrap items-center gap-3 py-2.5 text-label">
