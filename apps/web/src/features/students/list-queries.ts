@@ -29,6 +29,7 @@ type PackageEmbed = {
   status: "active" | "expired" | "void";
   sessions_total: number | null;
   sessions_used: number;
+  sessions_lost: number;
   bonus_sessions: number;
   duration_days: number;
   class_types: ClassType[];
@@ -56,7 +57,7 @@ export async function listStudentsWithPackages(q: string, today: string): Promis
   let query = supabase
     .from("students")
     .select(
-      "id, code, first_name, last_name, nickname, status, membership_expires_on, belt_rank_id, belt_ranks(name_th), student_packages(status, sessions_total, sessions_used, bonus_sessions, duration_days, class_types, starts_on, expires_on, created_at)",
+      "id, code, first_name, last_name, nickname, status, membership_expires_on, belt_rank_id, belt_ranks(name_th), student_packages(status, sessions_total, sessions_used, sessions_lost, bonus_sessions, duration_days, class_types, starts_on, expires_on, created_at)",
     )
     .is("anonymized_at", null)
     .order("code")
@@ -75,7 +76,7 @@ export async function listStudentsWithPackages(q: string, today: string): Promis
   return (data ?? []).map((s) => {
     const pkgs = ((s.student_packages ?? []) as PackageEmbed[])
       .filter((p) => p.status !== "void")
-      .map((p) => ({ ...p, remaining: p.sessions_total == null ? null : p.sessions_total + p.bonus_sessions - p.sessions_used }))
+      .map((p) => ({ ...p, remaining: p.sessions_total == null ? null : p.sessions_total + p.bonus_sessions - p.sessions_used - p.sessions_lost }))
       .sort((a, b) => b.created_at.localeCompare(a.created_at));
     const activePkg = currentPackage(pkgs.filter((p) => p.status === "active"));
     const chosen = activePkg ?? pkgs[0] ?? null;

@@ -178,6 +178,7 @@ export interface PackageForBooking {
   branch_name: string | null;
   sessions_total: number | null;
   sessions_used: number;
+  sessions_lost: number;
   bonus_sessions: number;
   duration_days: number;
   class_types: ClassType[];
@@ -193,7 +194,7 @@ export async function getPackageForBooking(packageId: string): Promise<PackageFo
   const { data, error } = await supabase
     .from("student_packages")
     .select(
-      "id, branch_id, sessions_total, sessions_used, bonus_sessions, duration_days, class_types, weekly_limit, regular_schedules, status, branches(name), students(id, first_name, last_name, nickname)",
+      "id, branch_id, sessions_total, sessions_used, sessions_lost, bonus_sessions, duration_days, class_types, weekly_limit, regular_schedules, status, branches(name), students(id, first_name, last_name, nickname)",
     )
     .eq("id", packageId)
     .maybeSingle();
@@ -206,6 +207,7 @@ export async function getPackageForBooking(packageId: string): Promise<PackageFo
     branch_name: one(data.branches)?.name ?? null,
     sessions_total: data.sessions_total,
     sessions_used: data.sessions_used,
+    sessions_lost: data.sessions_lost,
     bonus_sessions: data.bonus_sessions,
     duration_days: data.duration_days,
     class_types: data.class_types,
@@ -256,7 +258,7 @@ export async function getRegularCard(studentId: string, today: string): Promise<
     supabase
       .from("student_packages")
       .select(
-        "id, sessions_total, sessions_used, bonus_sessions, duration_days, class_types, weekly_limit, starts_on, expires_on, must_start_by, created_at, regular_schedules, regular_set_by, regular_set_at",
+        "id, sessions_total, sessions_used, sessions_lost, bonus_sessions, duration_days, class_types, weekly_limit, starts_on, expires_on, must_start_by, created_at, regular_schedules, regular_set_by, regular_set_at",
       )
       .eq("student_id", studentId)
       .eq("status", "active"),
@@ -267,7 +269,7 @@ export async function getRegularCard(studentId: string, today: string): Promise<
 
   const weekly = (rows ?? [])
     .filter((p) => bookingMode(p) === "weekly" && stillUsable(p, today))
-    .map((p) => ({ ...p, remaining: (p.sessions_total ?? 0) + p.bonus_sessions - p.sessions_used }));
+    .map((p) => ({ ...p, remaining: (p.sessions_total ?? 0) + p.bonus_sessions - p.sessions_used - p.sessions_lost }));
   if (weekly.length === 0) return null;
   const inUse = currentPackage(weekly);
   const ordered = inUse ? [inUse, ...weekly.filter((p) => p.id !== inUse.id)] : weekly;
