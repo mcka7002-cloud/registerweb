@@ -1,7 +1,7 @@
 # RegisterWeb: index for AI readers
 
 Read this first. It says where things are, which rule wins when two files disagree, and what does not exist yet.
-Every path is from the repo root. It holds no task status: that changes daily and lives on Figma page **06 Tasks**.
+Every path is from the repo root. It holds no task status: that changes daily and lives in `docs/tasks.md`.
 Facts were checked against the repo on 2026-12-06. If a path here is gone, trust the repo and fix this file.
 
 ## 1. What this is
@@ -24,14 +24,14 @@ iPad kiosk, teachers and pay, belt exams, competitions, accounts with VAT, and a
 | Question | Source |
 |---|---|
 | Business rules | Spec v1 and the Grill Session, in [RegisterWeb Team Workspace](https://claude.ai/artifact/X1NSbhgBvcEg6USkZdoD47) and [Grill Session](https://claude.ai/artifact/3LroTe8FRVgj3n1sJwFdSW). A rule changes in this order: Grill question → Spec → code. |
-| Task status and owner | Figma page **06 Tasks**, card `#<number>` ([Figma RegisterWeb](https://www.figma.com/design/oY12YnecLV5ObKXacDqP3D/RegisterWeb)). `CLAUDE.md` says how to update it. |
+| Task status and owner | `docs/tasks.md`, row `#<number>`. `CLAUDE.md` says how to update it. |
 | Stories, bugs, release notes, open questions | [RegisterWeb sheet](https://claude.ai/artifact/GN2xLJ3zUq46Ttyr7ooyQM). Questions live in tab **คำถาม Story**; "answer 72" means row 72. |
-| Screens | Figma page **09**. Codes such as M9, D3e, T5 in the contracts are frames on that page. |
+| Screens | New ones: HTML/CSS under `docs/project-doc/`. Older ones: the overview image `docs/project-doc/assets/09-redesign.webp`; readable originals only on Figma page **09**, where codes such as M9, D3e, T5 in the contracts are frames. |
 | Which release holds what, and why | `docs/roadmap.md` |
 | Architecture and data-access rules | `docs/adr/0001-stack-and-architecture.md` (§2 and §3 still apply), `docs/adr/0002-hosting-cloudflare.md` |
 | What one round builds and its definition of done | `docs/mvp<N>/contracts.md` |
 | Deploy and operate | `docs/deploy-th.md` |
-| How to work here | `CLAUDE.md` (plan first and wait for OK; Figma card; sheet; what every MVP ships with) |
+| How to work here | `CLAUDE.md` (plan first and wait for OK; local files, not Figma; sheet; what every MVP ships with) |
 
 ## 3. Repo map
 
@@ -43,7 +43,7 @@ iPad kiosk, teachers and pay, belt exams, competitions, accounts with VAT, and a
 | `packages/domain` | Pure TypeScript helpers with vitest tests. Never writes data. |
 | `docs/` | Roadmap, ADRs, one folder per round, guides. See §6. |
 | `.github/workflows` | CI, security gate, deploy, backup, health. See §7. |
-| `.claude/agents` | Six read-only reviewers `persona-admin`, `persona-branch-manager`, `persona-kiosk-student`, `persona-parent`, `persona-student`, `persona-teacher`. They review Figma screens. |
+| `.claude/agents` | Six read-only reviewers `persona-admin`, `persona-branch-manager`, `persona-kiosk-student`, `persona-parent`, `persona-student`, `persona-teacher`. They were written to review Figma screens. |
 | `.claude/launch.json` | Dev servers: `web` (3000) and `web-worker` (8787, Workers preview). |
 
 ### Inside `apps/web/src`
@@ -202,7 +202,7 @@ Where files disagree, the winner is named. Do not "fix" these silently: they are
 
 ## 9. Reading order for a task
 
-1. `CLAUDE.md`: plan first; which Figma card; which sheet tab.
+1. `CLAUDE.md`: plan first; which `docs/tasks.md` row; which sheet tab.
 2. The round's row in `docs/roadmap.md`, then `docs/mvp<N>/contracts.md` (screens, rules, demo script).
 3. The feature folder in `apps/web/src/features/<name>/`, and `apps/web/src/components/app-shell/nav-config.ts` for menus.
 4. For a rule: the newest definition of its function in the migrations (§4 item 4) and its test.
