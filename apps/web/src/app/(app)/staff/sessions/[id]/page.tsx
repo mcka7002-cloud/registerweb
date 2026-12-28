@@ -23,7 +23,12 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export default async function RosterPage({ params }: { params: Promise<{ id: string }> }) {
   const me = await requireRole(...STAFF_ROLES);
   const { id } = await params;
-  const [t, tt, tc] = await Promise.all([getTranslations("attendance.roster"), getTranslations("attendance.today"), getTranslations()]);
+  const [t, tt, tc, tm] = await Promise.all([
+    getTranslations("attendance.roster"),
+    getTranslations("attendance.today"),
+    getTranslations(),
+    getTranslations("makeup"),
+  ]);
   const roster = UUID.test(id) ? await getRoster(id) : null;
   // Class times are readable by everyone who is signed in, the children are not: without this, a class of another branch
   // opens as an empty list.
@@ -90,6 +95,7 @@ export default async function RosterPage({ params }: { params: Promise<{ id: str
         <StatusPill tone="neutral">{t("summary", { booked: roster.booked, checkedIn: roster.checkedIn })}</StatusPill>
         {session.capacity ? <StatusPill tone="neutral">{t("capacity", { booked: roster.booked, capacity: session.capacity })}</StatusPill> : null}
         <OverCapacity booked={roster.booked} capacity={session.capacity} />
+        {roster.leaves.length > 0 ? <StatusPill tone="warn">{tm("leftCount", { count: roster.leaves.length })}</StatusPill> : null}
         {trials.length > 0 ? <StatusPill tone="gold">{tt("summaryTrials", { count: trials.length })}</StatusPill> : null}
       </div>
 
@@ -103,6 +109,18 @@ export default async function RosterPage({ params }: { params: Promise<{ id: str
         detailed
         today={todayInBangkok()}
       />
+      {roster.leaves.length > 0 ? (
+        <ul className="mt-3 divide-y rounded-2xl border bg-card px-4 py-1">
+          {roster.leaves.map((l) => (
+            <li key={l.id} className="flex flex-wrap items-center justify-between gap-x-3 py-3">
+              <span className="text-body font-semibold">{l.name}</span>
+              <span className="text-meta text-muted-foreground">
+                {l.staffName ? tm("leftByStaff", { name: l.staffName }) : tm("leftByParent")}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {canCheckin ? <p className="mt-3 text-meta text-muted-foreground">{tt("note")}</p> : null}
     </>
   );

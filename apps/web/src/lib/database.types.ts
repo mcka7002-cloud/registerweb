@@ -187,14 +187,14 @@ isOneToOne: false
                   ]
                 },"bookings": {
                   Row: {
-                    "branch_id": string,"class_session_id": string,"created_at": string,"created_by": string,"forfeited": boolean,"id": string,"is_makeup": boolean,"makeup_for_booking_id": string | null,"status": Database["public"]['Enums']["booking_status"],"student_id": string,"student_package_id": string
+                    "branch_id": string,"class_session_id": string,"created_at": string,"created_by": string,"forfeited": boolean,"id": string,"is_makeup": boolean,"left_at": string | null,"left_by": string | null,"makeup_for_booking_id": string | null,"status": Database["public"]['Enums']["booking_status"],"student_id": string,"student_package_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "branch_id": string,"class_session_id": string,"created_at"?: string,"created_by": string,"forfeited"?: boolean,"id"?: string,"is_makeup"?: boolean,"makeup_for_booking_id"?: string | null,"status"?: Database["public"]['Enums']["booking_status"],"student_id": string,"student_package_id": string
+                    "branch_id": string,"class_session_id": string,"created_at"?: string,"created_by": string,"forfeited"?: boolean,"id"?: string,"is_makeup"?: boolean,"left_at"?: string | null,"left_by"?: string | null,"makeup_for_booking_id"?: string | null,"status"?: Database["public"]['Enums']["booking_status"],"student_id": string,"student_package_id": string
                   }
                   Update: {
-                    "branch_id"?: string,"class_session_id"?: string,"created_at"?: string,"created_by"?: string,"forfeited"?: boolean,"id"?: string,"is_makeup"?: boolean,"makeup_for_booking_id"?: string | null,"status"?: Database["public"]['Enums']["booking_status"],"student_id"?: string,"student_package_id"?: string
+                    "branch_id"?: string,"class_session_id"?: string,"created_at"?: string,"created_by"?: string,"forfeited"?: boolean,"id"?: string,"is_makeup"?: boolean,"left_at"?: string | null,"left_by"?: string | null,"makeup_for_booking_id"?: string | null,"status"?: Database["public"]['Enums']["booking_status"],"student_id"?: string,"student_package_id"?: string
                   }
                   Relationships: [
                     {
@@ -212,6 +212,12 @@ isOneToOne: false
     },{
       foreignKeyName: "bookings_created_by_fkey"
       columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "bookings_left_by_fkey"
+      columns: ["left_by"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]

@@ -7,6 +7,8 @@ import { PendingArea } from "@/components/pending-nav";
 import { Button } from "@/components/ui/button";
 import { OrderNotice } from "@/features/payments/components/pending-order-notice";
 import { ParentNotices } from "@/features/notices/components/parent-notices";
+import { RightsCard } from "@/features/makeup/components/rights-card";
+import { listRights } from "@/features/makeup/queries";
 import { parseMonth } from "@/features/portal/calendar";
 import { ConsentSection } from "@/features/portal/components/consent-section";
 import { NoStudentScreen } from "@/features/portal/components/no-student";
@@ -51,7 +53,11 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
 
   const current = students.find((s) => s.id === selectedId) ?? students[0];
   const today = todayInBangkok();
-  const [consents, needsDays] = await Promise.all([getStudentConsents(current.id), packageNeedingDays(current, today)]);
+  const [consents, needsDays, rights] = await Promise.all([
+    getStudentConsents(current.id),
+    packageNeedingDays(current, today),
+    listRights(current.id),
+  ]);
   return (
     <div className="flex flex-col gap-4 pb-2">
       <h1 className="sr-only">{t("title")}</h1>
@@ -77,6 +83,7 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
           today={today}
           skipPackageId={needsDays?.id}
         />
+        <RightsCard rights={rights} studentId={current.id} />
         <ContactLink />
         <ConsentSection studentId={current.id} adult={current.adult} consents={consents} />
         {waiting.length > 0 ? <WaitingCard items={waiting} /> : null}

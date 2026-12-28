@@ -15,6 +15,11 @@ import { BookSessionsDialog } from "@/features/booking/components/book-sessions-
 import { RegularClassCard } from "@/features/booking/components/regular-class-card";
 import { CancelBookingButton } from "@/features/booking/components/cancel-booking-button";
 import { listBookingsFrom, listUpcomingSessions, type SessionOption } from "@/features/booking/queries";
+import { GrantButton } from "@/features/makeup/components/grant-button";
+import { LeaveButton } from "@/features/makeup/components/leave-button";
+import { RightsCard } from "@/features/makeup/components/rights-card";
+import { canLeave, shortDay } from "@/features/makeup/dates";
+import { listLostClasses, listRights } from "@/features/makeup/queries";
 import { ParentAccounts } from "@/features/claim/components/parent-accounts";
 import { PhoneHistoryNote } from "@/features/contact/components/phone-history-note";
 import { formatPhone } from "@/features/contact/phone";
@@ -70,11 +75,12 @@ export default async function StudentPage({
   const me = await requireRole(...STAFF_ROLES);
   const { id } = await params;
   const { template: recommendedTemplateId } = await searchParams;
-  const [t, tb, tc, ta] = await Promise.all([
+  const [t, tb, tc, ta, tm] = await Promise.all([
     getTranslations("students"),
     getTranslations("booking"),
     getTranslations(),
     getTranslations("attendance.today"),
+    getTranslations("makeup"),
   ]);
   const student = UUID.test(id) ? await getStudent(id) : null;
 
@@ -95,13 +101,15 @@ export default async function StudentPage({
   }
 
   const today = todayInBangkok();
-  const [packages, weekBookings, photoPath, todaySessions, consents] = await Promise.all([
+  const [packages, weekBookings, photoPath, todaySessions, consents, rights, lost] = await Promise.all([
     listStudentPackages(student.id),
     // From Monday, because the weekly limit also counts the classes of this week that are over.
     listBookingsFrom(student.id, weekStart(today)),
     getStudentPhotoPath(student.id),
     listSessions(me, today, 0),
     getStudentConsents(student.id),
+    listRights(student.id),
+    listLostClasses(student.id),
   ]);
   const extras = await getStudentExtras(
     student.id,
@@ -121,6 +129,10 @@ export default async function StudentPage({
   );
   const pkgLabel = (p: (typeof packages)[number]) =>
     packageLabel(tc, { class_types: p.class_types, sessions: p.sessions_total, days: p.duration_days });
+  // A class that already has a right (also an expired one) cannot be granted again.
+  const missed = lost.filter((b) => !rights.some((r) => r.booking_id === b.id)).slice(0, 3);
+  // Unlimited packages have no make-up rights (answer 91).
+  const limited = (pid: string) => packages.some((p) => p.id === pid && p.sessions_total != null);
   const packageName = (pid: string) => {
     const p = packages.find((x) => x.id === pid);
     return p ? pkgLabel(p) : "";
@@ -196,7 +208,8 @@ export default async function StudentPage({
                 id: p.id,
                 branch_id: p.branch_id,
                 name: pkgLabel(p),
-                remaining: p.remaining,
+                // open rights hold a session each, so they cannot be booked again
+                remaining: p.remaining == null ? null : p.remaining - rights.filter((r) => r.state === "open" && r.package_id === p.id).length,
                 class_types: p.class_types,
                 weekly_limit: p.weekly_limit,
                 expires_on: p.expires_on,
@@ -351,11 +364,19 @@ export default async function StudentPage({
                         <span className="font-medium">{date}</span> <span className="tabular-nums">{time}</span>
                         <span className="block text-meta text-muted-foreground">
                           {sessionKind(tc, b)} · {packageName(b.student_package_id)}
+                          {b.is_makeup ? ` · ${tm("makeupClass")}` : ""}
                         </span>
                       </span>
                       <StatusPill tone={b.status === "booked" ? "warn" : b.status === "attended" ? "ok" : "neutral"}>
                         {tb(`statuses.${b.status}`)}
                       </StatusPill>
+                      {b.status === "booked" ? (
+                        canLeave(b.class_date, today) ? (
+                          <LeaveButton bookingId={b.id} day={shortDay(b.class_date)} label={tm("leaveFor")} />
+                        ) : !b.is_makeup && limited(b.student_package_id) ? (
+                          <GrantButton bookingId={b.id} line={`${date} ${time}`} />
+                        ) : null
+                      ) : null}
                       {b.status === "booked" ? (
                         <CancelBookingButton studentId={student.id} bookingId={b.id} label={tb("cancelConfirm", { date, time })} />
                       ) : null}
@@ -365,6 +386,32 @@ export default async function StudentPage({
               </ul>
             )}
           </section>
+
+          {missed.length > 0 ? (
+            <section className="grid gap-1 rounded-xl border bg-card p-6" aria-labelledby="missed-title">
+              <h2 id="missed-title" className="text-card-title font-semibold">
+                {tm("missed")}
+              </h2>
+              <ul className="divide-y">
+                {missed.map((b) => {
+                  const line = `${shortDay(b.class_date)} ${hhmm(b.starts_at)}–${hhmm(b.ends_at)}`;
+                  return (
+                    <li key={b.id} className="flex flex-wrap items-center gap-3 py-2.5 text-label">
+                      <span className="min-w-0 flex-1">
+                        <span className="font-medium tabular-nums">{line}</span>
+                        <span className="block text-meta text-muted-foreground">
+                          {tm(b.status === "absent" ? "missedAbsent" : "missedLeave")}
+                        </span>
+                      </span>
+                      <GrantButton bookingId={b.id} line={line} />
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ) : null}
+
+          <RightsCard rights={rights} studentId={student.id} staff />
 
           <section className="grid gap-1 rounded-xl border bg-card p-6" aria-labelledby="checkin-title">
             <h2 id="checkin-title" className="text-card-title font-semibold">

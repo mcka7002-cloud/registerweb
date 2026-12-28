@@ -94,6 +94,8 @@ export interface Roster {
   rows: RosterRow[];
   booked: number;
   checkedIn: number;
+  /** Booked students who took leave; `staffName` null = the parent recorded it. */
+  leaves: { id: string; name: string; staffName: string | null }[];
 }
 
 // Staff roster only. The health columns stay on the server: the page gets `care`, which is empty without the consent.
@@ -115,7 +117,7 @@ export async function getRoster(sessionId: string): Promise<Roster | null> {
   if (error) console.error("[getRoster]", error);
   if (!s) return null;
 
-  const [bookingsRes, attRes, teachersRes] = await Promise.all([
+  const [bookingsRes, attRes, teachersRes, leaveRes] = await Promise.all([
     supabase
       .from("bookings")
       .select(`id, status, student_id, students(${STUDENT_COLS})`)
@@ -135,7 +137,15 @@ export async function getRoster(sessionId: string): Promise<Roster | null> {
       .from("class_session_teachers")
       .select("teacher_id, profiles!class_session_teachers_teacher_id_fkey(full_name)")
       .eq("class_session_id", sessionId),
+    supabase
+      .from("bookings")
+      .select("id, students(first_name, last_name, nickname), leaver:profiles!bookings_left_by_fkey(full_name, role)")
+      .eq("class_session_id", sessionId)
+      .eq("status", "cancelled")
+      .not("left_at", "is", null)
+      .order("left_at"),
   ]);
+  if (leaveRes.error) console.error("[getRoster] leave", leaveRes.error);
   if (bookingsRes.error) console.error("[getRoster] bookings", bookingsRes.error);
   if (attRes.error) console.error("[getRoster] attendances", attRes.error);
   if (teachersRes.error) console.error("[getRoster] teachers", teachersRes.error);
@@ -158,6 +168,16 @@ export async function getRoster(sessionId: string): Promise<Roster | null> {
       teachers: (teachersRes.data ?? []).map((t) => ({ id: t.teacher_id, name: one(t.profiles)?.full_name ?? "" })),
     },
     ...rosterRows(bookingsRes.data ?? [], attRes.data ?? []),
+    leaves: (leaveRes.data ?? []).map((l) => {
+      const st = one(l.students);
+      const by = one(l.leaver);
+      return {
+        id: l.id,
+        name: st ? (st.nickname ?? `${st.first_name} ${st.last_name}`) : "–",
+        // Staff cannot read a parent's profile, so no readable profile also means the parent recorded it.
+        staffName: by && by.role !== "customer" ? by.full_name : null,
+      };
+    }),
   };
 }
 
