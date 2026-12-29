@@ -54,7 +54,7 @@ export function HolidayPlanner({
     run(
       () => addHolidays(input),
       (d) => {
-        toast.success(t("added", { days: d.added, classes: d.classes }));
+        toast.success(t("added", { days: d.added, classes: d.classes, rights: d.rights }));
         if (d.no_account.length > 0) toast.warning(t("noAccount", { names: d.no_account.join(", ") }), { duration: 15000 });
         setEffect(null);
         setPicked([]);
@@ -69,7 +69,9 @@ export function HolidayPlanner({
       () => removeHoliday(h.id),
       (d) => {
         toast.success(t("removed", { count: d.restored }));
-        if (d.not_restored.length > 0) toast.warning(t("notRestored", { names: d.not_restored.join(", ") }), { duration: 15000 });
+        for (const [key, names] of [["notRestored", d.not_restored], ["rightLeft", d.right_left], ["kept", d.kept]] as const) {
+          if (names.length > 0) toast.warning(t(key, { names: names.join(", ") }), { duration: 15000 });
+        }
       },
     );
   }
@@ -185,7 +187,7 @@ export function HolidayPlanner({
             <div className="grid gap-3 text-label">
               <p>{picked.map((d) => formatThaiDate(d, { day: "numeric", month: "short" })).join(", ")} · {branchName(branchId)}</p>
               <p className="rounded-md bg-warning px-4 py-3 text-meta text-warning-foreground">
-                {t("effect", { classes: effect.classes, children: effect.children, bookings: effect.bookings })}
+                {t("effect", { classes: effect.classes, children: effect.children, bookings: effect.bookings, rights: effect.rights })}
               </p>
               {effect.trials.length > 0 ? (
                 <div className="grid gap-1">

@@ -111,8 +111,9 @@ interface Base {
 export type ClassNotice = Base &
   (
     | { kind: "class_changed" | "class_restored"; from: ClassSnapshot; to: ClassSnapshot }
-    | { kind: "holiday"; dates: string[]; count: number; name: string | null }
-    | { kind: "holiday_removed"; restored: boolean }
+    /** `rights` = make-up rights given; absent on notices written before MVP3c round 3. */
+    | { kind: "holiday"; dates: string[]; count: number; name: string | null; rights?: number }
+    | { kind: "holiday_removed"; restored: boolean; right?: "used" | "open" | null }
   );
 
 /** Changes to classes this parent's children are booked into (RLS `class_notices_own`), until the class day passes. */

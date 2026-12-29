@@ -520,6 +520,19 @@ begin
     raise notice 'ขุนเขา: booked tomorrow, +3 and +5 days';
   end if;
 
+  -- ---------- 15b. MVP3c round 3: one class 10 days out, to close with a holiday (once) ----------
+  if v_package is not null and not exists (
+       select 1 from public.bookings b join public.class_sessions cs on cs.id = b.class_session_id
+        where b.student_id = v_student and cs.starts_at = '07:00') then
+    insert into public.class_sessions (branch_id, class_date, starts_at, ends_at, class_type)
+      values (v_branch, (now() at time zone 'Asia/Bangkok')::date + 10, '07:00', '08:00', 'basic')
+      on conflict (branch_id, class_date, starts_at) do update set class_date = excluded.class_date
+      returning id into v_session;
+    insert into public.bookings (branch_id, student_id, student_package_id, class_session_id, created_by)
+      values (v_branch, v_student, v_package, v_session, v_teacher);
+    raise notice 'ขุนเขา: booked +10 days at 07:00';
+  end if;
+
   -- ---------- 16. #133: คลาส 3 เดือนข้างหน้า และวันหยุดตัวอย่าง (อีก 45 วัน) ----------
   insert into public.holidays (branch_id, holiday_date, name) values (null, v_today + 45, 'วันหยุดตัวอย่าง')
   on conflict (branch_id, holiday_date) do nothing;

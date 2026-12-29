@@ -143,6 +143,8 @@ export async function getRoster(sessionId: string): Promise<Roster | null> {
       .eq("class_session_id", sessionId)
       .eq("status", "cancelled")
       .not("left_at", "is", null)
+      // A class the school closed is not leave, even when its booking is locked because a make-up right came with it.
+      .eq("holiday_closed", false)
       .order("left_at"),
   ]);
   if (leaveRes.error) console.error("[getRoster] leave", leaveRes.error);

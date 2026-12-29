@@ -865,14 +865,14 @@ isOneToOne: false
                   ]
                 },"makeup_rights": {
                   Row: {
-                    "booking_id": string,"branch_id": string,"created_at": string,"granted_by": string | null,"id": string,"makeup_booking_id": string | null,"package_id": string,"reason": string | null,"revoked_at": string | null,"source": string,"student_id": string,"_booking_deadline": string | null
+                    "booking_id": string,"branch_id": string,"created_at": string,"granted_by": string | null,"id": string,"makeup_booking_id": string | null,"makeup_closed": boolean,"package_id": string,"reason": string | null,"revoked_at": string | null,"source": string,"student_id": string,"_booking_deadline": string | null
                   }
                   ComputedFields: "_booking_deadline"
                   Insert: {
-                    "booking_id": string,"branch_id": string,"created_at"?: string,"granted_by"?: string | null,"id"?: string,"makeup_booking_id"?: string | null,"package_id": string,"reason"?: string | null,"revoked_at"?: string | null,"source": string,"student_id": string
+                    "booking_id": string,"branch_id": string,"created_at"?: string,"granted_by"?: string | null,"id"?: string,"makeup_booking_id"?: string | null,"makeup_closed"?: boolean,"package_id": string,"reason"?: string | null,"revoked_at"?: string | null,"source": string,"student_id": string
                   }
                   Update: {
-                    "booking_id"?: string,"branch_id"?: string,"created_at"?: string,"granted_by"?: string | null,"id"?: string,"makeup_booking_id"?: string | null,"package_id"?: string,"reason"?: string | null,"revoked_at"?: string | null,"source"?: string,"student_id"?: string
+                    "booking_id"?: string,"branch_id"?: string,"created_at"?: string,"granted_by"?: string | null,"id"?: string,"makeup_booking_id"?: string | null,"makeup_closed"?: boolean,"package_id"?: string,"reason"?: string | null,"revoked_at"?: string | null,"source"?: string,"student_id"?: string
                   }
                   Relationships: [
                     {
