@@ -173,7 +173,10 @@ async function PickDaysPageContent({
                 </p>
               ) : null}
             </section>
-            {plan.short_by > 0 ? <WarnBox>{t("shortBy", { count: plan.dates.length, short: plan.short_by })}</WarnBox> : null}
+            {plan.rights > 0 ? <WarnBox>{t("holidayRights", { rights: plan.rights })}</WarnBox> : null}
+            {plan.short_by > plan.rights ? (
+              <WarnBox>{t("shortBy", { count: plan.dates.length, short: plan.short_by - plan.rights })}</WarnBox>
+            ) : null}
             <WarnBox>{t("noChange")}</WarnBox>
             <StickyActionBar
               className="-mb-4"

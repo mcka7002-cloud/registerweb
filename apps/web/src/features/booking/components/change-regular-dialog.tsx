@@ -137,7 +137,8 @@ export function ChangeRegularDialog({
         t("fullLine", { day: tc(`weekday.${weekdayOf(full.date)}`), count: full.booked_count, name: studentName, next: full.booked_count + 1 }),
       );
     }
-    if (d.short_by > 0) parts.push(t("shortLine", { count: d.short_by }));
+    if (d.rights > 0) parts.push(t("rightsLine", { count: d.rights }));
+    if (d.short_by > d.rights) parts.push(t("shortLine", { count: d.short_by - d.rights }));
     parts.push(t("parentSees"));
     return parts.filter(Boolean).join(" · ");
   }

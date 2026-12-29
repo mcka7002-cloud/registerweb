@@ -164,7 +164,7 @@ select pg_temp.check(pg_temp.ids(:'prev') = array[pg_temp.wk(1, 0), pg_temp.wk(1
   and not exists (select 1 from public.bookings where student_package_id = :'pa'),
   'ดูก่อนยืนยัน: 8 วัน จันทร์และพุธ 4 สัปดาห์ วันหมดอายุนับจากวันแรก ยังไม่จองจริง');
 reset role;
--- วันหยุด 2 วันในช่วงนั้น: ข้ามไป จองได้ 7 ครั้ง เหลือ 1 ให้ครูลง
+-- วันหยุด 2 วันในช่วงนั้น: ข้ามไป จองได้ 7 ครั้ง อีก 1 เป็นสิทธิ์ชดเชย
 insert into public.holidays (branch_id, holiday_date, name) values
   ('b0000000-0000-0000-0000-000000000001', pg_temp.wk(2, 2), 'หยุด 1'), (null, pg_temp.wk(3, 0), 'หยุด 2');
 delete from public.class_sessions where class_date in (pg_temp.wk(2, 2), pg_temp.wk(3, 0));
@@ -245,7 +245,7 @@ select pg_temp.check(pg_temp.err(format('select public.change_regular_classes(%L
   'เปลี่ยนผิด: วันเริ่มเลยแพ็กหรือย้อนหลัง · ไม่ครบ 2 วัน · ครูอีกสาขา');
 select public.change_regular_classes(:'pa', array[:wed, :fri]::uuid[], pg_temp.wk(3, 0), true) as ch \gset
 select pg_temp.check((:'ch'::jsonb ->> 'cancelled')::int = 4 and (:'ch'::jsonb ->> 'booked')::int = 3
-  and (:'ch'::jsonb ->> 'short_by')::int = 1
+  and (:'ch'::jsonb ->> 'short_by')::int = 0   -- ครั้งที่ 8 เป็นสิทธิ์ชดเชยของวันหยุดตั้งแต่ตอนเลือก
   and pg_temp.booked_dates(:'pa') = array[pg_temp.wk(1, 0), pg_temp.wk(1, 2), pg_temp.wk(2, 0),
                                           pg_temp.wk(3, 2), pg_temp.wk(3, 4), pg_temp.wk(4, 2), pg_temp.wk(4, 4)]
   and (select is_makeup from public.bookings b join public.class_sessions cs on cs.id = b.class_session_id

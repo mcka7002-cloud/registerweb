@@ -533,6 +533,25 @@ begin
     raise notice 'ขุนเขา: booked +10 days at 07:00';
   end if;
 
+  -- ---------- 15c. MVP3c item 9: a paid weekly package with no days, to choose around holidays (once) ----------
+  if exists (select 1 from public.registrations where payload->>'demo_tag' = 'mvp3c9') then
+    raise notice 'MVP3c item 9 demo data already exists; skipped.';
+  else
+    v_reg := gen_random_uuid();
+    insert into public.registrations (id, branch_id, account_id, payload, pdpa_consent, publish_consent, consent_version, created_at) values
+      (v_reg, v_branch, v_parent,
+       '{"demo_tag":"mvp3c9","first_name":"ด.ญ.ฟ้าใส","last_name":"ใจดี","first_name_en":"Fahsai","last_name_en":"Jaidee",
+         "nickname":"ฟ้าใส","birth_date":"2016-04-08","gender":"female","height_cm":136,
+         "guardians":[{"full_name":"ผู้ปกครองตัวอย่าง","relation":"แม่","phones":["0800000001"]}]}',
+       true, false, '2026-12', now() - interval '1 day');
+    perform set_config('request.jwt.claims', json_build_object('sub', v_teacher, 'role', 'authenticated')::text, true);
+    perform set_config('request.jwt.claim.sub', v_teacher::text, true);
+    v_student := (public.approve_registration(v_reg, '{}'::jsonb) ->> 'student_id')::uuid;
+    perform public.sell_package(v_student,
+      (select id from public.package_templates where name = '8 ครั้ง / 30 วัน' and is_active limit 1), true, 'cash');
+    raise notice 'ฟ้าใส: choose weekly days as the parent';
+  end if;
+
   -- ---------- 16. #133: คลาส 3 เดือนข้างหน้า และวันหยุดตัวอย่าง (อีก 45 วัน) ----------
   insert into public.holidays (branch_id, holiday_date, name) values (null, v_today + 45, 'วันหยุดตัวอย่าง')
   on conflict (branch_id, holiday_date) do nothing;
