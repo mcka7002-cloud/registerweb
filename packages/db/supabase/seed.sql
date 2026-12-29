@@ -389,6 +389,22 @@ select se.branch_id, st.id, p.id, se.id, '22222222-0000-0000-0000-000000000003'
   from se, public.students st join public.student_packages p on p.student_id = st.id
  where st.code = '590009';
 
+-- ---------- MVP3c ข้อ 9: ฟ้าใส จ่ายแพ็ก 8 ครั้งแล้ว ยังไม่เลือกวันเรียน · ไว้ลองเลือกคาบที่ติดวันหยุด ----------
+insert into public.registrations (id, branch_id, account_id, payload, pdpa_consent, publish_consent, consent_version, created_at) values
+  ('33333333-0000-0000-0000-000000000009', '11111111-0000-0000-0000-000000000001', '22222222-0000-0000-0000-000000000004',
+   '{"first_name":"ด.ญ.ฟ้าใส","last_name":"ทดสอบ","first_name_en":"Fahsai","last_name_en":"Thodsob","nickname":"ฟ้าใส",
+     "birth_date":"2016-04-08","gender":"female","height_cm":136,
+     "guardians":[{"full_name":"คุณแม่ ทดสอบ","relation":"แม่","phones":["0812345678"]}]}',
+   true, false, '2026-12', now() - interval '1 day');
+select set_config('request.jwt.claims', '{"sub":"22222222-0000-0000-0000-000000000003","role":"authenticated"}', false);
+select set_config('request.jwt.claim.sub', '22222222-0000-0000-0000-000000000003', false);
+select public.approve_registration('33333333-0000-0000-0000-000000000009', '{}');
+select public.sell_package(
+  (select student_id from public.registrations where id = '33333333-0000-0000-0000-000000000009'),
+  (select id from public.package_templates where name = '8 ครั้ง / 30 วัน'), true, 'cash');
+select set_config('request.jwt.claims', '', false);
+select set_config('request.jwt.claim.sub', '', false);
+
 -- ---------- #133: คลาส 3 เดือนข้างหน้า และวันหยุดตัวอย่าง (อีก 45 วัน ทุกสาขา) ----------
 insert into public.holidays (branch_id, holiday_date, name)
   values (null, (now() at time zone 'Asia/Bangkok')::date + 45, 'วันหยุดตัวอย่าง');

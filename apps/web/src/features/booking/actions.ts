@@ -63,6 +63,8 @@ export interface RegularPlan {
   dates: RegularPlanDate[];
   last_day: string | null;
   short_by: number;
+  /** ครั้งที่ขาดเพราะวันหยุด ได้เป็นสิทธิ์ชดเชย (นับรวมอยู่ใน short_by) */
+  rights: number;
   booked: number;
 }
 
