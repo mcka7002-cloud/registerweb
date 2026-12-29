@@ -12,13 +12,20 @@ export async function ClassNotices({ notices }: { notices: ClassNotice[] }) {
 
   const text = (n: ClassNotice) => {
     if (n.kind === "holiday") {
-      return t("holiday", {
+      const holiday = {
         name: n.name ? ` ${n.name}` : "",
         dates: n.dates.map((d) => formatThaiDate(d, { day: "numeric", month: "short" })).join(", "),
         count: n.count,
-      });
+      };
+      // Notices written before make-up rights existed have no `rights`: the bookings went back to the package.
+      if (!n.rights) return t("holiday", holiday);
+      const body = t("holiday_rights", { ...holiday, rights: n.rights });
+      return n.rights < n.count ? `${body}\n${t("holiday_rest")}` : body;
     }
-    if (n.kind === "holiday_removed") return t(n.restored ? "holiday_restored" : "holiday_not_restored", { date: formatThaiDate(n.classDate) });
+    if (n.kind === "holiday_removed") {
+      const key = n.restored ? "holiday_restored" : n.right ? (`holiday_right_${n.right}` as const) : "holiday_not_restored";
+      return t(key, { date: formatThaiDate(n.classDate) });
+    }
     const before = values(n.from);
     return t(n.kind, {
       day: tc(`weekday.${new Date(`${n.classDate}T00:00:00Z`).getUTCDay()}`),

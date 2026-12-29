@@ -320,6 +320,8 @@ export interface HolidayTrial {
 export interface HolidayEffect {
   classes: number;
   bookings: number;
+  /** Make-up rights the closed bookings get: one a day per child, none for unlimited packages. */
+  rights: number;
   trials: HolidayTrial[];
 }
 
@@ -346,10 +348,19 @@ export async function addHolidays(
   return res;
 }
 
-export async function removeHoliday(id: string): Promise<RpcResult<{ restored: number; not_restored: string[] }>> {
+export interface HolidayRemoval {
+  restored: number;
+  not_restored: string[];
+  /** Already chose a make-up class: the closed one stays off. */
+  kept: string[];
+  /** Could not be rebooked, the make-up right is still open. */
+  right_left: string[];
+}
+
+export async function removeHoliday(id: string): Promise<RpcResult<HolidayRemoval>> {
   await requireRole("admin");
   if (!uuid.safeParse(id).success) return INVALID_INPUT;
-  const res = await callRpc<{ restored: number; not_restored: string[] }>("remove_holiday", { p_id: id });
+  const res = await callRpc<HolidayRemoval>("remove_holiday", { p_id: id });
   if (res.ok) revalidatePath("/admin/holidays");
   if (res.ok) revalidatePath("/admin/schedule");
   return res;

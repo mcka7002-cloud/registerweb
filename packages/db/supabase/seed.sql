@@ -378,6 +378,17 @@ select se.branch_id, st.id, p.id, se.id, '22222222-0000-0000-0000-000000000003'
   from se, public.students st join public.student_packages p on p.student_id = st.id
  where st.code = '590009';
 
+-- ---------- MVP3c รอบ 3: ขุนเขามีคลาสอีก 10 วัน ไว้ลองลงวันหยุดแล้วได้สิทธิ์ชดเชย ----------
+with se as (
+  insert into public.class_sessions (branch_id, class_date, starts_at, ends_at, class_type)
+  values ('11111111-0000-0000-0000-000000000001', (now() at time zone 'Asia/Bangkok')::date + 10, '07:00', '08:00', 'basic')
+  returning id, branch_id
+)
+insert into public.bookings (branch_id, student_id, student_package_id, class_session_id, created_by)
+select se.branch_id, st.id, p.id, se.id, '22222222-0000-0000-0000-000000000003'
+  from se, public.students st join public.student_packages p on p.student_id = st.id
+ where st.code = '590009';
+
 -- ---------- #133: คลาส 3 เดือนข้างหน้า และวันหยุดตัวอย่าง (อีก 45 วัน ทุกสาขา) ----------
 insert into public.holidays (branch_id, holiday_date, name)
   values (null, (now() at time zone 'Asia/Bangkok')::date + 45, 'วันหยุดตัวอย่าง');
